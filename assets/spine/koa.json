@@ -1,0 +1,270 @@
+{
+  "skeleton": {
+    "hash": "tideweave_hd2d_koa",
+    "spine": "4.2.22",
+    "x": -120.0,
+    "y": 0.0,
+    "width": 240.0,
+    "height": 240.0
+  },
+  "bones": [
+    {
+      "name": "root"
+    },
+    {
+      "name": "body",
+      "parent": "root",
+      "x": 0.0,
+      "y": 0.0
+    },
+    {
+      "name": "weapon_tip",
+      "parent": "body",
+      "x": 82.0,
+      "y": 165.0
+    }
+  ],
+  "slots": [
+    {
+      "name": "body",
+      "bone": "body",
+      "attachment": "body"
+    }
+  ],
+  "skins": [
+    {
+      "name": "default",
+      "attachments": {
+        "body": {
+          "body": {
+            "x": 0.0,
+            "y": 120.0,
+            "width": 240.0,
+            "height": 240.0
+          }
+        }
+      }
+    }
+  ],
+  "events": {
+    "hit": {},
+    "link": {}
+  },
+  "animations": {
+    "idle": {
+      "bones": {
+        "body": {
+          "scale": [
+            {
+              "time": 0.0,
+              "x": 1.0,
+              "y": 1.0
+            },
+            {
+              "time": 0.9,
+              "x": 1.018,
+              "y": 0.982
+            },
+            {
+              "time": 1.8,
+              "x": 1.0,
+              "y": 1.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0.0,
+              "value": 0.0
+            },
+            {
+              "time": 0.9,
+              "value": -1.4
+            },
+            {
+              "time": 1.8,
+              "value": 0.0
+            }
+          ]
+        }
+      }
+    },
+    "attack": {
+      "bones": {
+        "body": {
+          "translate": [
+            {
+              "time": 0.0,
+              "x": 0.0,
+              "y": 0.0
+            },
+            {
+              "time": 0.16,
+              "x": -14.0,
+              "y": 0.0
+            },
+            {
+              "time": 0.34,
+              "x": 44.0,
+              "y": 12.0
+            },
+            {
+              "time": 0.65,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0.0,
+              "value": 0.0
+            },
+            {
+              "time": 0.16,
+              "value": 6.0
+            },
+            {
+              "time": 0.34,
+              "value": -9.5
+            },
+            {
+              "time": 0.65,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "events": [
+        {
+          "time": 0.34,
+          "name": "hit"
+        }
+      ]
+    },
+    "weave_link": {
+      "bones": {
+        "body": {
+          "translate": [
+            {
+              "time": 0.0,
+              "x": 0.0,
+              "y": 0.0
+            },
+            {
+              "time": 0.25,
+              "x": 18.0,
+              "y": 14.0
+            },
+            {
+              "time": 0.55,
+              "x": 26.0,
+              "y": 18.0
+            },
+            {
+              "time": 0.95,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0.0,
+              "value": 0.0
+            },
+            {
+              "time": 0.25,
+              "value": -5.5
+            },
+            {
+              "time": 0.55,
+              "value": -7.5
+            },
+            {
+              "time": 0.95,
+              "value": 0.0
+            }
+          ]
+        }
+      },
+      "events": [
+        {
+          "time": 0.35,
+          "name": "link"
+        }
+      ]
+    },
+    "listen": {
+      "bones": {
+        "body": {
+          "translate": [
+            {
+              "time": 0.0,
+              "x": 0.0,
+              "y": 0.0
+            },
+            {
+              "time": 0.4,
+              "x": 10.0,
+              "y": 2.0
+            },
+            {
+              "time": 0.9,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0.0,
+              "value": 0.0
+            },
+            {
+              "time": 0.4,
+              "value": -4.0
+            },
+            {
+              "time": 0.9,
+              "value": 0.0
+            }
+          ]
+        }
+      }
+    },
+    "hurt": {
+      "bones": {
+        "body": {
+          "translate": [
+            {
+              "time": 0.0,
+              "x": 0.0,
+              "y": 0.0
+            },
+            {
+              "time": 0.12,
+              "x": -18.0,
+              "y": 4.0
+            },
+            {
+              "time": 0.4,
+              "x": 0.0,
+              "y": 0.0
+            }
+          ],
+          "rotate": [
+            {
+              "time": 0.0,
+              "value": 0.0
+            },
+            {
+              "time": 0.12,
+              "value": 8.0
+            },
+            {
+              "time": 0.4,
+              "value": 0.0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

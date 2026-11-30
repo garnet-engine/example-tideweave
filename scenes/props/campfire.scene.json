@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "root": {
+    "id": "campfire",
+    "name": "Campfire",
+    "components": [
+      {
+        "type": "garnet.transform3d",
+        "version": 1,
+        "values": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "type": "garnet.model3d",
+        "version": 1,
+        "values": {
+          "asset": "models/prop_campfire.glb"
+        }
+      },
+      {
+        "type": "garnet.collider3d",
+        "version": 1,
+        "values": {
+          "shape": "cylinder",
+          "radius": 1.6,
+          "height": 2.0
+        }
+      },
+      {
+        "type": "garnet.light3d",
+        "version": 1,
+        "values": {
+          "kind": "point",
+          "color": [
+            1.0,
+            0.56,
+            0.2,
+            1.0
+          ],
+          "intensity": 2.8,
+          "range": 22.0
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "ember",
+        "name": "Coal Bed",
+        "components": [
+          {
+            "type": "garnet.transform3d",
+            "version": 1,
+            "values": {
+              "y": 0.08
+            }
+          },
+          {
+            "type": "garnet.particle_emitter3d",
+            "version": 1,
+            "values": {
+              "kind": "ember",
+              "count": 1,
+              "size": 1.75,
+              "intensity": 1.45
+            }
+          }
+        ]
+      },
+      {
+        "id": "flames",
+        "name": "Flames",
+        "components": [
+          {
+            "type": "garnet.transform3d",
+            "version": 1,
+            "values": {
+              "y": 0.22
+            }
+          },
+          {
+            "type": "garnet.particle_emitter3d",
+            "version": 1,
+            "values": {
+              "kind": "flame",
+              "count": 18,
+              "spawn_radius": 0.42,
+              "rise_height": 2.0,
+              "speed": 1.15,
+              "size": 1.05,
+              "intensity": 1.65
+            }
+          }
+        ]
+      },
+      {
+        "id": "sparks",
+        "name": "Sparks",
+        "components": [
+          {
+            "type": "garnet.transform3d",
+            "version": 1,
+            "values": {
+              "y": 0.55
+            }
+          },
+          {
+            "type": "garnet.particle_emitter3d",
+            "version": 1,
+            "values": {
+              "kind": "spark",
+              "count": 14,
+              "spawn_radius": 0.52,
+              "rise_height": 4.2,
+              "speed": 1.35,
+              "size": 0.24,
+              "intensity": 1.85
+            }
+          }
+        ]
+      },
+      {
+        "id": "smoke",
+        "name": "Smoke",
+        "components": [
+          {
+            "type": "garnet.transform3d",
+            "version": 1,
+            "values": {
+              "y": 1.15
+            }
+          },
+          {
+            "type": "garnet.particle_emitter3d",
+            "version": 1,
+            "values": {
+              "kind": "smoke",
+              "count": 10,
+              "spawn_radius": 0.36,
+              "rise_height": 4.8,
+              "speed": 0.52,
+              "size": 1.25,
+              "intensity": 1.0
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

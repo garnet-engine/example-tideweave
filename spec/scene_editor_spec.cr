@@ -1,0 +1,103 @@
+require "spec"
+require "garnet-graphics-stb"
+require "garnet-model-gltf"
+require "garnet-behaviors"
+require "garnet-scene-data/editor/workspace"
+require "garnet-text-harfbuzz"
+require "harfbuzz/testing"
+require "../handlers"
+
+private alias TW = Garnet::Examples::Tideweave
+private alias D = Garnet::SceneData
+private alias E = Garnet::Editor
+private alias V = Garnet::Math::Vec3
+
+describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
+  it "validates both districts, prop templates, instance unpacking, and auto-discovered GLB placeables" do
+    project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
+    reg_factory = ->(_proj : E::Project) do
+      reg = D::Registry.new
+      D::Standard3D.register(reg)
+      D::World3D.register(reg)
+      D::UIActions.register(reg)
+      D::RuntimeActions.register(reg)
+      Garnet::Behaviors.register(reg)
+      reg.register_all(TW)
+      reg
+    end
+
+    session = E::ProjectSession.new(project, reg_factory)
+    baloa_doc = session.active.document
+    baloa_doc.nodes.size.should be > 80
+
+    # PostProcess3D belongs on the camera entity, never on the scene root
+    baloa_doc.preview.root[Garnet::Scene::Components::PostProcess3D]?.should be_nil
+    baloa_doc.preview["camera"][Garnet::Scene::Components::PostProcess3D]?.should_not be_nil
+
+    # Auto-discovered .glb models populate the visual Prop Palette with zero bespoke code
+    placeables = E.discover_model_placeables(project)
+    placeables.size.should be >= 40
+    hibiscus = placeables.find!(&.id.==("model:prop_hibiscus"))
+    baloa_doc.edit(record_undo: true) do |draft|
+      hibiscus.place.call(draft, "placed_hibiscus", V.new(3.5_f32, 0.4_f32, 6.2_f32), 0.78_f32, 1.15_f32)
+    end
+    baloa_doc.preview["placed_hibiscus"][Garnet::Scene::Components::Model3D].asset.should eq("models/prop_hibiscus.glb")
+
+    baloa_doc.undo.should be_true
+    baloa_doc.preview["placed_hibiscus"]?.should be_nil
+
+    # Reusable prop prefabs (scenes/props/campfire.scene.json) can be instanced AND unpacked into editable standalone trees
+    baloa_doc.edit(record_undo: true) do |draft|
+      draft.instantiate("baloa_cove", "extra_campfire", "tideweave.props.campfire")
+    end
+    baloa_doc.instance_asset("extra_campfire").should eq("tideweave.props.campfire")
+    baloa_doc.unpack_instance("extra_campfire")
+    baloa_doc.instance_asset("extra_campfire").should be_nil
+    baloa_doc.preview["extra_campfire-flames"][Garnet::Scene::Components::ParticleEmitter3D].kind.should eq(Garnet::Graphics::Materials3D::FireParticleKind::Flame)
+
+    baloa_doc.undo.should be_true
+    baloa_doc.instance_asset("extra_campfire").should eq("tideweave.props.campfire")
+  end
+
+  it "keeps dock layout constrained and switches between Baloa Cove and Solis-Vela safely" do
+    project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
+    reg_factory = ->(_proj : E::Project) do
+      reg = D::Registry.new
+      D::Standard3D.register(reg)
+      D::World3D.register(reg)
+      D::UIActions.register(reg)
+      D::RuntimeActions.register(reg)
+      Garnet::Behaviors.register(reg)
+      reg.register_all(TW)
+      reg
+    end
+    session = E::ProjectSession.new(project, reg_factory)
+    face = Garnet::Text::HarfBuzzFont.new(Garnet::Content::FileSource.new(HarfBuzz::Testing::SANS))
+    family = Garnet::Text::FontFamily.new([face.as(Garnet::Text::Font)])
+    placeables = E.discover_model_placeables(project)
+    editor = E::Workspace.new(session.active.document.to_json, family, session.active.path, nil,
+      project_session: session, placeables: placeables, selected: "trigger_campfire_dusk")
+    begin
+      frame = editor.frame(1440_f32, 900_f32)
+      docks_rect = editor.docks.entity[Garnet::UI::Box].rect
+      docks_rect.height.should be <= 870_f32
+      scene_rect = editor.viewport.scene_panel[Garnet::UI::Box].rect
+      scene_rect.height.should be < 650_f32
+      scene_rect.height.should be > 400_f32
+
+      frame.find(test_id: "palette-search").size.should eq(1)
+      frame.find(test_id: "palette:model:arch_amphitheater_tier").size.should eq(1)
+
+      editor.open_scene("tideweave.solis_vela")
+      editor.frame(1440_f32, 900_f32)
+      editor.document.nodes.first.id.should eq("solis_vela")
+
+      editor.open_scene("tideweave.baloa_cove")
+      editor.frame(1440_f32, 900_f32)
+      editor.document.nodes.first.id.should eq("baloa_cove")
+      editor.document.preview.root.dead?.should be_false
+    ensure
+      editor.close
+    end
+  end
+end

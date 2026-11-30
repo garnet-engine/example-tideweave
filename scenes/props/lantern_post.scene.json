@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "root": {
+    "id": "lantern_post",
+    "name": "Lantern Post",
+    "components": [
+      {
+        "type": "garnet.transform3d",
+        "version": 1,
+        "values": {
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0
+        }
+      },
+      {
+        "type": "garnet.model3d",
+        "version": 1,
+        "values": {
+          "asset": "models/prop_lantern_post.glb"
+        }
+      },
+      {
+        "type": "garnet.collider3d",
+        "version": 1,
+        "values": {
+          "shape": "cylinder",
+          "radius": 0.35,
+          "height": 3.2
+        }
+      }
+    ],
+    "children": [
+      {
+        "id": "glow",
+        "name": "Lantern Light",
+        "components": [
+          {
+            "type": "garnet.transform3d",
+            "version": 1,
+            "values": {
+              "y": 2.9
+            }
+          },
+          {
+            "type": "garnet.light3d",
+            "version": 1,
+            "values": {
+              "kind": "point",
+              "color": [
+                1.0,
+                0.78,
+                0.42,
+                1.0
+              ],
+              "intensity": 1.7,
+              "range": 11.0
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

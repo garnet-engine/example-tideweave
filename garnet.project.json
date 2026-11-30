@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "Tideweave",
+  "app_id": "org.garnetengine.tideweave",
+  "executable": "Tideweave",
+  "entry": "desktop.cr",
+  "handlers": ["handlers.cr"],
+  "editor": {"entry": "editor.cr"},
+  "dependencies": [
+    "garnet-engine",
+    "garnet-behaviors",
+    "garnet-graphics-stb",
+    "garnet-model-gltf",
+    "garnet-spine-scene",
+    "garnet-text-harfbuzz",
+    "harfbuzz"
+  ],
+  "assets": {"roots": ["scenes"]},
+  "scenes": {"paths": ["scenes/baloa_cove.json", "scenes/solis_vela.json"], "start": "tideweave.baloa_cove"},
+  "specs": ["spec/world_spec.cr", "spec/encounter_spec.cr", "spec/scene_editor_spec.cr"],
+  "targets": {
+    "desktop-gl": {"platform": "desktop", "backend": "gl"},
+    "desktop-metal": {"platform": "desktop", "backend": "metal"}
+  },
+  "default_target": "desktop-gl"
+}
