@@ -72,6 +72,11 @@ module Garnet::Examples::Tideweave
   class Plugin
     include Garnet::Plugin
 
+    # The district to switch to from scene *id*.
+    def self.other_district(id : String) : String
+      id.includes?("solis") ? "tideweave.baloa_cove" : "tideweave.solis_vela"
+    end
+
     def build(world : Garnet::World) : Nil
       world.resource(DialogueLog) { DialogueLog.new }
       world.require_plugin(Encounter::Plugin)
@@ -81,6 +86,15 @@ module Garnet::Examples::Tideweave
       {% if Garnet::Examples::Tideweave.has_constant?(:HUD) %}
         world.require_plugin(HUD::Plugin)
       {% end %}
+
+      # The districts stream: once one loads, the other is built in the
+      # background, so switching with M only adopts it.
+      if manager = world.resource?(Garnet::SceneData::SceneManager)
+        manager.on_load do |_instance, _document, id|
+          other = Plugin.other_district(id)
+          manager.preload(other) unless manager.preloaded?(other)
+        end
+      end
 
       vista_index = 0
       baloa_vistas = [
@@ -120,8 +134,7 @@ module Garnet::Examples::Tideweave
             w.emit(Encounter::ExitEncounterEvent.new) if in_battle
             vista_index = 0
             if mgr = w.resource?(Garnet::SceneData::SceneManager)
-              target = (mgr.active_id || "").includes?("solis") ? "tideweave.baloa_cove" : "tideweave.solis_vela"
-              mgr.request_load(target)
+              mgr.load_async(Plugin.other_district(mgr.active_id || ""), additive: false) unless mgr.streaming?
             end
           elsif kb.pressed?(Garnet::Input::Key::B) || kb.pressed?(Garnet::Input::Key::Tab)
             in_battle ? w.emit(Encounter::ExitEncounterEvent.new) : w.emit(Encounter::StartEncounterEvent.new)

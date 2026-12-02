@@ -174,4 +174,20 @@ describe "Tideweave Engine-Driven Scenes & Composable Plugins" do
     # Because CharacterController3DPlugin was disabled, Koa stayed put while the scene still loaded cleanly
     (player[S::Transform3D].position - origin).length.should be < 0.001_f32
   end
+
+  it "streams the other district in the background and switches to it without rebuilding" do
+    world = boot_world("tideweave.baloa_cove")
+    manager = world.resource(Garnet::SceneData::SceneManager)
+    manager.preloaded?("tideweave.solis_vela").should be_true
+    load = manager.load_async(TW::Plugin.other_district(manager.active_id || ""), additive: false)
+    deadline = Time.instant + 30.seconds
+    until load.done?
+      raise "Solis-Vela did not stream in" if Time.instant > deadline
+      world.frame(0.016_f32)
+    end
+    load.state.loaded?.should be_true
+    manager.active_id.should eq("tideweave.solis_vela")
+    manager.scenes.map(&.id).should eq(["tideweave.solis_vela"])
+    manager.preloaded?("tideweave.baloa_cove").should be_true
+  end
 end
