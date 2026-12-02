@@ -7951,6 +7951,13 @@
               "radius": 0.65,
               "height": 1.6
             }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.weathered_wood"
+            }
           }
         ]
       },
@@ -7988,6 +7995,13 @@
               "radius": 0.6,
               "height": 1.5
             }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.weathered_wood"
+            }
           }
         ]
       },
@@ -8024,6 +8038,13 @@
               "shape": "cylinder",
               "radius": 0.7,
               "height": 1.2
+            }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.weathered_wood"
             }
           }
         ]
@@ -8260,6 +8281,13 @@
               "radius": 0.65,
               "height": 1.5
             }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.weathered_wood"
+            }
           }
         ]
       },
@@ -8296,6 +8324,13 @@
               "shape": "cylinder",
               "radius": 0.7,
               "height": 1.2
+            }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.weathered_wood"
             }
           }
         ]
@@ -8389,6 +8424,13 @@
               "shape": "cylinder",
               "radius": 0.35,
               "height": 2.2
+            }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.weathered_wood"
             }
           }
         ]
@@ -9432,6 +9474,13 @@
               "shape": "cylinder",
               "radius": 0.35,
               "height": 2.2
+            }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.weathered_wood"
             }
           }
         ]
