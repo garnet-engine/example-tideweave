@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "schema": "tideweave.perspective",
+  "schema_version": 1,
+  "rows": [
+    {
+      "id": "shared_water",
+      "values": {
+        "name": "Shared Water",
+        "origin": "Kora-Tali",
+        "description": "Show calm tide-breathing and open hands; eases cornered creatures and tense rivals.",
+        "resistance_power": 28,
+        "composure_restore": 14,
+        "poise_bonus": 18
+      }
+    },
+    {
+      "id": "echo_listening",
+      "values": {
+        "name": "Echo Listening",
+        "origin": "Solis-Vela",
+        "description": "Repeat the other side's core grievance before speaking; drops defensive guards.",
+        "resistance_power": 24,
+        "composure_restore": 18,
+        "poise_bonus": 12
+      }
+    },
+    {
+      "id": "hearth_warmth",
+      "values": {
+        "name": "Hearth Warmth",
+        "origin": "Ash-Hearth",
+        "description": "Offer warm censer incense & spice; steadies the whole party's Composure.",
+        "resistance_power": 20,
+        "composure_restore": 24,
+        "poise_bonus": 10
+      }
+    }
+  ]
+}
