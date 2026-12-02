@@ -15,7 +15,7 @@
     "garnet-text-harfbuzz",
     "harfbuzz"
   ],
-  "assets": {"roots": ["scenes"]},
+  "assets": {"roots": ["."]},
   "scenes": {"paths": ["scenes/baloa_cove.json", "scenes/solis_vela.json"], "start": "tideweave.baloa_cove"},
   "specs": ["spec/world_spec.cr", "spec/encounter_spec.cr", "spec/scene_editor_spec.cr"],
   "targets": {
