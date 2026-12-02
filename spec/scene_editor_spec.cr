@@ -100,4 +100,23 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
       editor.close
     end
   end
+
+  it "tracks its textures and models with thumbnails and import settings" do
+    project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
+    registry = D::Registry.new
+    D::Standard3D.register(registry)
+    database = project.database(registry)
+    database.scan
+    texture = database.entries("texture").find! { |entry| entry.path == "assets/anim_cat_sit.png" }
+    model = database.entries("model").find!(&.path.ends_with?("prop_hibiscus.glb"))
+    {texture, model}.each do |entry|
+      bytes = database.thumbnail(entry.reference) || fail "No thumbnail for #{entry.path}"
+      image = Garnet::Graphics::Thumbnail.decode(bytes) || fail "Bad thumbnail for #{entry.path}"
+      image.bytes.each_slice(4).any? { |pixel| pixel[3] > 0 }.should be_true
+    end
+    database.settings(texture.reference).should eq(JSON.parse(%({"mipmaps":false})))
+    database.importer?("texture").should be(Garnet::Graphics::TEXTURE_IMPORTER)
+    loaded = Garnet::Graphics::TEXTURE_IMPORTER.load(database.import(texture.reference), JSON.parse(%({"mipmaps":true})))
+    loaded.resource.mip_levels.should be > 1
+  end
 end
