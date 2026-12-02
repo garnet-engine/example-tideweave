@@ -5,7 +5,13 @@
   "executable": "Tideweave",
   "entry": "desktop.cr",
   "handlers": ["handlers.cr"],
-  "editor": {"entry": "editor.cr"},
+  "editor": {
+    "entry": "editor.cr",
+    "profiles": {
+      "level": {"label": "Level design", "modes": ["scenes", "data"]},
+      "code": {"label": "Code", "modes": ["scenes", "code"]}
+    }
+  },
   "dependencies": [
     "garnet-engine",
     "garnet-behaviors",

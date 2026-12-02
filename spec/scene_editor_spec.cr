@@ -106,6 +106,18 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
     variant.overridden?("street_lantern/glow", light, "intensity").should be_true
   end
 
+  it "offers level design and code editor profiles with different modes" do
+    project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
+    profiles = project.definition.editor_profiles
+    profiles.map(&.name).should eq(%w[level code])
+    level = E::PluginSet.discover.restrict(profiles[0]).modes.map(&.id)
+    code = E::PluginSet.discover.restrict(profiles[1]).modes.map(&.id)
+    level.should contain("data")
+    level.should_not contain("code")
+    code.should contain("code")
+    code.should_not contain("data")
+  end
+
   it "keeps dock layout constrained and switches between Baloa Cove and Solis-Vela safely" do
     project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
     reg_factory = ->(_proj : E::Project) do
