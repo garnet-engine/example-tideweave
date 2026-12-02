@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "schema": "garnet.material_asset",
+  "schema_version": 1,
+  "value": {
+    "double_sided": false
+  }
+}

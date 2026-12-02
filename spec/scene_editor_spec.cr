@@ -118,6 +118,51 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
     code.should_not contain("data")
   end
 
+  it "shares wood materials across props and updates every user, instances included, as one is edited" do
+    project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
+    reg_factory = ->(_proj : E::Project) do
+      reg = D::Registry.new
+      D::Standard3D.register(reg)
+      D::World3D.register(reg)
+      D::UIActions.register(reg)
+      D::RuntimeActions.register(reg)
+      Garnet::Behaviors.register(reg)
+      reg.register_all(TW)
+      reg
+    end
+    session = E::ProjectSession.new(project, reg_factory)
+    face = Garnet::Text::HarfBuzzFont.new(Garnet::Content::FileSource.new(HarfBuzz::Testing::SANS))
+    family = Garnet::Text::FontFamily.new([face.as(Garnet::Text::Font)])
+    editor = E::Workspace.new(session.active.document.to_json, family, session.active.path, nil, project_session: session)
+    begin
+      editor.frame(1440_f32, 900_f32)
+      library = editor.material_library
+      wood = "tideweave.materials.weathered_wood"
+      bleached = "tideweave.materials.sun_bleached_wood"
+      library.ids.sort!.should eq([bleached, wood])
+      (library[wood]? || fail "No wood").double_sided?.should be_false
+      (library[bleached]? || fail "No instance").double_sided?.should be_false # inherited from its base
+
+      users = editor.document.nodes.select do |node|
+        editor.document.component_types(node.id).includes?("garnet.material3d")
+      end
+      users.size.should eq(7)
+      users.each do |node|
+        editor.document.property?(node.id, "garnet.material3d", "material").should eq(JSON::Any.new(wood))
+      end
+
+      session.data(wood).document.apply([D::DataOperation.parse(%({"op": "set", "key": "double_sided", "value": true}))])
+      editor.frame(1440_f32, 900_f32)
+      (library[wood]? || fail "No wood").double_sided?.should be_true
+      (library[bleached]? || fail "No instance").double_sided?.should be_true
+      session.data(wood).document.undo
+      editor.frame(1440_f32, 900_f32)
+      (library[bleached]? || fail "No instance").double_sided?.should be_false
+    ensure
+      editor.close
+    end
+  end
+
   it "keeps dock layout constrained and switches between Baloa Cove and Solis-Vela safely" do
     project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
     reg_factory = ->(_proj : E::Project) do
@@ -192,7 +237,7 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
       reg
     end
     session = E::ProjectSession.new(project, reg_factory)
-    session.data_assets.should eq(["tideweave.perspectives"])
+    session.data_assets.should contain("tideweave.perspectives")
     face = Garnet::Text::HarfBuzzFont.new(Garnet::Content::FileSource.new(HarfBuzz::Testing::SANS))
     family = Garnet::Text::FontFamily.new([face.as(Garnet::Text::Font)])
     editor = E::Workspace.new(session.active.document.to_json, family, session.active.path, nil, project_session: session)

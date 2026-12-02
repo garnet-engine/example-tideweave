@@ -9066,6 +9066,13 @@
               "radius": 0.65,
               "height": 1.5
             }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.sun_bleached_wood"
+            }
           }
         ]
       },
@@ -9466,6 +9473,13 @@
               "radius": 0.65,
               "height": 1.5
             }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.sun_bleached_wood"
+            }
           }
         ]
       },
@@ -9502,6 +9516,13 @@
               "shape": "cylinder",
               "radius": 0.7,
               "height": 1.2
+            }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.sun_bleached_wood"
             }
           }
         ]
@@ -10711,6 +10732,13 @@
               "radius": 0.65,
               "height": 1.5
             }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.sun_bleached_wood"
+            }
           }
         ]
       },
@@ -10804,6 +10832,13 @@
               "radius": 0.65,
               "height": 1.5
             }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.sun_bleached_wood"
+            }
           }
         ]
       },
@@ -10841,6 +10876,13 @@
               "radius": 0.7,
               "height": 1.2
             }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.sun_bleached_wood"
+            }
           }
         ]
       },
@@ -10877,6 +10919,13 @@
               "shape": "cylinder",
               "radius": 0.35,
               "height": 2.2
+            }
+          },
+          {
+            "type": "garnet.material3d",
+            "version": 1,
+            "values": {
+              "material": "tideweave.materials.sun_bleached_wood"
             }
           }
         ]
