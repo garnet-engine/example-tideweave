@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "root": {
+    "id": "street_lantern",
+    "name": "Street Lantern",
+    "instance": "tideweave.props.lantern_post",
+    "overrides": [
+      {
+        "node": "glow",
+        "component": "garnet.light3d",
+        "version": 1,
+        "values": {
+          "color": [
+            1.0,
+            0.72,
+            0.34,
+            1.0
+          ],
+          "intensity": 2.2,
+          "range": 20.0
+        }
+      }
+    ]
+  }
+}

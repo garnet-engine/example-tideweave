@@ -8030,153 +8030,38 @@
       },
       {
         "id": "lantern_west_1",
-        "name": "Lantern Post",
-        "components": [
+        "instance": "tideweave.props.street_lantern",
+        "overrides": [
           {
-            "type": "garnet.transform3d",
+            "node": "street_lantern",
+            "component": "garnet.transform3d",
             "version": 1,
             "values": {
               "x": -51.0,
               "y": 1.16,
-              "z": 14.2,
-              "rx": 0.0,
-              "ry": 0.0,
-              "rz": 0.0,
-              "sx": 1.0,
-              "sy": 1.0,
-              "sz": 1.0
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/prop_lantern_post.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 1,
-            "values": {
-              "shape": "cylinder",
-              "radius": 0.35,
-              "height": 3.2
+              "z": 14.2
             }
           }
         ],
-        "children": [
-          {
-            "id": "lantern_west_1_light",
-            "name": "Lantern Glow",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 2.9,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.light3d",
-                "version": 1,
-                "values": {
-                  "kind": "point",
-                  "color": [
-                    1.0,
-                    0.72,
-                    0.34,
-                    1.0
-                  ],
-                  "intensity": 2.2,
-                  "range": 20.0
-                }
-              }
-            ]
-          }
-        ]
+        "name": "Lantern Post"
       },
       {
         "id": "lantern_west_2",
-        "name": "Lantern Post",
-        "components": [
+        "instance": "tideweave.props.street_lantern",
+        "overrides": [
           {
-            "type": "garnet.transform3d",
+            "node": "street_lantern",
+            "component": "garnet.transform3d",
             "version": 1,
             "values": {
               "x": -68.5,
               "y": 1.16,
               "z": 18.8,
-              "rx": 0.0,
-              "ry": 3.142,
-              "rz": 0.0,
-              "sx": 1.0,
-              "sy": 1.0,
-              "sz": 1.0
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/prop_lantern_post.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 1,
-            "values": {
-              "shape": "cylinder",
-              "radius": 0.35,
-              "height": 3.2
+              "ry": 3.142
             }
           }
         ],
-        "children": [
-          {
-            "id": "lantern_west_2_light",
-            "name": "Lantern Glow",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 2.9,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.light3d",
-                "version": 1,
-                "values": {
-                  "kind": "point",
-                  "color": [
-                    1.0,
-                    0.72,
-                    0.34,
-                    1.0
-                  ],
-                  "intensity": 2.2,
-                  "range": 20.0
-                }
-              }
-            ]
-          }
-        ]
+        "name": "Lantern Post"
       },
       {
         "id": "paraw_west_1",
@@ -8511,187 +8396,17 @@
       {
         "id": "beach_campfire",
         "name": "Beach Campfire",
-        "components": [
+        "instance": "tideweave.props.campfire",
+        "overrides": [
           {
-            "type": "garnet.transform3d",
+            "node": "campfire",
+            "component": "garnet.transform3d",
             "version": 1,
             "values": {
               "x": 6.5,
               "y": 0.425,
-              "z": 8.5,
-              "rx": 0.0,
-              "ry": 0.0,
-              "rz": 0.0,
-              "sx": 1.0,
-              "sy": 1.0,
-              "sz": 1.0
+              "z": 8.5
             }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/prop_campfire.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 1,
-            "values": {
-              "shape": "cylinder",
-              "radius": 1.6,
-              "height": 2.0
-            }
-          },
-          {
-            "type": "garnet.light3d",
-            "version": 1,
-            "values": {
-              "kind": "point",
-              "color": [
-                1.0,
-                0.56,
-                0.2,
-                1.0
-              ],
-              "intensity": 2.8,
-              "range": 22.0
-            }
-          }
-        ],
-        "children": [
-          {
-            "id": "campfire_ember",
-            "name": "Coal Bed",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 0.08,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.particle_emitter3d",
-                "version": 1,
-                "values": {
-                  "kind": "ember",
-                  "count": 1,
-                  "size": 1.75,
-                  "intensity": 1.45
-                }
-              }
-            ]
-          },
-          {
-            "id": "campfire_flames",
-            "name": "Flames",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 0.22,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.particle_emitter3d",
-                "version": 1,
-                "values": {
-                  "kind": "flame",
-                  "count": 18,
-                  "spawn_radius": 0.42,
-                  "rise_height": 2.0,
-                  "speed": 1.15,
-                  "size": 1.05,
-                  "intensity": 1.65
-                }
-              }
-            ]
-          },
-          {
-            "id": "campfire_sparks",
-            "name": "Sparks",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 0.55,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.particle_emitter3d",
-                "version": 1,
-                "values": {
-                  "kind": "spark",
-                  "count": 14,
-                  "spawn_radius": 0.52,
-                  "rise_height": 4.2,
-                  "speed": 1.35,
-                  "size": 0.24,
-                  "intensity": 1.85
-                }
-              }
-            ]
-          },
-          {
-            "id": "campfire_smoke",
-            "name": "Smoke",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 1.15,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.particle_emitter3d",
-                "version": 1,
-                "values": {
-                  "kind": "smoke",
-                  "count": 10,
-                  "spawn_radius": 0.36,
-                  "rise_height": 4.8,
-                  "speed": 0.52,
-                  "size": 1.25,
-                  "intensity": 1.0
-                }
-              }
-            ]
           }
         ]
       },
@@ -8804,153 +8519,38 @@
       },
       {
         "id": "lantern_pier",
-        "name": "Lantern Post",
-        "components": [
+        "instance": "tideweave.props.street_lantern",
+        "overrides": [
           {
-            "type": "garnet.transform3d",
+            "node": "street_lantern",
+            "component": "garnet.transform3d",
             "version": 1,
             "values": {
               "x": -7.2,
               "y": 0.8,
-              "z": 26.5,
-              "rx": 0.0,
-              "ry": 0.0,
-              "rz": 0.0,
-              "sx": 1.0,
-              "sy": 1.0,
-              "sz": 1.0
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/prop_lantern_post.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 1,
-            "values": {
-              "shape": "cylinder",
-              "radius": 0.35,
-              "height": 3.2
+              "z": 26.5
             }
           }
         ],
-        "children": [
-          {
-            "id": "lantern_pier_light",
-            "name": "Lantern Glow",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 2.9,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.light3d",
-                "version": 1,
-                "values": {
-                  "kind": "point",
-                  "color": [
-                    1.0,
-                    0.72,
-                    0.34,
-                    1.0
-                  ],
-                  "intensity": 2.2,
-                  "range": 20.0
-                }
-              }
-            ]
-          }
-        ]
+        "name": "Lantern Post"
       },
       {
         "id": "lantern_beach_east",
-        "name": "Lantern Post",
-        "components": [
+        "instance": "tideweave.props.street_lantern",
+        "overrides": [
           {
-            "type": "garnet.transform3d",
+            "node": "street_lantern",
+            "component": "garnet.transform3d",
             "version": 1,
             "values": {
               "x": 13.5,
               "y": 0.518,
               "z": -6.5,
-              "rx": 0.0,
-              "ry": 3.142,
-              "rz": 0.0,
-              "sx": 1.0,
-              "sy": 1.0,
-              "sz": 1.0
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/prop_lantern_post.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 1,
-            "values": {
-              "shape": "cylinder",
-              "radius": 0.35,
-              "height": 3.2
+              "ry": 3.142
             }
           }
         ],
-        "children": [
-          {
-            "id": "lantern_beach_east_light",
-            "name": "Lantern Glow",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 2.9,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.light3d",
-                "version": 1,
-                "values": {
-                  "kind": "point",
-                  "color": [
-                    1.0,
-                    0.72,
-                    0.34,
-                    1.0
-                  ],
-                  "intensity": 2.2,
-                  "range": 20.0
-                }
-              }
-            ]
-          }
-        ]
+        "name": "Lantern Post"
       },
       {
         "id": "paraw_beach",
@@ -10043,228 +9643,55 @@
       },
       {
         "id": "lantern_banyan_w",
-        "name": "Lantern Post",
-        "components": [
+        "instance": "tideweave.props.street_lantern",
+        "overrides": [
           {
-            "type": "garnet.transform3d",
+            "node": "street_lantern",
+            "component": "garnet.transform3d",
             "version": 1,
             "values": {
               "x": -13.2,
               "y": 6.635,
-              "z": -53.8,
-              "rx": 0.0,
-              "ry": 0.0,
-              "rz": 0.0,
-              "sx": 1.0,
-              "sy": 1.0,
-              "sz": 1.0
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/prop_lantern_post.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 1,
-            "values": {
-              "shape": "cylinder",
-              "radius": 0.35,
-              "height": 3.2
+              "z": -53.8
             }
           }
         ],
-        "children": [
-          {
-            "id": "lantern_banyan_w_light",
-            "name": "Lantern Glow",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 2.9,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.light3d",
-                "version": 1,
-                "values": {
-                  "kind": "point",
-                  "color": [
-                    1.0,
-                    0.72,
-                    0.34,
-                    1.0
-                  ],
-                  "intensity": 2.2,
-                  "range": 20.0
-                }
-              }
-            ]
-          }
-        ]
+        "name": "Lantern Post"
       },
       {
         "id": "lantern_banyan_e",
-        "name": "Lantern Post",
-        "components": [
+        "instance": "tideweave.props.street_lantern",
+        "overrides": [
           {
-            "type": "garnet.transform3d",
+            "node": "street_lantern",
+            "component": "garnet.transform3d",
             "version": 1,
             "values": {
               "x": 12.4,
               "y": 7.049,
               "z": -50.6,
-              "rx": 0.0,
-              "ry": 3.142,
-              "rz": 0.0,
-              "sx": 1.0,
-              "sy": 1.0,
-              "sz": 1.0
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/prop_lantern_post.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 1,
-            "values": {
-              "shape": "cylinder",
-              "radius": 0.35,
-              "height": 3.2
+              "ry": 3.142
             }
           }
         ],
-        "children": [
-          {
-            "id": "lantern_banyan_e_light",
-            "name": "Lantern Glow",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 2.9,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.light3d",
-                "version": 1,
-                "values": {
-                  "kind": "point",
-                  "color": [
-                    1.0,
-                    0.72,
-                    0.34,
-                    1.0
-                  ],
-                  "intensity": 2.2,
-                  "range": 20.0
-                }
-              }
-            ]
-          }
-        ]
+        "name": "Lantern Post"
       },
       {
         "id": "lantern_switchback",
-        "name": "Lantern Post",
-        "components": [
+        "instance": "tideweave.props.street_lantern",
+        "overrides": [
           {
-            "type": "garnet.transform3d",
+            "node": "street_lantern",
+            "component": "garnet.transform3d",
             "version": 1,
             "values": {
               "x": 1.5,
               "y": 3.369,
-              "z": -30.5,
-              "rx": 0.0,
-              "ry": 0.0,
-              "rz": 0.0,
-              "sx": 1.0,
-              "sy": 1.0,
-              "sz": 1.0
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/prop_lantern_post.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 1,
-            "values": {
-              "shape": "cylinder",
-              "radius": 0.35,
-              "height": 3.2
+              "z": -30.5
             }
           }
         ],
-        "children": [
-          {
-            "id": "lantern_switchback_light",
-            "name": "Lantern Glow",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 2.9,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.light3d",
-                "version": 1,
-                "values": {
-                  "kind": "point",
-                  "color": [
-                    1.0,
-                    0.72,
-                    0.34,
-                    1.0
-                  ],
-                  "intensity": 2.2,
-                  "range": 20.0
-                }
-              }
-            ]
-          }
-        ]
+        "name": "Lantern Post"
       },
       {
         "id": "lighthouse_main",
@@ -10352,153 +9779,38 @@
       },
       {
         "id": "lantern_east_1",
-        "name": "Lantern Post",
-        "components": [
+        "instance": "tideweave.props.street_lantern",
+        "overrides": [
           {
-            "type": "garnet.transform3d",
+            "node": "street_lantern",
+            "component": "garnet.transform3d",
             "version": 1,
             "values": {
               "x": 50.0,
               "y": 1.12,
-              "z": 9.0,
-              "rx": 0.0,
-              "ry": 0.0,
-              "rz": 0.0,
-              "sx": 1.0,
-              "sy": 1.0,
-              "sz": 1.0
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/prop_lantern_post.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 1,
-            "values": {
-              "shape": "cylinder",
-              "radius": 0.35,
-              "height": 3.2
+              "z": 9.0
             }
           }
         ],
-        "children": [
-          {
-            "id": "lantern_east_1_light",
-            "name": "Lantern Glow",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 2.9,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.light3d",
-                "version": 1,
-                "values": {
-                  "kind": "point",
-                  "color": [
-                    1.0,
-                    0.72,
-                    0.34,
-                    1.0
-                  ],
-                  "intensity": 2.2,
-                  "range": 20.0
-                }
-              }
-            ]
-          }
-        ]
+        "name": "Lantern Post"
       },
       {
         "id": "lantern_east_2",
-        "name": "Lantern Post",
-        "components": [
+        "instance": "tideweave.props.street_lantern",
+        "overrides": [
           {
-            "type": "garnet.transform3d",
+            "node": "street_lantern",
+            "component": "garnet.transform3d",
             "version": 1,
             "values": {
               "x": 66.5,
               "y": 1.12,
               "z": 12.5,
-              "rx": 0.0,
-              "ry": 3.142,
-              "rz": 0.0,
-              "sx": 1.0,
-              "sy": 1.0,
-              "sz": 1.0
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/prop_lantern_post.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 1,
-            "values": {
-              "shape": "cylinder",
-              "radius": 0.35,
-              "height": 3.2
+              "ry": 3.142
             }
           }
         ],
-        "children": [
-          {
-            "id": "lantern_east_2_light",
-            "name": "Lantern Glow",
-            "components": [
-              {
-                "type": "garnet.transform3d",
-                "version": 1,
-                "values": {
-                  "x": 0.0,
-                  "y": 2.9,
-                  "z": 0.0,
-                  "rx": 0.0,
-                  "ry": 0.0,
-                  "rz": 0.0,
-                  "sx": 1.0,
-                  "sy": 1.0,
-                  "sz": 1.0
-                }
-              },
-              {
-                "type": "garnet.light3d",
-                "version": 1,
-                "values": {
-                  "kind": "point",
-                  "color": [
-                    1.0,
-                    0.72,
-                    0.34,
-                    1.0
-                  ],
-                  "intensity": 2.2,
-                  "range": 20.0
-                }
-              }
-            ]
-          }
-        ]
+        "name": "Lantern Post"
       },
       {
         "id": "paraw_east",

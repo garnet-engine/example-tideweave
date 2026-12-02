@@ -59,6 +59,53 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
     baloa_doc.instance_asset("extra_campfire").should eq("tideweave.props.campfire")
   end
 
+  it "places lanterns as a variant of the lantern post prop, following and applying back edits" do
+    project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
+    reg_factory = ->(_proj : E::Project) do
+      reg = D::Registry.new
+      D::Standard3D.register(reg)
+      D::World3D.register(reg)
+      D::UIActions.register(reg)
+      D::RuntimeActions.register(reg)
+      Garnet::Behaviors.register(reg)
+      reg.register_all(TW)
+      reg
+    end
+    session = E::ProjectSession.new(project, reg_factory)
+    registry = session.registry
+    baloa = session.active.document
+    variant = session.scene("tideweave.props.street_lantern").document
+    base = session.scene("tideweave.props.lantern_post").document
+    light = "garnet.light3d"
+
+    # Every lantern is the street lantern variant, which stores only its brighter glow
+    baloa.instance_asset("lantern_west_1").should eq("tideweave.props.street_lantern")
+    JSON.parse(variant.to_json)["root"]["instance"].should eq("tideweave.props.lantern_post")
+    baloa.values?("lantern_west_1/glow", light).not_nil!["intensity"].should eq(2.2)
+    baloa.values?("lantern_west_1", "garnet.collider3d").not_nil!["radius"].should eq(0.35)
+
+    # An edit of the base prop reaches every placed lantern through the variant
+    base.apply(D::Operation.set("lantern_post", "garnet.collider3d", "radius", JSON::Any.new(0.5)))
+    registry.replace_scene_asset("tideweave.props.lantern_post", base.to_json)
+    baloa.assets_stale?.should be_true
+    baloa.refresh_assets
+    baloa.values?("lantern_pier", "garnet.collider3d").not_nil!["radius"].should eq(0.5)
+    baloa.values?("lantern_pier/glow", light).not_nil!["intensity"].should eq(2.2)
+
+    # One lantern's override applies back to the variant, so every lantern takes it
+    baloa.apply(D::Operation.set("lantern_pier/glow", light, "range", JSON::Any.new(30.0)))
+    baloa.values?("lantern_west_1/glow", light).not_nil!["range"].should eq(20.0)
+    baloa.apply_to_source(variant, "lantern_pier/glow", light, "range").should eq("tideweave.props.street_lantern")
+    baloa.overridden?("lantern_pier/glow", light, "range").should be_false
+    baloa.values?("lantern_west_1/glow", light).not_nil!["range"].should eq(30.0)
+
+    # ... and from the variant on to the base prop
+    variant.apply_to_source(base, "street_lantern/glow", light, "range").should eq("tideweave.props.lantern_post")
+    base.property?("glow", light, "range").should eq(JSON::Any.new(30.0))
+    variant.overridden?("street_lantern/glow", light, "range").should be_false
+    variant.overridden?("street_lantern/glow", light, "intensity").should be_true
+  end
+
   it "keeps dock layout constrained and switches between Baloa Cove and Solis-Vela safely" do
     project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
     reg_factory = ->(_proj : E::Project) do
