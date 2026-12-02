@@ -1,4 +1,5 @@
 require "garnet-ecs"
+require "garnet-scene-data"
 
 module Garnet::Examples::Tideweave
   # Pure ECS Convictions & Defusal encounter model.
@@ -23,43 +24,45 @@ module Garnet::Examples::Tideweave
       OfferPeace
     end
 
-    record PerspectiveSkill, id : String, name : String, origin : String, description : String,
-      resistance_power : Int32, composure_restore : Int32, poise_bonus : Int32
-
     record JointWeave, id : String, name : String, partners : Tuple(String, String),
       description : String, resistance_power : Int32, poise_damage : Int32, composure_restore : Int32
 
     record RibbonSlot, actor_id : String, name : String, party : Bool, linked : Bool
 
-    PERSPECTIVES = [
-      PerspectiveSkill.new(
-        id: "shared_water",
-        name: "Shared Water",
-        origin: "Kora-Tali",
-        description: "Show calm tide-breathing and open hands; eases cornered creatures and tense rivals.",
-        resistance_power: 28,
-        composure_restore: 14,
-        poise_bonus: 18
-      ),
-      PerspectiveSkill.new(
-        id: "echo_listening",
-        name: "Echo Listening",
-        origin: "Solis-Vela",
-        description: "Repeat the other side's core grievance before speaking; drops defensive guards.",
-        resistance_power: 24,
-        composure_restore: 18,
-        poise_bonus: 12
-      ),
-      PerspectiveSkill.new(
-        id: "hearth_warmth",
-        name: "Hearth Warmth",
-        origin: "Ash-Hearth",
-        description: "Offer warm censer incense & spice; steadies the whole party's Composure.",
-        resistance_power: 20,
-        composure_restore: 24,
-        poise_bonus: 10
-      ),
-    ]
+    # A Perspective: a skill the party learns by listening, usable in
+    # encounters and Battles of Conviction. The rows live in
+    # `data/perspectives.json`, a data table edited in the editor's Data mode.
+    @[SceneData::Data(id: "tideweave.perspective", label: "Perspective",
+      description: "A skill the party learns by listening, usable in encounters and Battles of Conviction")]
+    struct PerspectiveSkill
+      include SceneData::Authored
+
+      @[SceneData::Property(label: "Name")]
+      getter name : String
+
+      @[SceneData::Property(label: "Origin", doc: "The people the Perspective was learned from")]
+      getter origin : String
+
+      @[SceneData::Property(label: "Description")]
+      getter description : String
+
+      @[SceneData::Property(min: 0, max: 100, label: "Resistance power", doc: "Resistance removed from the opponent")]
+      getter resistance_power : Int32
+
+      @[SceneData::Property(min: 0, max: 100, label: "Composure restore", doc: "Composure the user regains")]
+      getter composure_restore : Int32
+
+      @[SceneData::Property(min: 0, max: 100, label: "Poise bonus", doc: "Extra Resistance removed while the opponent is staggered")]
+      getter poise_bonus : Int32
+
+      def initialize(@name, @origin, @description, @resistance_power, @composure_restore, @poise_bonus)
+      end
+    end
+
+    # The Perspectives table, compiled in so every target loads it without
+    # the project directory.
+    PERSPECTIVE_DATA = {{ read_file("#{__DIR__}/data/perspectives.json") }}
+    PERSPECTIVES     = SceneData::Registry.new.load_table(PERSPECTIVE_DATA, PerspectiveSkill)
 
     JOINT_WEAVES = {
       {"koa", "nerea"} => JointWeave.new(
@@ -393,19 +396,19 @@ module Garnet::Examples::Tideweave
           Combatant.new("nerea", "Nerea", "Prism-Keeper", party: true),
           Vitality.new(88, 88),
           Composure.new(110, 110),
-          PerspectiveLoadout.new(PERSPECTIVES[1]),
+          PerspectiveLoadout.new(PERSPECTIVES["echo_listening"]),
         )
         world.spawn(
           Combatant.new("bram", "Bram", "Hearth Mediator", party: true),
           Vitality.new(112, 112),
           Composure.new(105, 105),
-          PerspectiveLoadout.new(PERSPECTIVES[2]),
+          PerspectiveLoadout.new(PERSPECTIVES["hearth_warmth"]),
         )
         world.spawn(
           Combatant.new("koa", "Koa", "Tali Weaver", party: true),
           Vitality.new(100, 100),
           Composure.new(100, 100),
-          PerspectiveLoadout.new(PERSPECTIVES[0]),
+          PerspectiveLoadout.new(PERSPECTIVES["shared_water"]),
         )
         world.spawn(
           Combatant.new("reef_snapper", "Coral Reef-Snapper", "Tangled in Dredge-Net",

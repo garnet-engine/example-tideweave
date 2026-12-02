@@ -119,4 +119,47 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
     loaded = Garnet::Graphics::TEXTURE_IMPORTER.load(database.import(texture.reference), JSON.parse(%({"mipmaps":true})))
     loaded.resource.mip_levels.should be > 1
   end
+
+  it "edits the Perspectives table in the Data mode and loads the edits at runtime" do
+    project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
+    reg_factory = ->(_proj : E::Project) do
+      reg = D::Registry.new
+      D::Standard3D.register(reg)
+      D::World3D.register(reg)
+      D::UIActions.register(reg)
+      D::RuntimeActions.register(reg)
+      Garnet::Behaviors.register(reg)
+      reg.register_all(TW)
+      reg
+    end
+    session = E::ProjectSession.new(project, reg_factory)
+    session.data_assets.should eq(["tideweave.perspectives"])
+    face = Garnet::Text::HarfBuzzFont.new(Garnet::Content::FileSource.new(HarfBuzz::Testing::SANS))
+    family = Garnet::Text::FontFamily.new([face.as(Garnet::Text::Font)])
+    editor = E::Workspace.new(session.active.document.to_json, family, session.active.path, nil, project_session: session)
+    begin
+      editor.set_mode("data")
+      editor.open_data("tideweave.perspectives")
+      frame = editor.frame(1440_f32, 900_f32)
+      %w[shared_water echo_listening hearth_warmth].each { |id| frame.find(test_id: "data-row:#{id}").size.should eq(1) }
+      frame.find(label: "Shared Water").should_not be_empty
+
+      editor.select_data_row("hearth_warmth")
+      editor.apply_data([D::DataOperation.set("hearth_warmth", "composure_restore", JSON::Any.new(30))])
+      bad = expect_raises(D::Error) { editor.apply_data([D::DataOperation.set("hearth_warmth", "poise_bonus", JSON::Any.new(500))]) }
+      bad.path.should eq("rows.hearth_warmth.poise_bonus")
+      file = session.data("tideweave.perspectives")
+      file.dirty?.should be_true
+
+      # The game loads the table the editor would save.
+      edited = D::Registry.new.load_table(file.document.to_json, TW::Encounter::PerspectiveSkill)
+      edited["hearth_warmth"].composure_restore.should eq(30)
+      edited.ids.should eq(TW::Encounter::PERSPECTIVES.ids)
+      TW::Encounter::PERSPECTIVES["hearth_warmth"].composure_restore.should eq(24)
+      editor.data_history(true)
+      file.dirty?.should be_false
+    ensure
+      editor.close
+    end
+  end
 end
