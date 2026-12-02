@@ -218,9 +218,13 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
       image = Garnet::Graphics::Thumbnail.decode(bytes) || fail "Bad thumbnail for #{entry.path}"
       image.bytes.each_slice(4).any? { |pixel| pixel[3] > 0 }.should be_true
     end
-    database.settings(texture.reference).should eq(JSON.parse(%({"mipmaps":false})))
+    database.settings(texture.reference).should eq(JSON.parse(%({"mipmaps":false,"compression":"bc7","color_space":"srgb","platforms":{"metal":{"compression":"astc_4x4"}}})))
     database.importer?("texture").should be(Garnet::Graphics::TEXTURE_IMPORTER)
-    loaded = Garnet::Graphics::TEXTURE_IMPORTER.load(database.import(texture.reference), JSON.parse(%({"mipmaps":true})))
+    # Imported for desktop: a BC7 artifact, which keeps its stored levels.
+    settings = database.effective_settings(texture.reference)
+    compressed = Garnet::Graphics::TEXTURE_IMPORTER.load(database.import(texture.reference), settings)
+    compressed.format.should eq(Garnet::Graphics::TextureFormat::BC7)
+    loaded = Garnet::Graphics::TEXTURE_IMPORTER.load(database.source(texture.reference), JSON.parse(%({"mipmaps":true})))
     loaded.resource.mip_levels.should be > 1
   end
 

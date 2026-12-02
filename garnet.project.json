@@ -23,7 +23,7 @@
   ],
   "assets": {"roots": ["."]},
   "scenes": {"paths": ["scenes/baloa_cove.json", "scenes/solis_vela.json"], "start": "tideweave.baloa_cove"},
-  "specs": ["spec/world_spec.cr", "spec/encounter_spec.cr", "spec/scene_editor_spec.cr"],
+  "specs": ["spec/world_spec.cr", "spec/encounter_spec.cr", "spec/scene_editor_spec.cr", "spec/texture_compression_spec.cr"],
   "targets": {
     "desktop-gl": {"platform": "desktop", "backend": "gl"},
     "desktop-metal": {"platform": "desktop", "backend": "metal"}

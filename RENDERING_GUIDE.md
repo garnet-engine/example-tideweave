@@ -361,6 +361,32 @@ To guarantee smooth, jitter-free 2D pixel-art animations with **consistent propo
 
 ---
 
+### Texture compression
+
+Every texture's sidecar (`<file>.png.garnet.json`) chooses its GPU
+compression, applied when the texture is imported:
+
+| Textures | Desktop (`desktop-gl`) | Metal (`desktop-metal`) | Color space |
+| --- | --- | --- | --- |
+| Surfaces, props, foliage, terrain atlases (91) | BC7 | ASTC 6×6 | sRGB |
+| Characters, portraits, animation frames, Spine atlases (82) | BC7 | ASTC 4×4 | sRGB |
+| `*_normal.png` normal (+ height) maps (74) | BC7 | ASTC 4×4 | linear |
+| `luts/*.png` color grading LUTs (6) | none | none | sRGB |
+
+The Metal choice is a `"platforms": {"metal": {...}}` override of the BC7
+default. Mip settings are unchanged (`"mipmaps": false`), so frames draw as
+with the PNGs. Compression needs `basisu` (`brew install basis_universal`);
+without it textures import uncompressed with a warning.
+
+`tools/stage_assets.cr` stages the imported assets for a target, as a build
+ships them: `crystal run tools/stage_assets.cr -- OUT desktop metal`. The
+243 PNG textures (11.4 MB) stage to 4.5 MB of BC7 or 3.2 MB of ASTC KTX2,
+and the staged asset tree drops from 16 MB to 8.5 MB (GL) or 7.5 MB
+(Metal). A Metal frame rendered from the staged ASTC textures matches the
+PNG build (mean absolute error 1.1%, mostly the animated fire).
+`spec/texture_compression_spec.cr` checks every sidecar and the quality of
+representative imports.
+
 ## 5. Lessons Learned, Common Pitfalls & Visual QA Checklist
 
 These are concrete rendering regressions encountered and solved during Tideweave’s development—check every new scene against this list:

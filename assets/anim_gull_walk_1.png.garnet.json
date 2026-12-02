@@ -2,6 +2,13 @@
   "guid": "d21e8efe-b9a9-4716-bd2e-909c38f07940",
   "kind": "texture",
   "settings": {
-    "mipmaps": false
+    "mipmaps": false,
+    "compression": "bc7",
+    "color_space": "srgb",
+    "platforms": {
+      "metal": {
+        "compression": "astc_4x4"
+      }
+    }
   }
 }

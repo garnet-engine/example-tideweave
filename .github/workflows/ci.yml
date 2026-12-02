@@ -96,7 +96,7 @@ jobs:
           crystal: 1.19.1
 
       - name: Install system dependencies
-        run: brew install ffmpeg fribidi glfw harfbuzz libunibreak sdl3 tree-sitter
+        run: brew install basis_universal ffmpeg fribidi glfw harfbuzz libunibreak sdl3 tree-sitter
 
       - name: Configure access to private garnet-engine shards
         env:
