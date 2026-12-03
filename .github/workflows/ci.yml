@@ -237,6 +237,30 @@ jobs:
           echo "VCPKG_LIB=$(cygpath -w "$installed/lib")" >> "$GITHUB_ENV"
           cygpath -w "$installed/bin" >> "$GITHUB_PATH"
 
+      # Basis Universal's basisu compresses the textures to BC7 at import
+      # (the texture compression specs check it). It has no Windows release
+      # binaries, so it is built from source with MSVC and cached.
+      - uses: actions/cache@v4
+        id: basisu-cache
+        with:
+          path: basisu
+          key: basisu-v2_50-x64-windows
+
+      - name: Build basisu
+        if: steps.basisu-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 -b v2_50 https://github.com/BinomialLLC/basis_universal "$RUNNER_TEMP/basisu-src"
+          cmake -S "$RUNNER_TEMP/basisu-src" -B "$RUNNER_TEMP/basisu-build" -A x64 -DBASISU_EXAMPLES=OFF
+          cmake --build "$RUNNER_TEMP/basisu-build" --config Release --target basisu --parallel
+          mkdir -p basisu
+          cp "$(find "$RUNNER_TEMP/basisu-src/bin" -iname basisu.exe | head -n 1)" basisu/
+
+      - name: Use basisu
+        run: |
+          test -s basisu/basisu.exe
+          ./basisu/basisu.exe -version
+          echo "GARNET_BASISU=$(cygpath -w "$PWD/basisu/basisu.exe")" >> "$GITHUB_ENV"
+
       # VULKAN_SDK points vulkan.cr at vulkan-1.lib; the runtime provides
       # the loader, vulkan-1.dll.
       - name: Install the Vulkan SDK
