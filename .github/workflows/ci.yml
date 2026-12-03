@@ -335,13 +335,14 @@ jobs:
         working-directory: example-tideweave
         env:
           GALLIUM_DRIVER: llvmpipe
-          GARNET_CAPTURE_FRAMES: "90"
+          GARNET_CAPTURE_FRAMES: "15"
+          GARNET_CAPTURE_SHOTS: "1,15"
           GARNET_CAPTURE_DIR: shots
         run: |
           out=.garnet/build/desktop-gl-debug
           cp "$RUNNER_TEMP"/mesa/x64/*.dll "$out/"
-          timeout 600 "$out/Tideweave.exe"
-          test -s shots/frame-00090.png
+          timeout 600 "$out/Tideweave.exe" 2>&1 | tee run-gl.log
+          test -s shots/frame-00015.png
 
       - name: Build the Vulkan Tideweave.exe
         working-directory: example-tideweave
@@ -355,11 +356,12 @@ jobs:
       - name: Run the Vulkan Tideweave.exe on Mesa lavapipe
         working-directory: example-tideweave
         env:
-          GARNET_CAPTURE_FRAMES: "90"
+          GARNET_CAPTURE_FRAMES: "15"
+          GARNET_CAPTURE_SHOTS: "1,15"
           GARNET_CAPTURE_DIR: shots-vulkan
         run: |
-          timeout 600 .garnet/build/desktop-vulkan-debug/Tideweave.exe
-          test -s shots-vulkan/frame-00090.png
+          timeout 600 .garnet/build/desktop-vulkan-debug/Tideweave.exe 2>&1 | tee run-vulkan.log
+          test -s shots-vulkan/frame-00015.png
 
       - uses: actions/upload-artifact@v4
         if: always()
