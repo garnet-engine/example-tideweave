@@ -1,6 +1,6 @@
 # Tideweave — HD-2D Rendering Techniques & Visual Style Guide
 
-> **Purpose:** This guide documents every rendering technique used in *Tideweave* (`engine/examples/tideweave/`), **where** each technique lives in the codebase, **why** it is used, and **how to author new biomes, materials, shaders, and sprites** so future scenes consistently achieve the same crisp, sunlit HD-2D (*Octopath Traveler* / *Final Fantasy* HD-2D) diorama look.
+> **Purpose:** This guide documents every rendering technique used in *Tideweave* (`example-tideweave/`), **where** each technique lives in the codebase, **why** it is used, and **how to author new biomes, materials, shaders, and sprites** so future scenes consistently achieve the same crisp, sunlit HD-2D (*Octopath Traveler* / *Final Fantasy* HD-2D) diorama look.
 
 ---
 
@@ -23,7 +23,7 @@ Tideweave’s graphical identity rests on five non-negotiable rules. Breaking an
 
 ## 2. End-to-End Frame Pipeline
 
-Every rendered frame flows through two coordinated stages: 3D scene rendering in [`WorldRenderer#build_frame`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L2185-L2214) (or [`build_battle_frame`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L2216-L2290)) and 2D optical post-processing/compositing in [`PrototypeApp#render`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/desktop.cr#L101-L206).
+Every rendered frame flows through two coordinated stages: 3D scene rendering in [`WorldRenderer#build_frame`](world.cr#L2185-L2214) (or [`build_battle_frame`](world.cr#L2216-L2290)) and 2D optical post-processing/compositing in [`PrototypeApp#render`](desktop.cr#L101-L206).
 
 ```mermaid
 flowchart TD
@@ -39,7 +39,7 @@ flowchart TD
 ```
 
 ### Camera & Projection Setup
-- **Where:** [`WorldRenderer#build_frame`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L2185-L2192) and [`build_battle_frame`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L2216-L2223).
+- **Where:** [`WorldRenderer#build_frame`](world.cr#L2185-L2192) and [`build_battle_frame`](world.cr#L2216-L2223).
 - **Parameters:**
   - Exploration: `FOV = 28.5°`, `near = 1.0`, `far = 460.0`, `focus = (cam_x, cam_y + 7.2, cam_z - 7.5)`, `eye = focus + (0, 13.5, 50.0)` (~15° pitch look-down, telephoto compression).
   - Battle: `FOV = 26.0°`, `near = 0.5`, `far = 220.0`, `focus = (0, 2.5, -3.0)`, `eye = focus + (0, 7.6, 24.5)`.
@@ -52,9 +52,9 @@ flowchart TD
 ### 3.1 Dual-Backend Shader Architecture (OpenGL 3.3 + Metal Parity)
 
 - **Where:**
-  - Shared shader libraries: [`lighting_biome.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/lighting_biome.glsl), [`terrain_splat.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/terrain_splat.glsl), [`water.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/water.glsl), [`foliage_wind.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/foliage_wind.glsl), [`fire_particle.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/fire_particle.glsl), [`light_shaft.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/light_shaft.glsl).
-  - Program wrappers: [`WorldRenderer`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L51-L950).
-  - Backend selection: [`desktop.cr`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/desktop.cr#L2-L15).
+  - Shared shader libraries: [`lighting_biome.glsl`](lighting_biome.glsl), [`terrain_splat.glsl`](terrain_splat.glsl), [`water.glsl`](water.glsl), [`foliage_wind.glsl`](foliage_wind.glsl), [`fire_particle.glsl`](fire_particle.glsl), [`light_shaft.glsl`](light_shaft.glsl).
+  - Program wrappers: [`WorldRenderer`](world.cr#L51-L950).
+  - Backend selection: [`desktop.cr`](desktop.cr#L2-L15).
 - **How it works:**
   Every custom shader body is written once in GLSL-compatible math syntax and embedded at compile time via `{{ read_file(...) }}`. The Metal entry points define `#define vec2 float2`, `#define vec3 float3`, `#define vec4 float4`, `#define inversesqrt rsqrt` (and `OUT_V4`/`OUT_V3` macros for `out` parameters in `terrain_splat.glsl`), while thin wrapper `main()` / `mesh3d_fragment(...)` functions bridge texture sampling and Garnet’s lighting macros (`G::LIGHTING_GLSL` / `GARNET_LIGHTING_PARAMETERS`).
 - **Why:**
@@ -65,9 +65,9 @@ flowchart TD
 ### 3.2 3-Cascade Texel-Snapped Soft Shadows (PSSM + 16-Tap Vogel-Disk PCSS + Normal-Offset Bias)
 
 - **Where:**
-  - Cascaded shadow builder: [`WorldRenderer#build_cascaded_shadow`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L4434-L4443) (`Shadow3D.cascaded`) and single-split battle shadow [`build_shadow`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L4445-L4463).
-  - PCSS + cascade strip implementation (GLSL & Metal): [`PCSS_SHADOW_GLSL`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L130-L246), [`PCSS_SHADOW_METAL`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L249-L364).
-  - Helper noise & spiral sampling: [`twInterleavedGradientNoise`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/lighting_biome.glsl#L27-L29) and [`twVogelDiskSample`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/lighting_biome.glsl#L32-L36).
+  - Cascaded shadow builder: [`WorldRenderer#build_cascaded_shadow`](world.cr#L4434-L4443) (`Shadow3D.cascaded`) and single-split battle shadow [`build_shadow`](world.cr#L4445-L4463).
+  - PCSS + cascade strip implementation (GLSL & Metal): [`PCSS_SHADOW_GLSL`](world.cr#L130-L246), [`PCSS_SHADOW_METAL`](world.cr#L249-L364).
+  - Helper noise & spiral sampling: [`twInterleavedGradientNoise`](lighting_biome.glsl#L27-L29) and [`twVogelDiskSample`](lighting_biome.glsl#L32-L36).
   - Used by: `BIOME_LIT_PROGRAM`, `TERRAIN_PROGRAM`, `WATER_PROGRAM`, `WIND_CANOPY_PROGRAM`, `WIND_GRASS_PROGRAM`, `WIND_SEAWEED_PROGRAM`, and `SPRITE_LIT_PROGRAM`.
 - **How it works:**
   1. **3-Cascade Texel-Snapped PSSM (`Shadow3D.cascaded`):** Exploration renders a 3-cascade horizontal shadow atlas strip (`3 × 1024px`, splits at `82m / 165m / 290m`, `blend: 0.16`, `depth_padding: 65m`) with texel-snapped bounding-sphere orthographic projections so near-camera shadows stay razor-sharp while distant windmills, hills, and the Acropolis Citadel also cast real shadows. Battle mode uses a tight single `46m / 2048×2048` texel-snapped ortho shadow.
@@ -83,8 +83,8 @@ flowchart TD
 ### 3.3 3/4 Raking Sun & Thermal Split Biome Lighting
 
 - **Where:**
-  - Sun & lantern setup: [`WorldRenderer#build_environment`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L4006-L4047).
-  - Core shading model: [`tideweaveReliefLighting`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/lighting_biome.glsl#L38-L222).
+  - Sun & lantern setup: [`WorldRenderer#build_environment`](world.cr#L4006-L4047).
+  - Core shading model: [`tideweaveReliefLighting`](lighting_biome.glsl#L38-L222).
 - **How it works:**
   1. **3/4 Side-Front-Left Raking Sun:**
      - Morning: `(-0.84, 0.46, 0.28)` in Baloa, `(-0.86, 0.44, 0.26)` in Solis.
@@ -111,8 +111,8 @@ flowchart TD
 ### 3.4 Cotangent-Frame Normal Mapping, Subtle 6-Layer POM & Micro-Shadowing
 
 - **Where:**
-  - Shader program: [`BIOME_LIT_PROGRAM`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L498-L705).
-  - Material setup & relief table: [`@relief_specs`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L1324-L1355) and [`lit_mat`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L2103-L2123).
+  - Shader program: [`BIOME_LIT_PROGRAM`](world.cr#L498-L705).
+  - Material setup & relief table: [`@relief_specs`](world.cr#L1324-L1355) and [`lit_mat`](world.cr#L2103-L2123).
 - **How it works:**
   1. **Scale-Invariant Cotangent Frame (Christian Schüler):** Computes tangent-space `T, B` directly in the fragment shader from screen-space derivatives `dFdx`/`dFdy` of `worldPosition` and `texcoord` **before any conditional branch or discard** (avoiding quad-helper derivative artifacts). No per-vertex tangents need to be stored or maintained on procedural meshes.
   2. **6-Layer Parallax Occlusion Mapping (POM):** When `pomScale > 0.001` (packed in `emission.w` via `occlusion_strength`), marches 6 steps along tangent-space view ray `vTS` (`pomDepth = pomScale * 0.014`, clamped `abs(vTS.z) >= 0.45`) using **explicit `textureGrad` / `gradient2d`** against the linear normal map’s alpha channel (`Height`), linearly interpolating the crossing point (`wPom`).
@@ -127,10 +127,10 @@ flowchart TD
 ### 3.5 Continuous Organic 3D Terrain, 4-Layer Splatting & Stochastic Anti-Tiling
 
 - **Where:**
-  - Heightfield mesh generator: [`build_heightfield`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L4127-L4167) (`128 × 96` continuous mesh per biome).
-  - Splat weights & atlas UV math: [`terrain_splat.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/terrain_splat.glsl).
-  - Terrain shader program: [`TERRAIN_PROGRAM`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L708-L949).
-  - Atlas builder: [`generate_terrain_atlases`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/art/process_assets.cr#L1076-L1198).
+  - Heightfield mesh generator: [`build_heightfield`](world.cr#L4127-L4167) (`128 × 96` continuous mesh per biome).
+  - Splat weights & atlas UV math: [`terrain_splat.glsl`](terrain_splat.glsl).
+  - Terrain shader program: [`TERRAIN_PROGRAM`](world.cr#L708-L949).
+  - Atlas builder: [`generate_terrain_atlases`](art/process_assets.cr#L1076-L1198).
 - **How it works:**
   1. **Continuous Heightfield:** Each biome renders one seamless `128 × 96` heightfield mesh driven by analytical height functions (`baloa_height` / `solis_height`)—eliminating hard boxy terrain steps and seams.
   2. **2×2 Packed Terrain Atlases (`480 × 480` = four `240 × 240` tiles):**
@@ -148,14 +148,14 @@ flowchart TD
 ### 3.6 Physically-Inspired Volumetric Water & Underwater Optics
 
 - **Where:**
-  - Water surface shader: [`water.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/water.glsl) + [`WATER_PROGRAM`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L218-L257).
-  - Submerged seabed/piling/seaweed optics: [`lighting_biome.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/lighting_biome.glsl#L165-L205).
+  - Water surface shader: [`water.glsl`](water.glsl) + [`WATER_PROGRAM`](world.cr#L218-L257).
+  - Submerged seabed/piling/seaweed optics: [`lighting_biome.glsl`](lighting_biome.glsl#L165-L205).
 - **How it works:**
   1. **Analytical Bathymetry (`twWaterDepth`):** Computes exact vertical water column depth below the water plane (`-0.32` Baloa, `-0.40` Solis, `-0.34` Battle) matching the terrain height functions and emergent sea-stack islets—no extra depth-prepass readback needed!
   2. **Beer-Lambert Wavelength Absorption:** Computes slant optical path length (`depth * 1.85` for the oblique camera) and attenuates RGB exponentially (`exp(-opticalPath * absorb)` where Red absorbs fastest `~0.86–1.15`, Green mid `~0.34–0.50`, Blue deepest `~0.20–0.26`). Shallow water reads crystal-clear turquoise/mint over visible sand, transitioning into emerald-teal and deep abyssal navy offshore.
   3. **Cohesive Underwater Fog & Caustics on Submerged Geometry:** In `lighting_biome.glsl`, every surface below `waterY` (seabed sand, stilt pilings, rocks, underwater kelp) receives matching Beer-Lambert transmittance, depth-fading animated refracted caustics, volumetric abyssal in-scattering fog, and **capillary wet-line darkening** (`0..0.65m` above `waterY`) on vertical pilings and quays.
   4. **Mirrored Planar Water Reflections (`ClipPlane3D.above_y` + `Frame3D#reflection`):**
-     - Before the main pass, [`FrameInfo#reflection_frame`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L1391-L1398) renders all opaque/cutout geometry clipped to `y >= water_y - 0.06` (`garnetClip` / `garnetClipped` in every custom shader) into a half-resolution `RGBA16F` texture with flipped front-face culling.
+     - Before the main pass, [`FrameInfo#reflection_frame`](world.cr#L1391-L1398) renders all opaque/cutout geometry clipped to `y >= water_y - 0.06` (`garnetClip` / `garnetClipped` in every custom shader) into a half-resolution `RGBA16F` texture with flipped front-face culling.
      - `WATER_PROGRAM` samples the mirrored reflection at screen-space UV distorted by animated wave ripples, blends it smoothly over Fresnel sky reflectance (`R0 = 0.02`), and fades cleanly in ultra-shallow shoreline swash—giving crisp reflections of stilt houses, striped awnings, bamboo pilings, boats, palms, and dusk lanterns with zero SSR edge artifacts.
   5. **Real Scene-Depth Contact Foam, Wave-Crest SSS & Shadowed Water (`reads_scene_depth: true`):**
      - `WATER_PROGRAM` queries `garnetSceneDepthDistance` against the opaque depth snapshot so water organically forms gentle contact foam and soft alpha feathering wherever it touches solid pilings, crag rocks, and boat hulls, alongside bathymetry surf foam and cascaded PCSS cast shadows.
@@ -167,11 +167,11 @@ flowchart TD
 ### 3.7 Foliage Normal Transfer, Padded-UV GPU Wind Shaders & Single-Draw-Call Grass Fields
 
 - **Where:**
-  - Wind & foliage shading functions: [`foliage_wind.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/foliage_wind.glsl).
-  - Shader programs: [`WIND_CANOPY_PROGRAM`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L261-L339), [`WIND_GRASS_PROGRAM`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L343-L417), [`WIND_SEAWEED_PROGRAM`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L421-L495).
-  - Canopy normal transfer: [`build_tree_canopy_mesh`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L4514-L4544) (`build_banyan_canopy_mesh`, `build_olive_canopy_mesh`, `build_cypress_canopy_mesh`, `build_lemon_canopy_mesh`).
-  - Merged grass fields: [`build_baloa_grass_field`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L2612-L2666), [`build_solis_grass_field`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L2669-L2723), [`build_battle_grass_field`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L2725-L2750).
-  - Padded billboard quads: [`build_wind_upright_quad`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L4823-L4830) and [`build_wind_centered_quad`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L4833-L4840).
+  - Wind & foliage shading functions: [`foliage_wind.glsl`](foliage_wind.glsl).
+  - Shader programs: [`WIND_CANOPY_PROGRAM`](world.cr#L261-L339), [`WIND_GRASS_PROGRAM`](world.cr#L343-L417), [`WIND_SEAWEED_PROGRAM`](world.cr#L421-L495).
+  - Canopy normal transfer: [`build_tree_canopy_mesh`](world.cr#L4514-L4544) (`build_banyan_canopy_mesh`, `build_olive_canopy_mesh`, `build_cypress_canopy_mesh`, `build_lemon_canopy_mesh`).
+  - Merged grass fields: [`build_baloa_grass_field`](world.cr#L2612-L2666), [`build_solis_grass_field`](world.cr#L2669-L2723), [`build_battle_grass_field`](world.cr#L2725-L2750).
+  - Padded billboard quads: [`build_wind_upright_quad`](world.cr#L4823-L4830) and [`build_wind_centered_quad`](world.cr#L4833-L4840).
 - **How it works:**
   1. **Foliage Normal Transfer (GDC / *Breath of the Wild* technique):** Each tree canopy merges 12–32 lacy pixel-art leaf-cluster cards into **one cached `Mesh3D`** per species. Instead of flat card normals, every vertex stores its outward 3D ellipsoidal dome normal `(v - crown_center) / crown_radii + (0, 0.12, 0)`. This produces unified bright sunlit tops, deep cool dark-side shading, and real PCSS self-shadowing across the entire crown!
   2. **Padded-UV Non-Rigid Wind Warping & Interactive Grass Parting:** Wind quads are expanded by `18%` horizontally and `14%` vertically (`uv` spanning `-0.18..1.18` and `-0.14..1.14`), discarding out-of-bounds warped UVs (`< 0` or `> 1`).
@@ -190,8 +190,8 @@ flowchart TD
 ### 3.8 Outward-Wound 3D Architectural & Botanical Geometry
 
 - **Where:**
-  - Revolved & extruded 3D geometry builders in [`world.cr`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L4169-L4767): `build_crag_rock`, `build_tiled_revolve`, `build_canopy_lobe`, `build_palm_trunk`, `build_olive_trunk`, `build_tapered_limb`, `build_banyan_trunk`, `build_bamboo_post_mesh`, `build_palm_frond`, `build_wheel_rim`, `build_stone_slab`, `build_driftwood_log`, `build_shadow_disc`.
-  - Architectural assembly: [`add_kora_cottage`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L3074-L3140), `add_kora_longhouse`, `add_solis_villa`, `add_cycladic_windmill`, `add_acropolis_citadel`.
+  - Revolved & extruded 3D geometry builders in [`world.cr`](world.cr#L4169-L4767): `build_crag_rock`, `build_tiled_revolve`, `build_canopy_lobe`, `build_palm_trunk`, `build_olive_trunk`, `build_tapered_limb`, `build_banyan_trunk`, `build_bamboo_post_mesh`, `build_palm_frond`, `build_wheel_rim`, `build_stone_slab`, `build_driftwood_log`, `build_shadow_disc`.
+  - Architectural assembly: [`add_kora_cottage`](world.cr#L3074-L3140), `add_kora_longhouse`, `add_solis_villa`, `add_cycladic_windmill`, `add_acropolis_citadel`.
 - **Key Techniques & Rules:**
   - **Strict Outward CCW Winding:** All revolved/extruded cylinder rings follow `(a, c, b), (b, c, d)` where `a = (r, s), b = (r, s+1), c = (r+1, s), d = (r+1, s+1)` (and `build_shadow_disc` winds `(0, next, cur)` for `+Y`). Reversed winding breaks back-face culling and flips shadow/diffuse shading inside out.
   - **Segmented 3D Bamboo Culm Posts (`build_bamboo_post_mesh`):** 12-sided cylindrical mesh with 13 profile rings forming authentic slightly bulged bamboo node knuckles (`r = 0.49 -> 0.55 -> 0.49`) every quarter-segment, paired with a dedicated `128 × 256` golden-olive vertical-fiber & node-ring texture (`bamboo_post.png`). Used for all stilt pilings, veranda pillars, rails, corner beams, and roof ridge poles.
@@ -204,8 +204,8 @@ flowchart TD
 ### 3.9 Procedural Multi-Layer 3D Campfire Particle Emitter
 
 - **Where:**
-  - Procedural shader: [`fire_particle.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/fire_particle.glsl) + [`FIRE_PARTICLE_PROGRAM`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L90-L115).
-  - Emitter simulation & sorting: [`render_campfire_particles`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L1678-L1698) and [`add_campfire`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L3254).
+  - Procedural shader: [`fire_particle.glsl`](fire_particle.glsl) + [`FIRE_PARTICLE_PROGRAM`](world.cr#L90-L115).
+  - Emitter simulation & sorting: [`render_campfire_particles`](world.cr#L1678-L1698) and [`add_campfire`](world.cr#L3254).
 - **How it works:**
   A single procedural premultiplied-alpha fragment shader renders four cohesive campfire layers controlled by `userParameters = [time, life, kind, seed]`:
   - `kind = 3` (**Glowing Coal Bed**): Flat pulsing charred ember bed with noise cracks glowing crimson-to-gold nestled inside the stone ring and crossed driftwood logs.
@@ -221,8 +221,8 @@ flowchart TD
 ### 3.10 World-Anchored 3D Depth-Tested Volumetric Light Shafts
 
 - **Where:**
-  - Shader: [`light_shaft.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/light_shaft.glsl) + [`LIGHT_SHAFT_PROGRAM`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L60-L87).
-  - Placement & rendering: [`render_world_light_shafts`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L1702-L1769).
+  - Shader: [`light_shaft.glsl`](light_shaft.glsl) + [`LIGHT_SHAFT_PROGRAM`](world.cr#L60-L87).
+  - Placement & rendering: [`render_world_light_shafts`](world.cr#L1702-L1769).
 - **How it works:**
   - Instead of static screen-space streaks, 12 curated sunbeam anchors per biome are placed in **real 3D world space** at canopy gaps, cove clearings, stepped alleyways, Echo Plaza, and windmill ridges (auto-disabled at `LanternDusk`, distance-culled beyond `125m`).
   - Each shaft consists of a **crossed pair of gently angled ribbons** (`ry = +0.18` and `-0.26`) tilted by positive `rotate_z(slant_z)` (`0.42` Morning, `0.54` Golden Hour) so shafts slant down from upper-left to lower-right—matching the exact 3/4 sun direction!
@@ -238,7 +238,7 @@ flowchart TD
 
 ### 3.11 Optical Post-Processing & Grounding: GTAO SSAO, Multi-Mip HDR Bloom, Depth-Buffer Bokeh DoF, Soft Scene-Depth Blending, Heat-Haze & 3D Color LUT
 
-- **Where:** [`PrototypeApp#render`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/desktop.cr#L140-L246), [`build_biome_luts!`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/desktop.cr#L62-L98), and [`WorldRenderer#build_frame`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L2540-L2595).
+- **Where:** [`PrototypeApp#render`](desktop.cr#L140-L246), [`build_biome_luts!`](desktop.cr#L62-L98), and [`WorldRenderer#build_frame`](world.cr#L2540-L2595).
 - **How it works:**
   1. **Screen-Space Ambient Occlusion (`SSAO3D` GTAO):** Enabled directly on exploration (`radius: 1.45, intensity: 0.44, bias: 0.05, distance: 120, samples: 12`) and battle (`radius: 1.05, intensity: 0.38`) `Frame3D`s. Garnet runs depth-driven GTAO + 5×5 bilateral blur over opaque geometry before blended draws, grounding every wall corner, porch eave, stair riser, rock base, and barrel seam.
   2. **Soft Scene-Depth Blending (`reads_scene_depth: true` + `garnetSoftFade`):** Enabled on campfire flames/smoke (`FIRE_PARTICLE_PROGRAM`, `fadeDist: 0.36 / 0.95`), volumetric light shafts (`LIGHT_SHAFT_PROGRAM`, `fadeDist: 3.2`), and water (`WATER_PROGRAM`) so transparent geometry never slices harshly through driftwood logs, roofs, cliffs, or pilings.
@@ -257,7 +257,7 @@ flowchart TD
 
 ### 3.12 HD-2D Character, NPC & Fauna Sprite Lighting (`SPRITE_LIT_PROGRAM`)
 
-- **Where:** [`SPRITE_LIT_PROGRAM`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L430-L517), [`tideweaveSpriteLighting`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/lighting_biome.glsl#L232-L290), [`add_character`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L4119-L4125), and [`render_world_actors`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world_ai.cr#L815-L894).
+- **Where:** [`SPRITE_LIT_PROGRAM`](world.cr#L430-L517), [`tideweaveSpriteLighting`](lighting_biome.glsl#L232-L290), [`add_character`](world.cr#L4119-L4125), and [`render_world_actors`](world_ai.cr#L815-L894).
 - **How it works:**
   - Every 2D hero, NPC, cat, goat, and seagull billboard renders through `SPRITE_LIT_PROGRAM`:
     1. **Flip-Aware Soft Cylindrical Normal Wrap:** Uses `dFdx(texcoord.x)` sign (computed before `discard`) to curve the analytical normal softly left/right even on horizontally flipped sprites, letting side sunlight and nearby campfires/lanterns wrap organically across clothing without losing pixel-art clarity.
@@ -269,7 +269,7 @@ flowchart TD
 
 ### 3.13 Spine 4.2 Encounter Arena & Hybrid Pixel-Art Combat VFX
 
-- **Where:** [`arena.cr`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/arena.cr), [`hud.cr`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/hud.cr), and [`write_painted_spine_rig`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/art/process_assets.cr#L1305-L1341).
+- **Where:** [`arena.cr`](arena.cr), [`hud.cr`](hud.cr), and [`write_painted_spine_rig`](art/process_assets.cr#L1305-L1341).
 - **How it works:**
   - Battle mode renders a dedicated 3D coastal tidepool diorama (`build_battle_frame`) behind four live Spine 4.2 skeletal rigs (`nerea`, `koa`, `bram`, `reef_snapper`).
   - Rigs use Nearest-filtered crisp pixel-art atlas textures driven by bone transforms, timeline `AnimationEvent`s (`hit`, `impact`, `link`, `prism`, `ember`, `chime`), and **bone sockets** (`weapon_tip`, `prism_socket`, `censer_socket`, `peace_socket`).
@@ -280,7 +280,7 @@ flowchart TD
 
 ## 4. Art, Texture & Sprite Production Guide
 
-All production assets are processed deterministically by [`art/process_assets.cr`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/art/process_assets.cr) into `engine/examples/tideweave/assets/`. Follow these exact specifications when adding new biomes, buildings, props, or characters.
+All production assets are processed deterministically by [`art/process_assets.cr`](art/process_assets.cr) into `assets/`. Follow these exact specifications when adding new biomes, buildings, props, or characters.
 
 ### 4.1 Texture Resolution & Texel-Density Tiers
 
@@ -302,7 +302,7 @@ All production assets are processed deterministically by [`art/process_assets.cr
 
 ### 4.2 De-Lighting, Color-Ramp Harmonization & Height Smoothing
 
-When converting painted/generated material artwork into Tideweave surface tiles ([`pixelize_surface`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/art/process_assets.cr#L94-L195)):
+When converting painted/generated material artwork into Tideweave surface tiles ([`pixelize_surface`](art/process_assets.cr#L94-L195)):
 
 1. **Percentile Normalization + De-Lighting:** Measure the 4th–96th luminance percentiles (`p_lo..p_hi`), apply a gentle S-bend, and **compress luminance contrast by 54%** (`t_soft = 0.5 + (t_raw - 0.5) * 0.46`). This removes conflicting baked sunlight/shadows from the albedo while preserving micro-texture structure.
 2. **3-Point Hue-Shifted Color Ramp:** Remap shadows, midtones, and highlights toward biome-harmonized `(sh_rgb, mid_rgb, hi_rgb)` ramps (`ramp_mix: 0.34..0.72`) while boosting original chroma (`sat_boost: 1.04..1.14`) so textures never wash out grey.
@@ -313,7 +313,7 @@ When converting painted/generated material artwork into Tideweave surface tiles 
 
 ### 4.3 Material Relief Budget (`@relief_specs`)
 
-Use these exact ranges from [`world.cr:1327-1355`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr#L1327-L1355) when registering new materials:
+Use these exact ranges from [`world.cr:1327-1355`](world.cr#L1327-L1355) when registering new materials:
 
 | Material Class | `normal_scale` | `roughness` | `pom_depth` | Visual Guidance |
 |---|---|---|---|---|
@@ -339,7 +339,7 @@ To guarantee smooth, jitter-free 2D pixel-art animations with **consistent propo
 3. **Step 3 — Clean Cutout (`cutout_pixel_sprite`):**
    Flood-fill the background from image edges (`white_thresh: 226–228`, `sat_thresh: 34–36`), optionally punch out bright interior pockets for lacy foliage (`lacy: true`), and trim 1px bright anti-aliased fringes.
 4. **Step 4 — Group-Normalized Snapping (`snap_sheet_group`):**
-   Always snap all frames of a character or animation sheet **together as a group** ([`process_assets.cr:559-647`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/art/process_assets.cr#L559-L647)):
+   Always snap all frames of a character or animation sheet **together as a group** ([`process_assets.cr:559-647`](art/process_assets.cr#L559-L647)):
    - **Connected-Component Dust Filter (`< 40px`):** Strips stray JPEG speckles so a single floating dot never shrinks a frame’s bounding box.
    - **Shared Sheet Scale (`target_h`):** Computes one uniform scale from the **median sprite height** across the sheet (`target_h = 66.0` inside `72 × 72` for heroes/NPCs) so every direction and stride frame has pixel-identical head size, weapon length, and body proportions—preserving natural 1px stride bobbing without per-frame scale popping!
    - **Horizontal Center-of-Mass Alignment & Shared Foot Baseline:** Centers each sprite horizontally on its opaque pixel center-of-mass (`cx`) and pins feet to `grid_size - pad`.
@@ -353,11 +353,11 @@ To guarantee smooth, jitter-free 2D pixel-art animations with **consistent propo
 
 ### 4.5 Checklist for Building a New Biome (e.g. Vinterholm, Kiri-Nara, Vaelor)
 
-1. **Define Biome Palette & Mood Script:** Choose warm key tint, cool hue-shifted shadow color (`shadowColor`), `shadowChroma`, ground bounce, fog tint, and one signature dynamic lighting effect in [`lighting_biome.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/lighting_biome.glsl) (e.g., aurora/geothermal steam reflections for Vinterholm, gold-lacquer rain shimmer for Kiri-Nara, warm forge-glow cutting sea-fog for Vaelor).
-2. **Build 4-Layer `480 × 480` Terrain Atlas + Normal Atlas:** Process 4 de-lit `240 × 240` ground tiles (plaza/shore, grass/snow/moss, path, stratified cliff) through `pixelize_surface` + `make_seamless` + `smooth_heights`, pack into `atlas_<biome>.png` + `atlas_<biome>_normal.png`, and add height/splat functions in [`terrain_splat.glsl`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/terrain_splat.glsl) and [`world.cr`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world.cr).
+1. **Define Biome Palette & Mood Script:** Choose warm key tint, cool hue-shifted shadow color (`shadowColor`), `shadowChroma`, ground bounce, fog tint, and one signature dynamic lighting effect in [`lighting_biome.glsl`](lighting_biome.glsl) (e.g., aurora/geothermal steam reflections for Vinterholm, gold-lacquer rain shimmer for Kiri-Nara, warm forge-glow cutting sea-fog for Vaelor).
+2. **Build 4-Layer `480 × 480` Terrain Atlas + Normal Atlas:** Process 4 de-lit `240 × 240` ground tiles (plaza/shore, grass/snow/moss, path, stratified cliff) through `pixelize_surface` + `make_seamless` + `smooth_heights`, pack into `atlas_<biome>.png` + `atlas_<biome>_normal.png`, and add height/splat functions in [`terrain_splat.glsl`](terrain_splat.glsl) and [`world.cr`](world.cr).
 3. **Register Material Relief Specs:** Pair every new building/prop/bark texture in `@relief_specs` following the Section 4.3 relief budget.
 4. **Author Continuous Grass & Normal-Transferred Canopies:** Generate a `160 × 64` grass strip + `176–224px` lacy canopy cluster(s), merge grass into one cached field mesh matching the terrain splat mask, and bake ellipsoidal crown normals via `build_tree_canopy_mesh`.
-5. **Place World-Anchored Light Shafts, Colliders & Living AI:** Add 10–12 world-space light shaft clearings, register `Collider.circle` / `Collider.obb` + `WalkDeck` zones for all solid architecture/props/piers, and populate species-appropriate animated NPCs & fauna in [`world_ai.cr`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/world_ai.cr).
+5. **Place World-Anchored Light Shafts, Colliders & Living AI:** Add 10–12 world-space light shaft clearings, register `Collider.circle` / `Collider.obb` + `WalkDeck` zones for all solid architecture/props/piers, and populate species-appropriate animated NPCs & fauna in [`world_ai.cr`](world_ai.cr).
 
 ---
 
@@ -397,7 +397,7 @@ These are concrete rendering regressions encountered and solved during Tideweave
 | **Harsh, muddy, over-pitted stone & plaster walls** | Excessive `normal_scale` / `pom_depth` or unsmoothed Sobel height maps on 128px tiles | Use `240 × 240` tiles, apply double `smooth_heights` on stone/plaster/sand, and cap stone at `normal_scale: 0.20–0.22, pom: 0.04–0.05` and plaster at `0.14 / 0.00` |
 | **Blurry hero tree trunks** | Procedural sine-wave bark textures stretched across large radii | Author a dedicated painted seamless `512 × 512` bark texture (`bark_banyan.png`) paired with high mesh/UV density (`18 × 36`, `4.5 × 3.0` tiling) |
 | **Square brown posts & sideways roof thatch** | Reusing boxy timber primitives for bamboo pillars and unrotated roof slabs | Use `build_bamboo_post_mesh` (12-sided segmented cylindrical culm with 3D node rings) and rotate roof slabs `±π/2` around Y before pitching so bamboo strands run straight down the slope |
-| **Hero tree crowns or windmill sails blurred by Tilt-Shift DoF** | Upper DoF gradient reaching too far down (`34%–45%` of screen height) with heavy sigma | Clamp `top_near` to `14%–28%` (`sigma 4.2`) and `deep_top` to `8%–17%` (`sigma 9.0`) in [`desktop.cr:129-170`](file:///Users/stephenbelanger/Code/crystal/garnet/engine/examples/tideweave/desktop.cr#L129-L170) |
+| **Hero tree crowns or windmill sails blurred by Tilt-Shift DoF** | Upper DoF gradient reaching too far down (`34%–45%` of screen height) with heavy sigma | Clamp `top_near` to `14%–28%` (`sigma 4.2`) and `deep_top` to `8%–17%` (`sigma 9.0`) in [`desktop.cr:129-170`](desktop.cr#L129-L170) |
 | **God-rays look like a static screen-space overlay or milky haze** | 2D screen-space gradient streaks or high alpha occlusion over dark foliage | Use 3D depth-tested crossed ribbons in `render_world_light_shafts` with view-angle/distance fade, positive `rotate_z` matching upper-left sun, and near-additive premultiplied glow (`alpha * 0.14`) |
 | **Walk-cycle height jitter or weapon switching hands** | Independent per-frame bounding-box scaling (`snap_pixel_sprite`), stray JPEG specks, or flipping asymmetrical side sprites | Use turnaround master → single-direction 6-frame sheets → `snap_sheet_group` (`< 40px` dust removal + shared median `target_h` + center-of-mass X) and inspect zoomed contact sheets |
 | **Shadow swimming or detached shadows under feet/eaves** | Unsnapped shadow frustum or large constant depth bias | Snap orthographic shadow frustum to exact light-space texels (`ortho_size / 2048`) and use geometric normal-offset bias + 16-tap rotated Vogel-disk PCSS |
