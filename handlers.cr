@@ -1,5 +1,6 @@
 require "garnet-scene-data/runtime"
 require "garnet-scene/world3d"
+require "garnet-physics3d-scene/scene_data"
 require "./encounter"
 
 module Garnet::Examples::Tideweave

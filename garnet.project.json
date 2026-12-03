@@ -17,6 +17,7 @@
     "garnet-behaviors",
     "garnet-graphics-stb",
     "garnet-model-gltf",
+    "garnet-physics3d-scene",
     "garnet-spine-scene",
     "garnet-text-harfbuzz",
     "harfbuzz"

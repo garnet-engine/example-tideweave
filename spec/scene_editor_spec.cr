@@ -19,6 +19,7 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
       reg = D::Registry.new
       D::Standard3D.register(reg)
       D::World3D.register(reg)
+      Garnet::Physics3D::Scene.register(reg)
       D::UIActions.register(reg)
       D::RuntimeActions.register(reg)
       Garnet::Behaviors.register(reg)
@@ -65,6 +66,7 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
       reg = D::Registry.new
       D::Standard3D.register(reg)
       D::World3D.register(reg)
+      Garnet::Physics3D::Scene.register(reg)
       D::UIActions.register(reg)
       D::RuntimeActions.register(reg)
       Garnet::Behaviors.register(reg)
@@ -124,6 +126,7 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
       reg = D::Registry.new
       D::Standard3D.register(reg)
       D::World3D.register(reg)
+      Garnet::Physics3D::Scene.register(reg)
       D::UIActions.register(reg)
       D::RuntimeActions.register(reg)
       Garnet::Behaviors.register(reg)
@@ -169,6 +172,7 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
       reg = D::Registry.new
       D::Standard3D.register(reg)
       D::World3D.register(reg)
+      Garnet::Physics3D::Scene.register(reg)
       D::UIActions.register(reg)
       D::RuntimeActions.register(reg)
       Garnet::Behaviors.register(reg)
@@ -234,6 +238,7 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
       reg = D::Registry.new
       D::Standard3D.register(reg)
       D::World3D.register(reg)
+      Garnet::Physics3D::Scene.register(reg)
       D::UIActions.register(reg)
       D::RuntimeActions.register(reg)
       Garnet::Behaviors.register(reg)
