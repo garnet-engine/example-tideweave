@@ -6,8 +6,8 @@ require "harfbuzz/testing"
 require "./encounter"
 
 module Garnet::Examples::Tideweave
-  # Pure Retained ECS Battle HUD powered by `Garnet::UI::Plugin`,
-  # `Garnet::UI::Widgets`, and `Garnet::Signals::State`.
+  # Pure Retained ECS Battle HUD powered by `Garnet::UI::Plugin` and
+  # `Garnet::UI::Widgets`.
   #
   # - Zero immediate-mode drawing or custom font/glyph caching.
   # - Hidden during exploration (`Style#with_display(false)`), displayed whenever
@@ -15,16 +15,28 @@ module Garnet::Examples::Tideweave
   # - Command buttons emit `Encounter::BattleCommandEvent` / `ResetEncounterEvent`
   #   directly into the `World` via `Interactive#on_click_emit`.
   # - A single ECS system (`tideweave.hud.sync`) projects `Vitality`, `Composure`,
-  #   `Conviction`, `PerspectiveLoadout`, and `TurnRibbon` into reactive signals.
+  #   `Conviction`, `PerspectiveLoadout`, and `TurnRibbon` into the HUD's own
+  #   components (`LabelText` on labels, `Amount` on progress bars), writing
+  #   only what changed.
   module HUD
     alias U = Garnet::UI
     alias L = Garnet::Layout
-    alias S = Garnet::Signals
     alias G = Garnet::Graphics
     alias VP = Garnet::Vector
     alias Color = Garnet::Color
 
     PARTY_IDS = %w[koa nerea bram]
+
+    # Shows *text* on a label or button (through `LabelText`) if it differs.
+    def self.show_text(entity : Garnet::Entity, text : String) : Nil
+      entity << U::LabelText.new(text) unless entity[U::LabelText]?.try(&.value) == text
+    end
+
+    # Shows *ratio* on a progress bar if it moved noticeably.
+    def self.show_amount(entity : Garnet::Entity, ratio : Float32) : Nil
+      current = entity[U::Amount]?.try(&.value)
+      entity << U::Amount.new(ratio) unless current && (current - ratio).abs <= 0.001_f32
+    end
 
     def self.load_portraits : Hash(String, G::Texture)
       assets = File.join(__DIR__, "assets")
@@ -106,20 +118,11 @@ module Garnet::Examples::Tideweave
           danger: 0xf05c64,
         )
 
-        scope = U::Scope.new
-        ribbon_text = S::State(String).new("Turn Order: Koa")
-        banner_text = S::State(String).new("")
-        opp_title = S::State(String).new("Coral Reef-Snapper • Agitated")
-        opp_res = S::State(Float32).new(1_f32)
-        opp_poise = S::State(Float32).new(1_f32)
-        persp_label = S::State(String).new("[2] Shared Water")
-        peace_label = S::State(String).new("[4] Calm Outreach")
-
-        party_hp_text = PARTY_IDS.to_h { |id| {id, S::State(String).new("HP 100")} }
-        party_cp_text = PARTY_IDS.to_h { |id| {id, S::State(String).new("CP 100")} }
-        party_hp_ratio = PARTY_IDS.to_h { |id| {id, S::State(Float32).new(1_f32)} }
-        party_cp_ratio = PARTY_IDS.to_h { |id| {id, S::State(Float32).new(1_f32)} }
-        party_name = PARTY_IDS.to_h { |id| {id, S::State(String).new(id.capitalize)} }
+        text = ->(initial : String, size : Float32) do
+          node = U::Widgets.label(U::Label.new(initial, family, size))
+          node << U::LabelText.new(initial)
+          node
+        end
 
         # Full-screen overlay root (hidden until TurnRibbon#active? is true).
         root_style = U::Style.new(
@@ -131,7 +134,6 @@ module Garnet::Examples::Tideweave
           ).with_display(false),
         )
         root_entity = U::Widgets.panel(root_style)
-        root_entity << U::Retained.new(scope)
 
         # --- Top Bar: Diamond Portrait Turn Timeline & Encounter Banner ---
         top_row = U::Widgets.panel(U::Style.new(
@@ -148,8 +150,10 @@ module Garnet::Examples::Tideweave
           layout: L::Style.new(direction: :column, padding: 8_f32, gap: 3_f32, max_width: L::Length.points(520_f32)),
         ))
         ribbon_card << U::BoxStyle.new(fill: :background, radius: 6_f32, border: U::Border.new(1_f32, :border))
-        ribbon_card << U::Widgets.label(scope, ribbon_text, family, size: 12_f32)
-        ribbon_card << U::Widgets.label(scope, banner_text, family, size: 12_f32)
+        ribbon_text = text.call("Turn Order: Koa", 12_f32)
+        banner_text = text.call("", 12_f32)
+        ribbon_card << ribbon_text
+        ribbon_card << banner_text
         left_top << ribbon_card
         top_row << left_top
 
@@ -158,9 +162,12 @@ module Garnet::Examples::Tideweave
           layout: L::Style.new(direction: :column, width: L::Length.points(240_f32), padding: 10_f32, gap: 5_f32),
         ))
         enemy_card << U::BoxStyle.new(fill: :background, radius: 6_f32, border: U::Border.new(1_f32, :border))
-        enemy_card << U::Widgets.label(scope, opp_title, family, size: 13_f32)
-        enemy_card << U::Widgets.progress(opp_res, label: "Resistance", height: 8_f32)
-        enemy_card << U::Widgets.progress(opp_poise, label: "Poise", height: 6_f32)
+        opp_title = text.call("Coral Reef-Snapper • Agitated", 13_f32)
+        opp_res = U::Widgets.progress(1_f32, label: "Resistance", height: 8_f32)
+        opp_poise = U::Widgets.progress(1_f32, label: "Poise", height: 6_f32)
+        enemy_card << opp_title
+        enemy_card << opp_res
+        enemy_card << opp_poise
         top_row << enemy_card
         root_entity << top_row
 
@@ -185,11 +192,10 @@ module Garnet::Examples::Tideweave
         btn_strike[U::Interactive].state.on_click_emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind::Strike))
         cmd_panel << btn_strike
 
-        btn_persp = U::Widgets.button(U::Label.new(persp_label.get, family, 13_f32), btn_style)
+        btn_persp = U::Widgets.button(U::Label.new("[2] Shared Water", family, 13_f32), btn_style)
         btn_persp << U::BoxStyle.new(fill: :surface, radius: 4_f32, border: U::Border.new(1_f32, :border))
         btn_persp << U::Foreground.new(:foreground)
         btn_persp[U::Interactive].state.on_click_emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind::Perspective))
-        scope.bind(persp_label) { |txt| btn_persp << U::Caption.new(U::Label.new(txt, family, 13_f32)) }
         cmd_panel << btn_persp
 
         btn_joint = U::Widgets.button(U::Label.new("[3] Joint Weave", family, 13_f32), btn_style)
@@ -198,11 +204,10 @@ module Garnet::Examples::Tideweave
         btn_joint[U::Interactive].state.on_click_emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind::JointLink))
         cmd_panel << btn_joint
 
-        btn_peace = U::Widgets.button(U::Label.new(peace_label.get, family, 13_f32), btn_style)
+        btn_peace = U::Widgets.button(U::Label.new("[4] Calm Outreach", family, 13_f32), btn_style)
         btn_peace << U::BoxStyle.new(fill: :surface, radius: 4_f32, border: U::Border.new(1_f32, :border))
         btn_peace << U::Foreground.new(:foreground)
         btn_peace[U::Interactive].state.on_click_emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind::OfferPeace))
-        scope.bind(peace_label) { |txt| btn_peace << U::Caption.new(U::Label.new(txt, family, 13_f32)) }
         cmd_panel << btn_peace
 
         bottom_row << cmd_panel
@@ -212,16 +217,21 @@ module Garnet::Examples::Tideweave
           layout: L::Style.new(direction: :row, gap: 10_f32),
         ))
         party_cards = {} of String => Garnet::Entity
+        party_name = {} of String => Garnet::Entity
+        party_hp_text = {} of String => Garnet::Entity
+        party_cp_text = {} of String => Garnet::Entity
+        party_hp_ratio = {} of String => Garnet::Entity
+        party_cp_ratio = {} of String => Garnet::Entity
         PARTY_IDS.each do |id|
           card = U::Widgets.panel(U::Style.new(
             layout: L::Style.new(direction: :column, width: L::Length.points(160_f32), padding: 10_f32, gap: 4_f32),
           ))
           card << U::BoxStyle.new(fill: :background, radius: 6_f32, border: U::Border.new(1_f32, :border))
-          card << U::Widgets.label(scope, party_name[id], family, size: 14_f32)
-          card << U::Widgets.label(scope, party_hp_text[id], family, size: 12_f32)
-          card << U::Widgets.progress(party_hp_ratio[id], label: "#{id} Vitality", height: 5_f32)
-          card << U::Widgets.label(scope, party_cp_text[id], family, size: 12_f32)
-          card << U::Widgets.progress(party_cp_ratio[id], label: "#{id} Composure", height: 5_f32)
+          card << (party_name[id] = text.call(id.capitalize, 14_f32))
+          card << (party_hp_text[id] = text.call("HP 100", 12_f32))
+          card << (party_hp_ratio[id] = U::Widgets.progress(1_f32, label: "#{id} Vitality", height: 5_f32))
+          card << (party_cp_text[id] = text.call("CP 100", 12_f32))
+          card << (party_cp_ratio[id] = U::Widgets.progress(1_f32, label: "#{id} Composure", height: 5_f32))
           party_row << card
           party_cards[id] = card
         end
@@ -249,17 +259,16 @@ module Garnet::Examples::Tideweave
             timeline_node << U::Picture.new(HUD.draw_diamond_timeline(slots, portraits))
           end
           ribbon_str = slots.map_with_index { |s, i| i == 0 ? "[#{s.name}]" : s.name }.join(" › ")
-          ribbon_text.set("Turn #{ribbon.turn_number}: #{ribbon_str}") if ribbon_text.get != "Turn #{ribbon.turn_number}: #{ribbon_str}"
-          banner_text.set(ribbon.last_banner) if banner_text.get != ribbon.last_banner
+          HUD.show_text(ribbon_text, "Turn #{ribbon.turn_number}: #{ribbon_str}")
+          HUD.show_text(banner_text, ribbon.last_banner)
 
           if opp = Encounter.find_opponent(w)
             _, info, conv = opp
             title = "#{info.name} • #{conv.mood}"
-            opp_title.set(title) if opp_title.get != title
-            opp_res.set(conv.resistance_ratio) if (opp_res.get - conv.resistance_ratio).abs > 0.001_f32
-            opp_poise.set(conv.poise_ratio) if (opp_poise.get - conv.poise_ratio).abs > 0.001_f32
-            pl = conv.sympathetic? ? "[4] Offer Peace ★" : "[4] Calm Outreach"
-            peace_label.set(pl) if peace_label.get != pl
+            HUD.show_text(opp_title, title)
+            HUD.show_amount(opp_res, conv.resistance_ratio)
+            HUD.show_amount(opp_poise, conv.poise_ratio)
+            HUD.show_text(btn_peace, conv.sympathetic? ? "[4] Offer Peace ★" : "[4] Calm Outreach")
           end
 
           active_id = ribbon.active_actor_id
@@ -267,21 +276,18 @@ module Garnet::Examples::Tideweave
             next unless c.party? && party_cards.has_key?(c.id)
             is_now = (c.id == active_id)
             label_name = is_now ? "▸ #{c.name}" : c.name
-            party_name[c.id].set(label_name) if party_name[c.id].get != label_name
-            hp_s = "HP #{vit.current}/#{vit.max}"
-            cp_s = "CP #{comp.current}/#{comp.max}"
-            party_hp_text[c.id].set(hp_s) if party_hp_text[c.id].get != hp_s
-            party_cp_text[c.id].set(cp_s) if party_cp_text[c.id].get != cp_s
-            party_hp_ratio[c.id].set(vit.ratio) if (party_hp_ratio[c.id].get - vit.ratio).abs > 0.001_f32
-            party_cp_ratio[c.id].set(comp.ratio) if (party_cp_ratio[c.id].get - comp.ratio).abs > 0.001_f32
+            HUD.show_text(party_name[c.id], label_name)
+            HUD.show_text(party_hp_text[c.id], "HP #{vit.current}/#{vit.max}")
+            HUD.show_text(party_cp_text[c.id], "CP #{comp.current}/#{comp.max}")
+            HUD.show_amount(party_hp_ratio[c.id], vit.ratio)
+            HUD.show_amount(party_cp_ratio[c.id], comp.ratio)
             party_cards[c.id] << U::BoxStyle.new(
               fill: is_now ? :surface : :background,
               radius: 6_f32,
               border: U::Border.new(is_now ? 2_f32 : 1_f32, is_now ? :primary : :border),
             )
             if is_now && (loadout = e[Encounter::PerspectiveLoadout]?)
-              txt = "[2] #{loadout.skill.name}"
-              persp_label.set(txt) if persp_label.get != txt
+              HUD.show_text(btn_persp, "[2] #{loadout.skill.name}")
             end
           end
         end
