@@ -86,6 +86,20 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
+          repository: garnet-engine/physics3d
+          ref: main
+          path: physics3d
+          token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
+
+      - uses: actions/checkout@v4
+        with:
+          repository: garnet-engine/physics3d-scene
+          ref: main
+          path: physics3d-scene
+          token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
+
+      - uses: actions/checkout@v4
+        with:
           repository: garnet-engine/text-harfbuzz
           ref: main
           path: text-harfbuzz
@@ -205,6 +219,20 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
+          repository: garnet-engine/physics3d
+          ref: main
+          path: physics3d
+          token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
+
+      - uses: actions/checkout@v4
+        with:
+          repository: garnet-engine/physics3d-scene
+          ref: main
+          path: physics3d-scene
+          token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
+
+      - uses: actions/checkout@v4
+        with:
           repository: garnet-engine/text-harfbuzz
           ref: main
           path: text-harfbuzz
@@ -314,11 +342,16 @@ jobs:
         working-directory: example-tideweave
         run: ../.garnet/bin/garnet.exe doctor
 
+      # Rust (rustup's MSVC toolchain, preinstalled) builds physics3d's
+      # native library. cmd, not Git Bash: bash's /usr/bin/link.exe would
+      # shadow MSVC's linker, which cargo needs. This first garnet run builds
+      # every native and stamps it, so the bash steps below reuse them.
       - name: Run example specs
         working-directory: example-tideweave
+        shell: cmd
         env:
           GALLIUM_DRIVER: llvmpipe
-        run: ../.garnet/bin/garnet.exe test --target desktop-gl
+        run: ..\.garnet\bin\garnet.exe test --target desktop-gl
 
       # A native build that fails for a shard the entry does not reach only
       # warns; fail instead, so every native the game pulls in must build.

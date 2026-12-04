@@ -36,12 +36,12 @@ describe "Tideweave Engine-Driven Scenes & Composable Plugins" do
   it "loads Baloa Cove and Solis-Vela through DefaultPlugins with models, terrain, colliders, water, foliage, and behaviors" do
     world = boot_world("tideweave.baloa_cove")
 
-    # Verify TerrainSampler, Collider3D, WalkSurface3D, and AtmosphereController populated from scene data
+    # Verify TerrainSampler, physics colliders, WalkSurface3D, and AtmosphereController populated from scene data
     terrain = world.resource(Garnet::Scene::TerrainSampler)
     terrain.sample_height(world, 0_f32, 0_f32).should_not be_nil
 
     collider_count = 0
-    world.query(S::Collider3D) { |_, _| collider_count += 1 }
+    world.query(Garnet::Physics3D::Scene::Collider) { |_, _| collider_count += 1 }
     collider_count.should be > 40
 
     walk_count = 0
