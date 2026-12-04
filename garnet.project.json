@@ -8,7 +8,7 @@
   "editor": {
     "entry": "editor.cr",
     "profiles": {
-      "level": {"label": "Level design", "modes": ["scenes", "data"]},
+      "level": {"label": "Level design", "modes": ["scenes"]},
       "code": {"label": "Code", "modes": ["scenes", "code"]}
     }
   },
