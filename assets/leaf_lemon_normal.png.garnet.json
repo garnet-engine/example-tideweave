@@ -2,7 +2,6 @@
   "guid": "ebfa78b4-366a-480a-a53b-ca890f613970",
   "kind": "texture",
   "settings": {
-    "mipmaps": false,
     "compression": "bc7",
     "color_space": "linear",
     "platforms": {
