@@ -17,95 +17,95 @@ jobs:
       LIBRARY_PATH: /opt/homebrew/lib
       PKG_CONFIG_PATH: /opt/homebrew/opt/openssl@3/lib/pkgconfig:/opt/homebrew/lib/pkgconfig
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: example-tideweave
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/cli
           ref: main
           path: cli
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/behaviors
           ref: main
           path: behaviors
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/engine
           ref: main
           path: engine
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/graphics-stb
           ref: main
           path: graphics-stb
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/harfbuzz.cr
           ref: main
           path: harfbuzz.cr
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/model-gltf
           ref: main
           path: model-gltf
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/platform-glfw
           ref: main
           path: platform-glfw
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/renderer-gl
           ref: main
           path: renderer-gl
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/spine-scene
           ref: main
           path: spine-scene
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/physics3d
           ref: main
           path: physics3d
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/physics3d-scene
           ref: main
           path: physics3d-scene
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/text-harfbuzz
           ref: main
           path: text-harfbuzz
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: crystal-lang/install-crystal@v1
+      - uses: crystal-lang/install-crystal@47f17b5ecff0cc09e96fa95f5220311329bf4bc8 # v1.10.0
         with:
           crystal: 1.19.1
 
@@ -142,53 +142,53 @@ jobs:
       MESA_VERSION: "26.3.1"
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\vcpkg-cache
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           path: example-tideweave
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/cli
           ref: main
           path: cli
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/behaviors
           ref: main
           path: behaviors
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/engine
           ref: main
           path: engine
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/graphics-stb
           ref: main
           path: graphics-stb
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/harfbuzz.cr
           ref: main
           path: harfbuzz.cr
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/model-gltf
           ref: main
           path: model-gltf
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/platform-glfw
           ref: main
@@ -196,60 +196,60 @@ jobs:
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
       # desktop-vulkan's extra dependency.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/platform-glfw-vulkan
           ref: main
           path: platform-glfw-vulkan
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/renderer-gl
           ref: main
           path: renderer-gl
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/spine-scene
           ref: main
           path: spine-scene
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/physics3d
           ref: main
           path: physics3d
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/physics3d-scene
           ref: main
           path: physics3d-scene
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: garnet-engine/text-harfbuzz
           ref: main
           path: text-harfbuzz
           token: ${{ secrets.GARNET_SHARDS_TOKEN || github.token }}
 
-      - uses: crystal-lang/install-crystal@v1
+      - uses: crystal-lang/install-crystal@47f17b5ecff0cc09e96fa95f5220311329bf4bc8 # v1.10.0
         with:
           crystal: 1.19.1
 
       # MSVC, CMake and GNU make build the natives (`cmake -P` ones with
       # Visual Studio's CMake, make-based ones with cl).
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
 
       - name: Install GNU make
         run: choco install make --no-progress -y
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: vcpkg-cache
           key: vcpkg-x64-windows-harfbuzz-core-fribidi-libunibreak-tree-sitter-${{ github.run_id }}
@@ -268,7 +268,7 @@ jobs:
       # Basis Universal's basisu compresses the textures to BC7 at import
       # (the texture compression specs check it). It has no Windows release
       # binaries, so it is built from source with MSVC and cached.
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: basisu-cache
         with:
           path: basisu
@@ -292,7 +292,7 @@ jobs:
       # VULKAN_SDK points vulkan.cr at vulkan-1.lib; the runtime provides
       # the loader, vulkan-1.dll.
       - name: Install the Vulkan SDK
-        uses: jakoch/install-vulkan-sdk-action@v1
+        uses: jakoch/install-vulkan-sdk-action@7fe84289ddbf750f7eff9f8e4588e600e1dd06c8 # v1.8.1
         with:
           vulkan_version: 1.4.321.1
           install_runtime: true
@@ -396,7 +396,7 @@ jobs:
           timeout 600 .garnet/build/desktop-vulkan-debug/Tideweave.exe 2>&1 | tee run-vulkan.log
           test -s shots-vulkan/frame-00015.png
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: tideweave-windows
