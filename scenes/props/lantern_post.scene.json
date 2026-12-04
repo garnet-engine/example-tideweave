@@ -22,7 +22,7 @@
       },
       {
         "type": "garnet.collider3d",
-        "version": 1,
+        "version": 2,
         "values": {
           "shape": "cylinder",
           "radius": 0.35,

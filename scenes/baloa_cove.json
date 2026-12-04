@@ -7745,7 +7745,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "box",
               "half_extents": [
@@ -7787,7 +7787,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "box",
               "half_extents": [
@@ -7829,16 +7829,21 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "box",
               "half_extents": [
                 5.76,
-                3.0,
+                3.05,
                 4.8
               ],
               "radius": 4.5,
-              "height": 6.0
+              "height": 6.0,
+              "offset": [
+                0.0,
+                -0.05,
+                0.0
+              ]
             }
           }
         ]
@@ -7871,7 +7876,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -7908,11 +7913,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.75,
-              "height": 2.0
+              "height": 4.23,
+              "offset": [
+                0.0,
+                -1.115,
+                0.0
+              ]
             }
           }
         ]
@@ -7945,11 +7955,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
-              "height": 1.6
+              "height": 1.8,
+              "offset": [
+                0.0,
+                0.1,
+                0.0
+              ]
             }
           },
           {
@@ -7989,11 +8004,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.6,
-              "height": 1.5
+              "height": 6.694,
+              "offset": [
+                0.0,
+                -2.597,
+                0.0
+              ]
             }
           },
           {
@@ -8033,11 +8053,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.7,
-              "height": 1.2
+              "height": 5.95,
+              "offset": [
+                0.0,
+                -2.375,
+                0.0
+              ]
             }
           },
           {
@@ -8168,7 +8193,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "box",
               "half_extents": [
@@ -8210,11 +8235,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.75,
-              "height": 2.0
+              "height": 2.013,
+              "offset": [
+                0.0,
+                0.006,
+                0.0
+              ]
             }
           }
         ]
@@ -8275,11 +8305,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
-              "height": 1.5
+              "height": 1.85,
+              "offset": [
+                0.0,
+                0.175,
+                0.0
+              ]
             }
           },
           {
@@ -8319,11 +8354,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.7,
-              "height": 1.2
+              "height": 1.613,
+              "offset": [
+                0.0,
+                0.207,
+                0.0
+              ]
             }
           },
           {
@@ -8419,7 +8459,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.35,
@@ -8480,7 +8520,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "box",
               "half_extents": [
@@ -8550,7 +8590,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -9390,7 +9430,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 2.6,
@@ -9427,16 +9467,21 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "box",
               "half_extents": [
-                3.6479999999999997,
-                0.6,
+                3.648,
+                0.837,
                 1.92
               ],
               "radius": 3.1919999999999997,
-              "height": 1.2
+              "height": 1.2,
+              "offset": [
+                0.0,
+                0.237,
+                0.0
+              ]
             }
           }
         ]
@@ -9469,7 +9514,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.35,
@@ -9569,11 +9614,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.7,
-              "height": 1.2
+              "height": 1.607,
+              "offset": [
+                0.0,
+                0.204,
+                0.0
+              ]
             }
           }
         ]
@@ -9634,7 +9684,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "box",
               "half_extents": [
@@ -9676,7 +9726,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "box",
               "half_extents": [
@@ -9770,7 +9820,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "box",
               "half_extents": [
@@ -9812,7 +9862,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "box",
               "half_extents": [
@@ -9917,7 +9967,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -9954,7 +10004,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -9991,7 +10041,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10028,7 +10078,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10065,7 +10115,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10102,7 +10152,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10139,7 +10189,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10176,7 +10226,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10213,7 +10263,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10250,7 +10300,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10287,7 +10337,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10324,7 +10374,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10361,7 +10411,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10398,7 +10448,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10435,7 +10485,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10472,7 +10522,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10509,7 +10559,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10546,7 +10596,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 0.65,
@@ -10583,11 +10633,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 2.31,
-              "height": 2.94
+              "height": 3.822,
+              "offset": [
+                0.0,
+                0.441,
+                0.0
+              ]
             }
           }
         ]
@@ -10620,11 +10675,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 2.09,
-              "height": 2.66
+              "height": 3.299,
+              "offset": [
+                0.0,
+                0.319,
+                0.0
+              ]
             }
           }
         ]
@@ -10657,11 +10717,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 2.31,
-              "height": 2.8
+              "height": 3.659,
+              "offset": [
+                0.0,
+                0.429,
+                0.0
+              ]
             }
           }
         ]
@@ -10694,11 +10759,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 2.2,
-              "height": 2.66
+              "height": 2.824,
+              "offset": [
+                0.0,
+                0.082,
+                0.0
+              ]
             }
           }
         ]
@@ -10731,11 +10801,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 2.31,
-              "height": 2.8
+              "height": 3.392,
+              "offset": [
+                0.0,
+                0.296,
+                0.0
+              ]
             }
           }
         ]
@@ -10768,11 +10843,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 2.42,
-              "height": 3.08
+              "height": 3.7,
+              "offset": [
+                0.0,
+                0.31,
+                0.0
+              ]
             }
           }
         ]
@@ -10805,11 +10885,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 2.53,
-              "height": 3.08
+              "height": 3.727,
+              "offset": [
+                0.0,
+                0.324,
+                0.0
+              ]
             }
           }
         ]
@@ -10842,7 +10927,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 1.87,
@@ -10879,7 +10964,7 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 1.98,
@@ -10916,11 +11001,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 1.76,
-              "height": 1.82
+              "height": 2.416,
+              "offset": [
+                0.0,
+                0.298,
+                0.0
+              ]
             }
           }
         ]
@@ -10953,11 +11043,16 @@
           },
           {
             "type": "garnet.collider3d",
-            "version": 1,
+            "version": 2,
             "values": {
               "shape": "cylinder",
               "radius": 1.65,
-              "height": 1.68
+              "height": 2.816,
+              "offset": [
+                0.0,
+                0.568,
+                0.0
+              ]
             }
           }
         ]
