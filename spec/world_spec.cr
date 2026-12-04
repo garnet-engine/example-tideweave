@@ -32,6 +32,12 @@ private def boot_world(scene : String? = nil, *,
   world
 end
 
+# Runs a physics step and the update after it: trigger zones are physics
+# sensors, so a teleported actor's overlaps land on the next fixed step.
+private def settle(world : Garnet::World) : Nil
+  3.times { world.frame(1_f32 / 60) }
+end
+
 describe "Tideweave Engine-Driven Scenes & Composable Plugins" do
   it "loads Baloa Cove and Solis-Vela through DefaultPlugins with models, terrain, colliders, water, foliage, and behaviors" do
     world = boot_world("tideweave.baloa_cove")
@@ -130,7 +136,7 @@ describe "Tideweave Engine-Driven Scenes & Composable Plugins" do
 
     # Entering the campfire zone fires garnet.set_mood("lantern_dusk")
     player << S::Transform3D.new(position: V.new(6.5_f32, 0.4_f32, 8.5_f32))
-    world.frame(0.016_f32)
+    settle(world)
     atmo.target_mood.should eq("lantern_dusk")
 
     # Pressing E inside the campfire zone fires tideweave.dialogue
@@ -142,20 +148,59 @@ describe "Tideweave Engine-Driven Scenes & Composable Plugins" do
 
     # Entering the reef encounter zone emits Encounter::StartEncounterEvent & spawns ECS combatants
     player << S::Transform3D.new(position: V.new(16.0_f32, 0.25_f32, 16.5_f32))
-    world.frame(0.016_f32)
-    world.frame(0.016_f32)
+    settle(world)
     world.resource(TW::Encounter::TurnRibbon).active?.should be_true
     world.emit(TW::Encounter::ExitEncounterEvent.new)
     world.frame(0.016_f32)
 
     # Walking to the ferry and pressing E fires garnet.load_scene("tideweave.solis_vela")
     player << S::Transform3D.new(position: V.new(-4.0_f32, 0.85_f32, 24.5_f32))
-    world.frame(0.016_f32)
+    settle(world)
     devices.key(Garnet::Input::Key::E, Garnet::Input::Transition::Press)
     world.frame(0.016_f32)
     devices.key(Garnet::Input::Key::E, Garnet::Input::Transition::Release)
     world.frame(0.016_f32)
     mgr.active_id.should eq("tideweave.solis_vela")
+  end
+
+  it "blocks as the column collision did once movement is height aware" do
+    # Samples a 0.5 m grid around each district's colliders with Koa's
+    # radius: the column test (every collider blocks, however low or high)
+    # against the height-aware one (only colliders rising more than the step
+    # clearance above the ground there). Baloa Cove's differences are the
+    # boardwalk passing over crag_10, a rock buried in the beach below it,
+    # which the column wrongly blocked.
+    {"tideweave.baloa_cove" => 60, "tideweave.solis_vela" => 5}.each do |scene, allowed|
+      world = boot_world(scene)
+      collision = world.resource(Garnet::Scene::CollisionWorld3D)
+      clearance = collision.step_clearance || raise "Tideweave sets no step clearance"
+      clearance.should eq(TW::Plugin::STEP_CLEARANCE)
+      min_x = min_z = Float32::MAX
+      max_x = max_z = -Float32::MAX
+      world.plugin(Garnet::Physics3D::Scene::Plugin).each_collider do |_, collider, matrix|
+        next if collider.sensor?
+        at = matrix.translation
+        min_x, max_x = {min_x, at.x}.min, {max_x, at.x}.max
+        min_z, max_z = {min_z, at.z}.min, {max_z, at.z}.max
+      end
+      samples = 0
+      differ = 0
+      x = (min_x - 12).floor
+      while x <= max_x + 12
+        z = (min_z - 12).floor
+        while z <= max_z + 12
+          ground = collision.sample_ground_y(world, x, z)
+          column = collision.blocked?(world, x, z, 0.45_f32)
+          differ += 1 if column != collision.blocked?(world, x, z, 0.45_f32, above: ground + clearance)
+          samples += 1
+          z += 0.5_f32
+        end
+        x += 0.5_f32
+      end
+      samples.should be > 90_000
+      differ.should be <= allowed
+      world.close
+    end
   end
 
   it "supports progressive opt-out (.disable) without abandoning the same .json scene assets" do
