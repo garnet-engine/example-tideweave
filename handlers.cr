@@ -73,6 +73,13 @@ module Garnet::Examples::Tideweave
   class Plugin
     include Garnet::Plugin
 
+    # How high a ledge Koa steps up without stopping. Movement is height
+    # aware with it set: Koa's capsule collides, so low colliders are stood
+    # on and ones overhead don't block. Every solid collider rises at least
+    # 1 m above the ground beneath it, so nothing authored as an obstacle
+    # becomes a step.
+    STEP_CLEARANCE = 0.3_f32
+
     # The district to switch to from scene *id*.
     def self.other_district(id : String) : String
       id.includes?("solis") ? "tideweave.baloa_cove" : "tideweave.solis_vela"
@@ -80,6 +87,7 @@ module Garnet::Examples::Tideweave
 
     def build(world : Garnet::World) : Nil
       world.resource(DialogueLog) { DialogueLog.new }
+      world.resource(Garnet::Scene::CollisionWorld3D) { Garnet::Scene::CollisionWorld3D.new }.step_clearance = STEP_CLEARANCE
       world.require_plugin(Encounter::Plugin)
       {% if Garnet::Examples::Tideweave.has_constant?(:Arena) %}
         world.require_plugin(Arena::Plugin)
