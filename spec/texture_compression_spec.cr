@@ -35,16 +35,17 @@ describe "Tideweave's texture compression" do
     textures.size.should be > 240
     textures.each do |entry|
       settings = entry.settings
+      desktop = G::TEXTURE_IMPORTER.complete_settings(Garnet::Content::Importer.resolve_settings(settings, ["desktop", "gl"]))
+      metal = G::TEXTURE_IMPORTER.complete_settings(Garnet::Content::Importer.resolve_settings(settings, ["desktop", "metal"]))
       if entry.path.starts_with?("assets/luts/")
-        settings["compression"].should eq(JSON::Any.new("none"))
+        desktop["compression"].should eq(JSON::Any.new("none"))
+        metal["compression"].should eq(JSON::Any.new("none"))
         next
       end
-      desktop = Garnet::Content::Importer.resolve_settings(settings, ["desktop", "gl"])
-      metal = Garnet::Content::Importer.resolve_settings(settings, ["desktop", "metal"])
       desktop["compression"].should eq(JSON::Any.new("bc7"))
       metal["compression"].as_s.starts_with?("astc_").should be_true
       linear = entry.path.ends_with?("_normal.png")
-      settings["color_space"].should eq(JSON::Any.new(linear ? "linear" : "srgb"))
+      desktop["color_space"].should eq(JSON::Any.new(linear ? "linear" : "srgb"))
     end
   end
 
