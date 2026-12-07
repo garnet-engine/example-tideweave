@@ -2,6 +2,8 @@ require "garnet-scene-data/runtime"
 require "garnet-scene/world3d"
 require "garnet-physics3d-scene/scene_data"
 require "./encounter"
+require "./ocean"
+require "./sailing"
 
 module Garnet::Examples::Tideweave
   # Thin resource capturing dialogue lines triggered by `tideweave.dialogue` actions.
@@ -89,6 +91,8 @@ module Garnet::Examples::Tideweave
       world.resource(DialogueLog) { DialogueLog.new }
       world.resource(Garnet::Scene::CollisionWorld3D) { Garnet::Scene::CollisionWorld3D.new }.step_clearance = STEP_CLEARANCE
       world.require_plugin(Encounter::Plugin)
+      world.require_plugin(Ocean::Plugin)
+      world.require_plugin(Ocean::BuoyancyAndSailingPlugin)
       {% if Garnet::Examples::Tideweave.has_constant?(:Arena) %}
         world.require_plugin(Arena::Plugin)
       {% end %}
@@ -164,12 +168,13 @@ module Garnet::Examples::Tideweave
           end
         end
 
-        # Pause overworld character locomotion and hide overworld player sprite
-        # while an encounter is active so overworld Koa doesn't overlap battle Koa.
+        # Pause overworld character locomotion while an encounter is active or
+        # while sailing the paraw boat; hide overworld Koa only during battle.
         in_world = !in_battle
+        on_foot = in_world && !w.resource(Ocean::SailingState).boarded?
         w.query(Garnet::Scene::Components::CharacterController3D) do |e, ctrl|
-          if ctrl.input_enabled? != in_world
-            e << ctrl.copy_with(input_enabled: in_world)
+          if ctrl.input_enabled? != on_foot
+            e << ctrl.copy_with(input_enabled: on_foot)
           end
           vis = e[Garnet::Scene::Components::Visibility]?
           if vis.nil? || vis.visible? != in_world
