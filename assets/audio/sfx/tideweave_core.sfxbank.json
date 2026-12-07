@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "format": "garnet-sfx-bank-v1",
+  "groups": {
+    "spear_slash": {
+      "name": "spear_slash",
+      "mode": "weighted_no_repeat",
+      "bus": "sfx",
+      "gain": 1.0,
+      "gain_jitter": 0.05,
+      "pitch": 1.0,
+      "pitch_jitter": 0.04,
+      "cooldown_seconds": 0.06,
+      "max_voices": 8,
+      "entries": [
+        {
+          "sound": "spear_slash_01.wav",
+          "weight": 1.0,
+          "gain": 1.0,
+          "pitch": 1.0
+        },
+        {
+          "sound": "spear_slash_02.wav",
+          "weight": 1.0,
+          "gain": 1.0,
+          "pitch": 1.0
+        }
+      ]
+    },
+    "resonance_chime": {
+      "name": "resonance_chime",
+      "mode": "weighted_no_repeat",
+      "bus": "sfx",
+      "gain": 1.0,
+      "gain_jitter": 0.05,
+      "pitch": 1.0,
+      "pitch_jitter": 0.04,
+      "cooldown_seconds": 0.06,
+      "max_voices": 8,
+      "entries": [
+        {
+          "sound": "resonance_chime_01.wav",
+          "weight": 1.0,
+          "gain": 1.0,
+          "pitch": 1.0
+        },
+        {
+          "sound": "resonance_chime_02.wav",
+          "weight": 1.0,
+          "gain": 1.0,
+          "pitch": 1.0
+        }
+      ]
+    },
+    "cove_waves": {
+      "name": "cove_waves",
+      "mode": "weighted_no_repeat",
+      "bus": "sfx",
+      "gain": 1.0,
+      "gain_jitter": 0.05,
+      "pitch": 1.0,
+      "pitch_jitter": 0.04,
+      "cooldown_seconds": 0.06,
+      "max_voices": 8,
+      "entries": [
+        {
+          "sound": "cove_waves_01.wav",
+          "weight": 1.0,
+          "gain": 1.0,
+          "pitch": 1.0
+        },
+        {
+          "sound": "cove_waves_02.wav",
+          "weight": 1.0,
+          "gain": 1.0,
+          "pitch": 1.0
+        }
+      ]
+    }
+  }
+}

@@ -1,5 +1,7 @@
 require "garnet-graphics-stb"
 require "garnet-model-gltf"
+require "garnet-spine-scene"
+require "garnet-audio"
 require "garnet-behaviors"
 require "garnet-scene-data/editor/host"
 require "./handlers"

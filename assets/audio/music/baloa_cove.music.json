@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "format": "garnet-adaptive-music-v1",
+  "bpm": 104.0,
+  "beats_per_bar": 4,
+  "keyscale": "G major",
+  "bus": "music",
+  "stems": [
+    {
+      "name": "guitar",
+      "sound": "guitar.wav",
+      "gain": 1.0,
+      "instrument_type": "guitar"
+    },
+    {
+      "name": "flute",
+      "sound": "flute.wav",
+      "gain": 1.0,
+      "instrument_type": "woodwinds"
+    },
+    {
+      "name": "shakers",
+      "sound": "shakers.wav",
+      "gain": 1.0,
+      "instrument_type": "percussion"
+    }
+  ],
+  "states": {
+    "calm": {
+      "name": "calm",
+      "stem_gains": {
+        "guitar": 1.0,
+        "flute": 0.0,
+        "shakers": 0.0
+      }
+    },
+    "active": {
+      "name": "active",
+      "stem_gains": {
+        "guitar": 1.0,
+        "flute": 1.0,
+        "shakers": 0.0
+      }
+    },
+    "intense": {
+      "name": "intense",
+      "stem_gains": {
+        "guitar": 1.0,
+        "flute": 1.0,
+        "shakers": 1.0
+      }
+    }
+  },
+  "initial_state": "intense"
+}
