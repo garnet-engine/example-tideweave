@@ -19,6 +19,7 @@
     "garnet-model-gltf",
     "garnet-physics3d-scene",
     "garnet-spine-scene",
+    "garnet-audio",
     "garnet-text-harfbuzz",
     "harfbuzz"
   ],
