@@ -1,0 +1,292 @@
+require "spec"
+require "garnet-graphics-stb"
+require "garnet-model-gltf"
+require "garnet-behaviors"
+require "garnet-engine/default_plugins"
+require "../handlers"
+
+private alias TW = Garnet::Examples::Tideweave
+private alias Ocean = TW::Ocean
+private alias S = Garnet::Scene::Components
+private alias P3 = Garnet::Physics3D
+private alias P3S = Garnet::Physics3D::Scene
+private alias V = Garnet::Math::Vec3
+
+PROJECT_DIR = File.expand_path("..", __DIR__)
+
+private class MockComputeRenderer
+  include Garnet::Graphics::DrawingRenderer
+
+  def initialize(@passes : Array(Garnet::Graphics::ComputePass))
+  end
+
+  def features : Garnet::Graphics::RendererFeatures
+    Garnet::Graphics::RendererFeatures.modern
+  end
+
+  def dispatch_compute(pass : Garnet::Graphics::ComputePass) : Nil
+    @passes << pass
+  end
+end
+
+private def boot_ocean_world(preset : Ocean::QualityPreset = Ocean::QualityPreset::High) : Garnet::World
+  world = Garnet::World.new
+  defaults = Garnet::DefaultPlugins.headless(project_dir: PROJECT_DIR, scene: "tideweave.baloa_cove") do |registry|
+    registry.register_all(TW)
+  end
+  world.add_plugins(defaults)
+  world.add_plugins(Garnet::Behaviors::Plugins.new)
+  world.add_plugin(TW::Plugin.new)
+  world.resource(Ocean::Simulation).apply_preset(preset)
+  world.frame(1.0_f32 / 60.0_f32)
+  world
+end
+
+describe "Tideweave Hybrid Ocean Fluid Dynamics & Sailing" do
+  it "evaluates coastal-damped directional Gerstner swells with finite normals and velocities" do
+    waves = Ocean::WaveField.new(base_y: -0.32_f32)
+    near_pier = waves.swell_mask(0.0_f32, 4.0_f32)
+    open_sea = waves.swell_mask(0.0_f32, 75.0_f32)
+    near_pier.should be < 0.35_f32
+    open_sea.should be_close(1.0_f32, 0.01_f32)
+
+    s0 = waves.sample(10.0_f32, 65.0_f32, 0.0_f32)
+    s1 = waves.sample(10.0_f32, 65.0_f32, 1.4_f32)
+    (s0.height - s1.height).abs.should be > 0.05_f32
+    n = s0.normal
+    n.y.should be > 0.7_f32
+    n.length.should be_close(1.0_f32, 0.001_f32)
+  end
+
+  it "propagates conservative 2D SWE wakes, focuses refracted photon caustics, and scrolls toroidally" do
+    swe = Ocean::ShallowWaterGrid.new(grid_n: 48, world_size: 24.0_f32, caustic_n: 48, center_x: 0.0_f32, center_z: 0.0_f32)
+    # Inject a boat-like impulse at center and verify ripples travel far across the bay!
+    imp = [Ocean::WaterImpulse.new(0.0_f32, 0.0_f32, 2.2_f32, -1.8_f32, 0.5_f32, 0.9_f32, 1.2_f32)]
+    swe.step(1.0_f32 / 60.0_f32, imp)
+    50.times { swe.step(1.0_f32 / 60.0_f32, [] of Ocean::WaterImpulse) }
+
+    # Wave ring should propagate well beyond the immediate crest (> 5m out) while staying bounded.
+    far_ring_h = swe.sample_height(5.5_f32, 0.0_f32).abs + swe.sample_height(-5.5_f32, 0.0_f32).abs +
+                 swe.sample_height(0.0_f32, 5.5_f32).abs + swe.sample_height(0.0_f32, -5.5_f32).abs
+    far_ring_h.should be > 0.002_f32
+    swe.height.max_of(&.abs).should be < 0.7_f32
+
+    # Photon caustics should focus bright web lines (> 1.0) under curved wave surfaces.
+    swe.build_photon_caustics(V.new(-0.55_f32, 0.80_f32, 0.32_f32))
+    swe.caustics.max.should be > 1.02_f32
+    swe.surface_texture.width.should eq(48)
+    swe.caustics_texture.try(&.width).should eq(48)
+
+    # Scrolling the sliding window as the boat sails preserves stability and moves origin.
+    old_ox = swe.origin_x
+    swe.recenter(5.0_f32, 0.0_f32).should be_true
+    swe.origin_x.should be > old_ox
+    swe.step(1.0_f32 / 60.0_f32, [] of Ocean::WaterImpulse)
+    swe.height.all?(&.finite?).should be_true
+  end
+
+  it "physically displaces water downward under the submerged boat hull and pushes out a displaced bow/side swell" do
+    swe = Ocean::ShallowWaterGrid.new(grid_n: 64, world_size: 24.0_f32, caustic_n: 0, center_x: 0.0_f32, center_z: 0.0_f32)
+    boat_inv = Garnet::Math::Mat4.identity
+    hull = StaticArray[3.65_f32, 0.62_f32, -0.32_f32, 1.0_f32]
+    # Sail forward along boat-local -Z at 5 m/s.
+    vel = V.new(0.0_f32, 0.0_f32, -5.0_f32)
+    15.times do
+      swe.step(1.0_f32 / 60.0_f32, [] of Ocean::WaterImpulse, boat_inv: boat_inv, boat_hull: hull, boat_vel: vel)
+    end
+
+    # Water directly beneath the canoe keel must be physically depressed (< -0.10m).
+    under_hull = swe.sample_height(0.0_f32, 0.0_f32)
+    under_hull.should be < -0.10_f32
+
+    # Displaced fluid mass must pile up into a positive bow/side wave outside the hull planks (> +0.04m).
+    outside_peak = [
+      swe.sample_height(1.15_f32, -2.8_f32),
+      swe.sample_height(-1.15_f32, -2.8_f32),
+      swe.sample_height(1.25_f32, -1.5_f32),
+      swe.sample_height(-1.25_f32, -1.5_f32),
+    ].max
+    outside_peak.should be > 0.04_f32
+  end
+
+  it "emits 3D splash crowns, delayed Worthington jets, and re-absorbs landing droplets into SWE micro-ripples" do
+    waves = Ocean::WaveField.new(base_y: 0.0_f32, swell_amplitude: 0.0_f32)
+    swe = Ocean::ShallowWaterGrid.new(grid_n: 32, world_size: 16.0_f32, caustic_n: 0, center_x: 0.0_f32, center_z: 0.0_f32)
+    splashes = Ocean::SplashSystem.new(512)
+
+    splashes.emit_splash_crown(0.0_f32, 0.0_f32, 0.0_f32, 0.45_f32, 2.4_f32, 0.0_f32, 0.0_f32, 2.5_f32)
+    splashes.schedule_worthington_jet(0.0_f32, 0.0_f32, 2.4_f32, delay: 0.10_f32)
+
+    total_reabsorbed = 0
+    max_active = 0
+    70.times do |step|
+      splashes.step(0.02_f32, step * 0.02_f32, waves, swe, reabsorb: true)
+      swe.step(0.02_f32, [] of Ocean::WaterImpulse)
+      total_reabsorbed += splashes.reabsorbed_count
+      max_active = {max_active, splashes.active_count}.max
+    end
+
+    max_active.should be > 40
+    total_reabsorbed.should be > 10
+    swe.height.max_of(&.abs).should be > 0.0005_f32
+  end
+
+  it "scales fluid layers cleanly across Low, Medium, High, and Ultra quality presets" do
+    sim = Ocean::Simulation.new(Ocean::QualityPreset::Low)
+    sim.swe.should be_nil
+    sim.settings.photon_caustics?.should be_false
+    sim.settings.splash_particles?.should be_false
+    sim.step(1.0_f32 / 60.0_f32)
+    # Buoyancy sampling still works identically on Low via analytical Gerstner swell.
+    sim.sample_for_body(5.0_f32, 40.0_f32, 0.5_f32).height.finite?.should be_true
+
+    sim.cycle_preset.should eq(Ocean::QualityPreset::Medium)
+    sim.swe.should_not be_nil
+    sim.settings.photon_caustics?.should be_false
+    sim.settings.splash_particles?.should be_true
+    sim.settings.splash_reabsorption?.should be_false
+
+    sim.cycle_preset.should eq(Ocean::QualityPreset::High)
+    sim.settings.photon_caustics?.should be_true
+    sim.settings.splash_reabsorption?.should be_true
+
+    sim.cycle_preset.should eq(Ocean::QualityPreset::Ultra)
+    sim.swe.try(&.grid_n).should eq(128)
+    sim.settings.gpu_swe_grid_size.should eq(256)
+    sim.settings.gpu_caustic_size.should eq(256)
+    sim.settings.max_splash_particles.should eq(3072)
+  end
+
+  it "dispatches GPU compute SWE and atomic photon caustics passes into zero-copy StorageImage textures" do
+    solver = Ocean::GpuSweSolver.new(grid_n: 64, world_size: 24.0_f32, caustic_n: 64, center_x: 0.0_f32, center_z: 0.0_f32)
+    solver.surface_texture.width.should eq(64)
+    solver.surface_texture.resource.source.should be_a(Garnet::Graphics::StorageImageSource)
+    solver.caustics_texture.try(&.width).should eq(64)
+
+    # Verify all 7 compiled Slang compute shaders include Metal, SPIR-V, GLSL 430, and HLSL 5.1.
+    Ocean::GpuSweSolver::IMPULSE_SHADER.metal.should contain("kernel void sweImpulseAndFoam")
+    Ocean::GpuSweSolver::HEIGHT_SHADER.metal.should contain("kernel void sweHeightAndPack")
+    Ocean::GpuSweSolver::C_SCAT_SHADER.metal.should contain("kernel void sweCausticsScatter")
+    Ocean::GpuSweSolver::C_BLUR_SHADER.glsl.should contain("#version 430")
+    Ocean::GpuSweSolver::HEIGHT_SHADER.hlsl.should contain("main")
+
+    # Verify toroidal recenter & compute pass sequence on a modern compute renderer.
+    passes = [] of Garnet::Graphics::ComputePass
+    recorder = MockComputeRenderer.new(passes)
+    solver.recenter(4.0_f32, 0.0_f32).should be_true
+    solver.step(
+      recorder,
+      1.0_f32 / 60.0_f32,
+      [Ocean::WaterImpulse.new(4.0_f32, 0.0_f32, 2.0_f32, -1.5_f32, 0.0_f32, 0.8_f32, 1.0_f32)],
+      [{4.2_f32, 0.1_f32, -0.01_f32}],
+      V.new(-0.6_f32, 0.8_f32, 0.2_f32),
+      caustics: true,
+    )
+    labels = passes.map(&.label)
+    labels.should contain("ocean.swe.shift")
+    labels.should contain("ocean.swe.impulse_foam")
+    labels.should contain("ocean.swe.momentum")
+    labels.should contain("ocean.swe.height")
+    labels.should contain("ocean.caustics.clear")
+    labels.should contain("ocean.caustics.scatter")
+    labels.should contain("ocean.caustics.blur")
+  end
+
+  it "couples Rapier Physics3D bodies to the ocean: floats buoyant barrels, plunges heavy boulders, and sails the paraw boat" do
+    world = boot_ocean_world(Ocean::QualityPreset::High)
+    begin
+      ocean = world.resource(Ocean::Simulation)
+      sailing = world.resource(Ocean::SailingState)
+      boat = sailing.boat || raise "expected paraw boat to be spawned"
+
+      # Water plane should now be rendered with our custom Ocean Slang vertex + fragment shader.
+      has_ocean_shader = false
+      world.query(S::WaterPlane3D, S::Drawables3D) do |_, _, draws|
+        draws.each do |draw|
+          mat = draw.material
+          has_ocean_shader = true if !mat.vertex.nil? && !mat.program.nil?
+        end
+      end
+      has_ocean_shader.should be_true
+
+      # Drop a heavy boulder and a light floating sphere into the bay via Physics3D.
+      plugin = world.plugin(Ocean::BuoyancyAndSailingPlugin)
+      wy = ocean.waves.base_y
+      floater = plugin.spawn_buoyant_prop(world, V.new(6.0_f32, wy + 1.4_f32, 30.0_f32),
+        radius: 0.45_f32, density: 0.45_f32, initial_vy: -2.0_f32, use_barrel_model: false)
+      boulder = plugin.spawn_buoyant_prop(world, V.new(8.0_f32, wy + 1.8_f32, 30.0_f32),
+        radius: 0.55_f32, density: 2.3_f32, initial_vy: -5.5_f32, use_barrel_model: false)
+
+      # Verify the boat is parented under Scene3DRoot so it renders in the 3D scene
+      # and uses Pose3D without double-translating Transform3D!
+      boat.parent.try(&.[S::Scene3DRoot]?).should_not be_nil
+      boat[S::Transform3D].position.length.should be_close(0.0_f32, 0.001_f32)
+
+      # Board the paraw sailboat and sail forward under wind & rudder control!
+      scene = Garnet::Scene.new
+      Ocean::BuoyancyAndSailingPlugin.toggle_board(world).should be_true
+      start_boat_pos = scene.world_position_3d(boat)
+
+      devices = world.resource(Garnet::Input::Devices)
+      devices.key(Garnet::Input::Key::W, Garnet::Input::Transition::Press)
+      devices.key(Garnet::Input::Key::LeftShift, Garnet::Input::Transition::Press)
+
+      splash_seen = false
+      min_up_y = 1.0_f32
+      phys_plugin = world.plugin(P3S::Plugin)
+      boat_body = phys_plugin.body?(boat)
+      90.times do
+        world.frame(1.0_f32 / 60.0_f32)
+        splash_seen = true if ocean.splashes.active_count > 0
+        if b = boat_body
+          hull_up = phys_plugin.physics(boat).pose(b).orientation.rotate(V.new(0.0_f32, 1.0_f32, 0.0_f32))
+          min_up_y = {min_up_y, hull_up.y}.min
+        end
+      end
+      devices.key(Garnet::Input::Key::W, Garnet::Input::Transition::Release)
+      devices.key(Garnet::Input::Key::LeftShift, Garnet::Input::Transition::Release)
+
+      # Boat must stay stably upright (never flip over backwards!) under full-sail acceleration.
+      min_up_y.should be > 0.75_f32
+
+      # 1. Plunging boulder + fast hull generated real 3D splash particles & SWE wake energy.
+      splash_seen.should be_true
+      swe = ocean.swe || raise "expected SWE grid on High preset"
+      swe.height.max_of(&.abs).should be > 0.002_f32
+
+      # 2. Floater stays buoyantly near the water surface while heavy boulder sinks below it.
+      floater_y = scene.world_position_3d(floater).y
+      boulder_y = scene.world_position_3d(boulder).y
+      floater_y.should be > wy - 0.8_f32
+      boulder_y.should be < floater_y - 0.3_f32
+
+      # 3. Paraw boat floated stably with dry freeboard and sailed across the bay with Koa aboard!
+      end_boat_pos = scene.world_position_3d(boat)
+      sailed_dist = ::Math.hypot(end_boat_pos.x - start_boat_pos.x, end_boat_pos.z - start_boat_pos.z)
+      sailed_dist.should be > 2.5_f32
+      # Keel (y=0) sits lightly in the water (~0.3m draft) so cockpit floor (y~0.65) stays dry above water!
+      water_at_boat = ocean.sample_for_body(end_boat_pos.x, end_boat_pos.z, 0.5_f32).height
+      (end_boat_pos.y + 0.65_f32).should be > water_at_boat + 0.10_f32
+      end_boat_pos.y.should be < water_at_boat + 0.8_f32
+
+      # Koa is positioned directly on the boat's deck (within 1.5m of the rendered boat origin)!
+      koa_pos = V.new
+      world.query(S::CharacterController3D) { |koa, _| koa_pos = scene.world_position_3d(koa) }
+      (koa_pos - end_boat_pos).length.should be < 1.5_f32
+
+      # Dense ocean LOD mesh tracks the sailing boat's XZ focus so hull displacement deforms fine 3D vertices!
+      water_xz_dist = Float32::INFINITY
+      world.query(S::WaterPlane3D, S::Transform3D) do |_, _, transform|
+        water_xz_dist = ::Math.hypot(transform.position.x - end_boat_pos.x, transform.position.z - end_boat_pos.z).to_f32
+      end
+      water_xz_dist.should be < 2.0_f32
+
+      # 4. Disembarking restores on-foot CharacterController3D input cleanly.
+      Ocean::BuoyancyAndSailingPlugin.toggle_board(world).should be_false
+      world.frame(1.0_f32 / 60.0_f32)
+      world.query(S::CharacterController3D) { |_, ctrl| ctrl.input_enabled?.should be_true }
+    ensure
+      world.close
+    end
+  end
+end

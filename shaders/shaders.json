@@ -1,0 +1,8 @@
+{
+  "namespace": "Garnet::Examples::Tideweave::Shaders",
+  "crystal": "../shaders_gen",
+  "programs": [
+    "ocean_water.slang",
+    "ocean_swe.slang"
+  ]
+}
