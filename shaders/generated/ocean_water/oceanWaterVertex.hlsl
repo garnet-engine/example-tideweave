@@ -413,7 +413,7 @@ void vert_main()
         if (_1245 > 0.001000000047497451305389404296875f)
         {
             float3 _2455 = _2363;
-            _2455.y = _2455.y + ((((normalMap.SampleLevel(_normalMap_sampler, clamp(sweUV, 0.00200000009499490261077880859375f.xx, 0.99800002574920654296875f.xx), 0.0f).x * 2.0f) - 1.0f) * 0.920000016689300537109375f) * _1245);
+            _2455.y = _2455.y + ((((normalMap.SampleLevel(_normalMap_sampler, clamp(sweUV, 0.00200000009499490261077880859375f.xx, 0.99800002574920654296875f.xx), 0.0f).x * 2.0f) - 1.0f) * 0.36000001430511474609375f) * _1245);
             _2363 = _2455;
         }
     }
@@ -470,7 +470,7 @@ void vert_main()
             {
                 float collar = exp(-pow(max(_1337 - canoeW, max(_1295 - _1289, 0.0f)) * 1.53846156597137451171875f, 2.0f)) * (1.0f - smoothstep(_1340, _1289 + 1.25f, _1295));
                 float3 _2458 = _2363;
-                _2458.y = _2458.y + (((0.10999999940395355224609375f * collar) * lerp(0.550000011920928955078125f, 1.35000002384185791015625f, clamp((_1289 - _1286) / (2.0f * _1289), 0.0f, 1.0f))) * smoothstep(-0.3499999940395355224609375f, 0.1500000059604644775390625f, _1283));
+                _2458.y = _2458.y + (((0.04500000178813934326171875f * collar) * lerp(0.550000011920928955078125f, 1.25f, clamp((_1289 - _1286) / (2.0f * _1289), 0.0f, 1.0f))) * smoothstep(-0.3499999940395355224609375f, 0.1500000059604644775390625f, _1283));
                 _2363 = _2458;
                 if (_1280 >= 0.0f)
                 {
@@ -481,8 +481,8 @@ void vert_main()
                     sideSign = -1.0f;
                 }
                 float2 outXZ = float2(parameters_boatInvRow0.x, parameters_boatInvRow0.z) * sideSign;
-                waveNormal = normalize(waveNormal + (float3(outXZ.x, 0.0f, outXZ.y) * (0.2800000011920928955078125f * collar)));
-                sideSign = collar * 0.25f;
+                waveNormal = normalize(waveNormal + (float3(outXZ.x, 0.0f, outXZ.y) * (0.119999997317790985107421875f * collar)));
+                sideSign = collar * 0.14000000059604644775390625f;
             }
         }
         else

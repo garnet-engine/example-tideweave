@@ -120,7 +120,7 @@ Varyings oceanWaterVertex(VertexInput input, uint instance : SV_VulkanInstanceID
         float sweFade = smoothstep(0.01, 0.14, min(edge.x, edge.y));
         if (sweFade > 0.001) {
             float4 sweTex = normalMap.SampleLevel(clamp(sweUV, float2(0.002), float2(0.998)), 0.0);
-            sweDisp = (sweTex.r * 2.0 - 1.0) * 0.92 * sweFade;
+            sweDisp = (sweTex.r * 2.0 - 1.0) * 0.36 * sweFade;
             output.worldPosition.y += sweDisp;
         }
     }
@@ -155,13 +155,13 @@ Varyings oceanWaterVertex(VertexInput input, uint instance : SV_VulkanInstanceID
             } else {
                 float outDist = max(abs(lp.x) - canoeW, max(absZ - halfLen, 0.0));
                 float collar = exp(-pow(outDist / 0.65, 2.0)) * (1.0 - smoothstep(halfLen * 0.85, halfLen + 1.25, absZ));
-                float bowWeight = lerp(0.55, 1.35, clamp((-lp.z + halfLen) / (2.0 * halfLen), 0.0, 1.0));
-                float lift = 0.11 * collar * bowWeight * smoothstep(-0.35, 0.15, lp.y);
+                float bowWeight = lerp(0.55, 1.25, clamp((-lp.z + halfLen) / (2.0 * halfLen), 0.0, 1.0));
+                float lift = 0.045 * collar * bowWeight * smoothstep(-0.35, 0.15, lp.y);
                 output.worldPosition.y += lift;
-                hullCrestBoost = collar * 0.25;
+                hullCrestBoost = collar * 0.14;
                 float sideSign = lp.x >= 0.0 ? 1.0 : -1.0;
                 float2 outXZ = float2(parameters.boatInvRow0.x, parameters.boatInvRow0.z) * sideSign;
-                waveNormal = normalize(waveNormal + float3(outXZ.x, 0.0, outXZ.y) * (0.28 * collar));
+                waveNormal = normalize(waveNormal + float3(outXZ.x, 0.0, outXZ.y) * (0.12 * collar));
             }
         }
 
@@ -212,9 +212,9 @@ float4 oceanWaterFragment(Varyings input) : SV_Target {
             if (absZ < halfLen && abs(lp.x) < canoeHalfW) {
                 discard;
             }
-            // Thin, delicate exterior waterline contact highlight hugging the outside wooden planks.
+            // Crisp exterior waterline contact highlight hugging the outside wooden planks.
             float outsideDist = max(abs(lp.x) - canoeHalfW, max(absZ - halfLen, 0.0));
-            hullContactFoam = (1.0 - smoothstep(0.0, 0.16, outsideDist)) * smoothstep(-0.20, 0.18, lp.y);
+            hullContactFoam = (1.0 - smoothstep(0.0, 0.24, outsideDist)) * smoothstep(-0.25, 0.16, lp.y);
         }
     }
 
@@ -244,9 +244,9 @@ float4 oceanWaterFragment(Varyings input) : SV_Target {
         sweFade = smoothstep(0.01, 0.14, edgeMin);
         if (sweFade > 0.001) {
             float4 sweTex = normalMap.SampleLevel(clamp(sweUV, float2(0.002), float2(0.998)), 0.0);
-            sweHeight = (sweTex.r * 2.0 - 1.0) * 0.92 * sweFade;
-            float2 sweGrad = (sweTex.gb * 2.0 - 1.0) * 1.95 * sweFade;
-            N = normalize(float3(N.x + sweGrad.x, max(N.y, 0.16), N.z + sweGrad.y));
+            sweHeight = (sweTex.r * 2.0 - 1.0) * 0.36 * sweFade;
+            float2 sweGrad = (sweTex.gb * 2.0 - 1.0) * 0.92 * sweFade;
+            N = normalize(float3(N.x + sweGrad.x, max(N.y, 0.22), N.z + sweGrad.y));
             sweFoam = sweTex.a * sweFade;
         }
     }
@@ -328,11 +328,11 @@ float4 oceanWaterFragment(Varyings input) : SV_Target {
     float foamLace = foamNoise1 * (0.45 + 0.75 * foamNoise2);
 
     float shoreFoam = (1.0 - smoothstep(0.0, foamDist * 0.85, depth)) *
-        smoothstep(0.32, 0.72, foamNoise1 + (1.0 - depth / max(foamDist * 0.85, 0.05)) * 0.45) * 0.78;
-    float whitecap = smoothstep(0.76, 1.04, crest + foamLace * 0.22) * 0.34;
-    float wakeFoam = smoothstep(0.20, 0.82, sweFoam * (0.55 + 0.95 * foamLace)) * 0.62;
-    float hullFoam = hullContactFoam * smoothstep(0.30, 0.72, foamLace + 0.25) * 0.38;
-    float totalFoam = clamp(max(max(shoreFoam, hullFoam), max(wakeFoam, whitecap)), 0.0, 0.85);
+        smoothstep(0.30, 0.70, foamNoise1 + (1.0 - depth / max(foamDist * 0.85, 0.05)) * 0.45) * 0.80;
+    float whitecap = smoothstep(0.72, 1.02, crest + foamLace * 0.22) * 0.38;
+    float wakeFoam = smoothstep(0.16, 0.74, sweFoam * (0.55 + 0.95 * foamLace)) * 0.68;
+    float hullFoam = hullContactFoam * smoothstep(0.24, 0.68, foamLace + 0.26) * 0.48;
+    float totalFoam = clamp(max(max(shoreFoam, hullFoam), max(wakeFoam, whitecap)), 0.0, 0.88);
 
     float3 foamCol = float3(0.95, 0.98, 1.0) * (garnetAmbient() + sunRad * (0.68 + 0.24 * ndl) * vis);
     lit = lerp(lit, foamCol, totalFoam);

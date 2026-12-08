@@ -47,7 +47,7 @@ void comp_main()
         float hNext;
         if (asfloat(bathymetry.Load2(idx * 8 + 0)).y <= 0.5f)
         {
-            float _91 = clamp(params_stepParams.x * 0.749999940395355224609375f, 0.0f, 0.006000000052154064178466796875f);
+            float _91 = clamp(params_stepParams.x * 2.0f, 0.0f, 0.01600000075995922088623046875f);
             int _100 = gx - 1;
             int _101 = gz - 1;
             uint _322 = (uint(clamp(_101, 0, n - 1)) * params_grid.x) + uint(clamp(_100, 0, n - 1));
@@ -74,7 +74,7 @@ void comp_main()
                 _470 = 0.7799999713897705078125f + (0.054999999701976776123046875f * float(_479));
                 break;
             } while(false);
-            hNext = clamp(((hS - ((clamp(2.349999904632568359375f + hS, 0.449999988079071044921875f, 3.2000000476837158203125f) * ((((((asfloat(stateIn.Load4(_361 * 16 + 0)).y + (2.0f * asfloat(stateIn.Load4(_399 * 16 + 0)).y)) + asfloat(stateIn.Load4(_456 * 16 + 0)).y) - ((asfloat(stateIn.Load4(_322 * 16 + 0)).y + (2.0f * asfloat(stateIn.Load4(_380 * 16 + 0)).y)) + asfloat(stateIn.Load4(_418 * 16 + 0)).y)) * 0.25f) + ((((asfloat(stateIn.Load4(_418 * 16 + 0)).z + (2.0f * asfloat(stateIn.Load4(_437 * 16 + 0)).z)) + asfloat(stateIn.Load4(_456 * 16 + 0)).z) - ((asfloat(stateIn.Load4(_322 * 16 + 0)).z + (2.0f * asfloat(stateIn.Load4(_342 * 16 + 0)).z)) + asfloat(stateIn.Load4(_361 * 16 + 0)).z)) * 0.25f)) * (0.5f / (params_window.z / float(n))))) * params_stepParams.x)) * exp((-0.07999999821186065673828125f) * params_stepParams.x)) * _470, -0.819999992847442626953125f, 0.819999992847442626953125f);
+            hNext = clamp(((hS - ((clamp(2.349999904632568359375f + hS, 0.449999988079071044921875f, 3.2000000476837158203125f) * ((((((asfloat(stateIn.Load4(_361 * 16 + 0)).y + (2.0f * asfloat(stateIn.Load4(_399 * 16 + 0)).y)) + asfloat(stateIn.Load4(_456 * 16 + 0)).y) - ((asfloat(stateIn.Load4(_322 * 16 + 0)).y + (2.0f * asfloat(stateIn.Load4(_380 * 16 + 0)).y)) + asfloat(stateIn.Load4(_418 * 16 + 0)).y)) * 0.25f) + ((((asfloat(stateIn.Load4(_418 * 16 + 0)).z + (2.0f * asfloat(stateIn.Load4(_437 * 16 + 0)).z)) + asfloat(stateIn.Load4(_456 * 16 + 0)).z) - ((asfloat(stateIn.Load4(_322 * 16 + 0)).z + (2.0f * asfloat(stateIn.Load4(_342 * 16 + 0)).z)) + asfloat(stateIn.Load4(_361 * 16 + 0)).z)) * 0.25f)) * (0.5f / (params_window.z / float(n))))) * params_stepParams.x)) * exp((-0.100000001490116119384765625f) * params_stepParams.x)) * _470, -0.819999992847442626953125f, 0.819999992847442626953125f);
         }
         else
         {

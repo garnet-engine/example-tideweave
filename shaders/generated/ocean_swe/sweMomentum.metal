@@ -90,7 +90,7 @@ kernel void sweMomentum(constant SweParams_std140& params [[buffer(0)]], device 
             stateOut._member0[idx] = float4(_70.x, 0.0, 0.0, _70.w);
             break;
         }
-        float _138 = fast::clamp(params.stepParams.x * 2.9999997615814208984375, 0.0, 0.02500000037252902984619140625);
+        float _138 = fast::clamp(params.stepParams.x * 5.999999523162841796875, 0.0, 0.048000000417232513427734375);
         int _146 = gx - 1;
         int _147 = gz - 1;
         uint _287 = (uint(clamp(_147, 0, n - 1)) * params.grid.x) + uint(clamp(_146, 0, n - 1));
@@ -114,7 +114,7 @@ kernel void sweMomentum(constant SweParams_std140& params [[buffer(0)]], device 
         } while(false);
         float2 _249 = float2((((stateIn._member0[_326].x + (2.0 * stateIn._member0[(uint(clamp(gz, 0, n - 1)) * params.grid.x) + uint(clamp(_175, 0, n - 1))].x)) + stateIn._member0[_421].x) - ((stateIn._member0[_287].x + (2.0 * stateIn._member0[(uint(clamp(gz, 0, n - 1)) * params.grid.x) + uint(clamp(_146, 0, n - 1))].x)) + stateIn._member0[_383].x)) * 0.25, (((stateIn._member0[_383].x + (2.0 * stateIn._member0[(uint(clamp(_182, 0, n - 1)) * params.grid.x) + uint(clamp(gx, 0, n - 1))].x)) + stateIn._member0[_421].x) - ((stateIn._member0[_287].x + (2.0 * stateIn._member0[(uint(clamp(_147, 0, n - 1)) * params.grid.x) + uint(clamp(gx, 0, n - 1))].x)) + stateIn._member0[_326].x)) * 0.25) * 11.5;
         float2 _253 = ((_70.yz * (1.0 - _138)) + (((((stateIn._member0[(uint(clamp(_147, 0, n - 1)) * params.grid.x) + uint(clamp(gx, 0, n - 1))].yz + stateIn._member0[(uint(clamp(gz, 0, n - 1)) * params.grid.x) + uint(clamp(_146, 0, n - 1))].yz) + stateIn._member0[(uint(clamp(gz, 0, n - 1)) * params.grid.x) + uint(clamp(_175, 0, n - 1))].yz) + stateIn._member0[(uint(clamp(_182, 0, n - 1)) * params.grid.x) + uint(clamp(gx, 0, n - 1))].yz) * 0.25) * _138)) - ((_249 * (0.5 / (params.window.z / float(n)))) * params.stepParams.x);
-        stateOut._member0[idx] = float4(_70.x, fast::clamp((_253 * exp((-0.20000000298023223876953125) * params.stepParams.x)) * _511, float2(-4.80000019073486328125), float2(4.80000019073486328125)), _70.w);
+        stateOut._member0[idx] = float4(_70.x, fast::clamp((_253 * exp((-0.2199999988079071044921875) * params.stepParams.x)) * _511, float2(-4.80000019073486328125), float2(4.80000019073486328125)), _70.w);
         break;
     } while(false);
 }

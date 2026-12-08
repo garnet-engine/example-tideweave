@@ -426,7 +426,7 @@ vertex oceanWaterVertex_out oceanWaterVertex(oceanWaterVertex_in in [[stage_in]]
         if (_1245 > 0.001000000047497451305389404296875)
         {
             float3 _2455 = _2363;
-            _2455.y = _2455.y + ((((normalMap.sample(normalMapSmplr, fast::clamp(sweUV, float2(0.00200000009499490261077880859375), float2(0.99800002574920654296875)), level(0.0)).x * 2.0) - 1.0) * 0.920000016689300537109375) * _1245);
+            _2455.y = _2455.y + ((((normalMap.sample(normalMapSmplr, fast::clamp(sweUV, float2(0.00200000009499490261077880859375), float2(0.99800002574920654296875)), level(0.0)).x * 2.0) - 1.0) * 0.36000001430511474609375) * _1245);
             _2363 = _2455;
         }
     }
@@ -483,7 +483,7 @@ vertex oceanWaterVertex_out oceanWaterVertex(oceanWaterVertex_in in [[stage_in]]
             {
                 float collar = exp(-powr(precise::max(_1337 - canoeW, precise::max(_1295 - _1289, 0.0)) * 1.53846156597137451171875, 2.0)) * (1.0 - smoothstep(_1340, _1289 + 1.25, _1295));
                 float3 _2458 = _2363;
-                _2458.y = _2458.y + (((0.10999999940395355224609375 * collar) * mix(0.550000011920928955078125, 1.35000002384185791015625, fast::clamp((_1289 - _1286) / (2.0 * _1289), 0.0, 1.0))) * smoothstep(-0.3499999940395355224609375, 0.1500000059604644775390625, _1283));
+                _2458.y = _2458.y + (((0.04500000178813934326171875 * collar) * mix(0.550000011920928955078125, 1.25, fast::clamp((_1289 - _1286) / (2.0 * _1289), 0.0, 1.0))) * smoothstep(-0.3499999940395355224609375, 0.1500000059604644775390625, _1283));
                 _2363 = _2458;
                 if (_1280 >= 0.0)
                 {
@@ -494,8 +494,8 @@ vertex oceanWaterVertex_out oceanWaterVertex(oceanWaterVertex_in in [[stage_in]]
                     sideSign = -1.0;
                 }
                 float2 outXZ = float2(parameters.boatInvRow0.x, parameters.boatInvRow0.z) * sideSign;
-                waveNormal = fast::normalize(waveNormal + (float3(outXZ.x, 0.0, outXZ.y) * (0.2800000011920928955078125 * collar)));
-                sideSign = collar * 0.25;
+                waveNormal = fast::normalize(waveNormal + (float3(outXZ.x, 0.0, outXZ.y) * (0.119999997317790985107421875 * collar)));
+                sideSign = collar * 0.14000000059604644775390625;
             }
         }
         else

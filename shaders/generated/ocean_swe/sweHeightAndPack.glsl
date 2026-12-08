@@ -56,7 +56,7 @@ void main()
         float hNext;
         if (bathymetry_1._member0[idx].y <= 0.5)
         {
-            float _91 = clamp(params.stepParams.x * 0.749999940395355224609375, 0.0, 0.006000000052154064178466796875);
+            float _91 = clamp(params.stepParams.x * 2.0, 0.0, 0.01600000075995922088623046875);
             int _100 = gx - 1;
             int _101 = gz - 1;
             uint _322 = (uint(clamp(_101, 0, n - 1)) * params.grid.x) + uint(clamp(_100, 0, n - 1));
@@ -84,7 +84,7 @@ void main()
                 break;
             } while(false);
             float _221 = (clamp(2.349999904632568359375 + hS, 0.449999988079071044921875, 3.2000000476837158203125) * ((((((stateIn._member0[_361].y + (2.0 * stateIn._member0[_399].y)) + stateIn._member0[_456].y) - ((stateIn._member0[_322].y + (2.0 * stateIn._member0[_380].y)) + stateIn._member0[_418].y)) * 0.25) + ((((stateIn._member0[_418].z + (2.0 * stateIn._member0[_437].z)) + stateIn._member0[_456].z) - ((stateIn._member0[_322].z + (2.0 * stateIn._member0[_342].z)) + stateIn._member0[_361].z)) * 0.25)) * (0.5 / (params.window.z / float(n))))) * params.stepParams.x;
-            hNext = clamp(((hS - _221) * exp((-0.07999999821186065673828125) * params.stepParams.x)) * _470, -0.819999992847442626953125, 0.819999992847442626953125);
+            hNext = clamp(((hS - _221) * exp((-0.100000001490116119384765625) * params.stepParams.x)) * _470, -0.819999992847442626953125, 0.819999992847442626953125);
         }
         else
         {

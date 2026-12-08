@@ -125,14 +125,14 @@ void sweImpulseAndFoam(uint3 tid : SV_DispatchThreadID) {
             foamAdd += clamp(abs(dhDrop) * 6.5, 0.0, 0.35);
         } else {
             float invD = 1.0 / sqrt(d2 + r2 * 0.25);
-            float radialPush = (-imp.velMode.y) * g * 0.65 * strength;
-            fxSum += (imp.velMode.x * g * 0.78 + dx * invD * radialPush) * strength;
-            fzSum += (imp.velMode.z * g * 0.78 + dz * invD * radialPush) * strength;
-            // Vertical plunge cavity + dipole bow-pileup / stern-suction for moving rigid bodies.
+            float radialPush = (-imp.velMode.y) * g * 0.18 * strength;
+            fxSum += (imp.velMode.x * g * 0.20 + dx * invD * radialPush) * strength;
+            fzSum += (imp.velMode.z * g * 0.20 + dz * invD * radialPush) * strength;
+            // Smooth plunge cavity + subtle dipole bow-pileup / stern-suction for moving rigid bodies.
             float dotV = (dx * imp.velMode.x + dz * imp.velMode.z) * invD;
-            dhSum += (imp.velMode.y * (1.0 - 0.70 * q) * 0.055 + dotV * 0.028) * g * strength;
+            dhSum += (imp.velMode.y * (1.0 - 0.70 * q) * 0.014 + dotV * 0.005) * g * strength;
             float spd = sqrt(imp.velMode.x * imp.velMode.x + imp.velMode.z * imp.velMode.z) + abs(imp.velMode.y);
-            foamAdd += clamp((spd - 1.35) * g * 0.22 * strength, 0.0, 0.45);
+            foamAdd += clamp((spd - 1.1) * g * 0.20 * strength, 0.0, 0.42);
         }
     }
 
@@ -172,86 +172,80 @@ void sweImpulseAndFoam(uint3 tid : SV_DispatchThreadID) {
             float canoeW = halfWid * pow(max(1.0 - tz * tz, 0.0), 0.42);
             float sideSign = lp.x >= 0.0 ? 1.0 : -1.0;
 
-            float insideX = 1.0 - smoothstep(canoeW * 0.55, canoeW + 0.24, abs(lp.x));
-            float insideZ = 1.0 - smoothstep(halfLen * 0.78, halfLen + 0.22, absZ);
+            float insideX = 1.0 - smoothstep(canoeW * 0.35, canoeW + 0.35, abs(lp.x));
+            float insideZ = 1.0 - smoothstep(halfLen * 0.65, halfLen + 0.35, absZ);
             float hullMask = insideX * insideZ * submersion;
             if (hullMask > 0.001) {
-                // Depress water column beneath the hull keel.
-                float targetH = -0.54 * hullMask;
-                dhSum += (targetH - cur.x) * 0.46 * hullMask;
-                // Push displaced fluid radially outward across the hull beam (stronger when moving).
-                float outPush = (1.25 + fwdSpd * 0.72 + abs(localVx) * 0.45) * hullMask;
-                fxSum += rightXZ.x * sideSign * outPush;
-                fzSum += rightXZ.y * sideSign * outPush;
+                // Calm static pocket under the keel + bounded boundary-velocity relaxation (never runaway!).
+                float targetH = -0.14 * hullMask;
+                dhSum += (targetH - cur.x) * 0.09 * hullMask;
+                float targetOut = clamp(fwdSpd * 0.14 + abs(localVx) * 0.12, 0.0, 0.75) * hullMask;
+                float targetUx = rightXZ.x * sideSign * targetOut;
+                float targetUz = rightXZ.y * sideSign * targetOut;
+                fxSum += (targetUx - cur.y) * 0.22 * hullMask;
+                fzSum += (targetUz - cur.z) * 0.22 * hullMask;
             }
 
-            // Exterior displaced bow wave crest & side-hull collar (mass conservation + plowing).
+            // Smooth exterior bow wave & Kelvin wake (bounded target velocity so wakes stay natural!).
             float outsideX = abs(lp.x) - canoeW;
-            if (outsideX > -0.10 && outsideX < 1.35) {
-                float collarX = exp(-pow(max(outsideX - 0.18, 0.0) / 0.55, 2.0));
-                float collarZ = 1.0 - smoothstep(halfLen * 0.75, halfLen + 0.85, absZ);
+            if (outsideX > -0.10 && outsideX < 1.55) {
+                float collarX = exp(-pow(max(outsideX - 0.25, 0.0) / 0.65, 2.0));
+                float collarZ = 1.0 - smoothstep(halfLen * 0.70, halfLen + 0.95, absZ);
                 float collar = collarX * collarZ * submersion;
 
-                // Bow wave crest focused around the forward cutwater (lp.z near -halfLen).
-                float bowZone = exp(-pow((lp.z + halfLen * 0.82) / 1.35, 2.0));
-                float bowLift = (0.045 + clamp(fwdSpd * 0.065, 0.0, 0.22)) * bowZone * collar;
-                float sideLift = 0.022 * collar;
-                dhSum += bowLift + sideLift;
+                // Smooth bow wave crest around the forward cutwater (lp.z near -halfLen).
+                float bowZone = exp(-pow((lp.z + halfLen * 0.80) / 1.45, 2.0));
+                float targetBowH = clamp(fwdSpd * 0.018, 0.0, 0.11) * bowZone * collar;
+                dhSum += max(targetBowH - cur.x, 0.0) * 0.16 * bowZone * collar;
 
-                // Divergent bow push launching long Kelvin wake arms!
-                float bowJet = clamp(fwdSpd * 0.55, 0.0, 2.4) * bowZone * collar;
-                fxSum += (rightXZ.x * sideSign * 0.82 + fwdXZ.x * 0.52) * bowJet;
-                fzSum += (rightXZ.y * sideSign * 0.82 + fwdXZ.y * 0.52) * bowJet;
-                // Only emit lacy bow-breaking foam when actively sailing forward (zero static froth at rest!).
-                float moveFoam = max(fwdSpd - 1.25, 0.0) * 0.12;
+                // Bounded divergent bow velocity launching silky Kelvin V-wake arms!
+                float targetJet = clamp(fwdSpd * 0.12, 0.0, 0.60) * bowZone * collar;
+                float jetX = (rightXZ.x * sideSign * 0.82 + fwdXZ.x * 0.52) * targetJet;
+                float jetZ = (rightXZ.y * sideSign * 0.82 + fwdXZ.y * 0.52) * targetJet;
+                fxSum += (jetX - cur.y) * 0.16 * bowZone * collar;
+                fzSum += (jetZ - cur.z) * 0.16 * bowZone * collar;
+                float moveFoam = max(fwdSpd - 0.80, 0.0) * 0.14;
                 foamAdd += clamp(moveFoam * collar * bowZone, 0.0, 0.48);
             }
 
-            // Stern wake suction trough & narrow churning transom trail behind moving boat (lp.z near +halfLen).
-            if (fwdSpd > 1.25 && lp.z > halfLen * 0.55 && lp.z < halfLen + 1.25 && abs(lp.x) < halfWid + 0.45) {
-                float sternZ = exp(-pow((lp.z - halfLen * 0.98) / 0.70, 2.0));
-                float sternX = exp(-pow(lp.x / (halfWid * 0.85), 2.0));
-                float sternMask = sternZ * sternX * submersion * clamp((fwdSpd - 1.25) * 0.22, 0.0, 0.85);
-                dhSum -= 0.085 * sternMask;
-                foamAdd += clamp(0.22 * sternMask, 0.0, 0.36);
+            // Gentle stern wake suction trough & narrow lacy transom trail behind moving boat.
+            if (fwdSpd > 0.85 && lp.z > halfLen * 0.55 && lp.z < halfLen + 1.35 && abs(lp.x) < halfWid + 0.40) {
+                float sternZ = exp(-pow((lp.z - halfLen * 0.98) / 0.75, 2.0));
+                float sternX = exp(-pow(lp.x / (halfWid * 0.75), 2.0));
+                float sternMask = sternZ * sternX * submersion * clamp((fwdSpd - 0.85) * 0.16, 0.0, 0.65);
+                dhSum += (-0.06 * sternMask - cur.x) * 0.10 * sternMask;
+                foamAdd += clamp(0.24 * sternMask, 0.0, 0.36);
             } else if (revSpd > 0.85 && lp.z > halfLen * 0.55) {
-                float revZone = exp(-pow((lp.z - halfLen) / 0.80, 2.0)) * exp(-pow(lp.x / (halfWid + 0.30), 2.0));
-                dhSum += 0.06 * revZone * submersion * clamp(revSpd * 0.4, 0.0, 1.0);
-                foamAdd += 0.16 * revZone * submersion;
+                float revZone = exp(-pow((lp.z - halfLen) / 0.85, 2.0)) * exp(-pow(lp.x / (halfWid + 0.30), 2.0));
+                dhSum += (0.05 * revZone - cur.x) * 0.10 * revZone * submersion;
+                foamAdd += 0.18 * revZone * submersion;
             }
         }
 
         // --- Twin Bamboo Outriggers (Katig at local X = +/-2.30, |Z| <= 2.25) ---
         float outDistX = abs(abs(lp.x) - 2.30);
-        if (outDistX < 0.75 && absZ < 2.65) {
-            float katigMask = (1.0 - smoothstep(0.10, 0.34, outDistX)) * (1.0 - smoothstep(1.90, 2.45, absZ)) * submersion;
+        if (outDistX < 0.85 && absZ < 2.65) {
+            float katigMask = (1.0 - smoothstep(0.08, 0.42, outDistX)) * (1.0 - smoothstep(1.85, 2.45, absZ)) * submersion;
             float katigSign = (abs(lp.x) >= 2.30 ? 1.0 : -1.0) * (lp.x >= 0.0 ? 1.0 : -1.0);
             if (katigMask > 0.001) {
-                dhSum += (-0.22 * katigMask - cur.x) * 0.32 * katigMask;
-                float kPush = (0.45 + fwdSpd * 0.55) * katigMask;
-                fxSum += rightXZ.x * katigSign * kPush;
-                fzSum += rightXZ.y * katigSign * kPush;
-                foamAdd += clamp(max(hSpd - 1.6, 0.0) * 0.07 * katigMask, 0.0, 0.25);
-            }
-            // Miniature bow ripples off the front tips of each bamboo float.
-            float kBow = exp(-pow((lp.z + 2.15) / 0.65, 2.0)) * exp(-pow(outDistX / 0.42, 2.0)) * submersion;
-            if (fwdSpd > 1.4 && kBow > 0.01) {
-                dhSum += clamp(fwdSpd * 0.032, 0.0, 0.11) * kBow;
-                foamAdd += clamp((fwdSpd - 1.4) * 0.07 * kBow, 0.0, 0.24);
+                dhSum += (-0.06 * katigMask - cur.x) * 0.08 * katigMask;
+                float kOut = clamp(fwdSpd * 0.09, 0.0, 0.45) * katigMask;
+                fxSum += (rightXZ.x * katigSign * kOut - cur.y) * 0.16 * katigMask;
+                fzSum += (rightXZ.y * katigSign * kOut - cur.z) * 0.16 * katigMask;
+                foamAdd += clamp(max(hSpd - 1.0, 0.0) * 0.10 * katigMask, 0.0, 0.28);
             }
         }
     }
 
-    float hImp = clamp(cur.x + clamp(dhSum, -0.24, 0.24) * dtScale, -0.78, 0.78);
-    float uxImp = clamp(cur.y + clamp(fxSum, -4.6, 4.6) * dtScale, -5.6, 5.6);
-    float uzImp = clamp(cur.z + clamp(fzSum, -4.6, 4.6) * dtScale, -5.6, 5.6);
+    float hImp = clamp(cur.x + clamp(dhSum, -0.055, 0.055) * dtScale, -0.45, 0.45);
+    float uxImp = clamp(cur.y + clamp(fxSum, -1.2, 1.2) * dtScale, -2.6, 2.6);
+    float uzImp = clamp(cur.z + clamp(fzSum, -1.2, 1.2) * dtScale, -2.6, 2.6);
 
-    // Advect, lightly diffuse, and cleanly decay lacy seafoam so it trails in crisp streaks
-    // without bloating into a white cloud around the hull.
-    float fBlur = clamp(0.045 * dtScale, 0.0, 0.14);
+    // Advect, lightly diffuse, and cleanly decay lacy seafoam along SWE currents.
+    float fBlur = clamp(0.055 * dtScale, 0.0, 0.14);
     float fKeep = 1.0 - fBlur;
     float fAdv = clamp(0.24 * dt / cs, 0.0, 0.45);
-    float fDecay = exp(-0.95 * dt);
+    float fDecay = exp(-0.80 * dt);
 
     float fL = readState(gx - 1, gz, n).w;
     float fR = readState(gx + 1, gz, n).w;
@@ -259,7 +253,7 @@ void sweImpulseAndFoam(uint3 tid : SV_DispatchThreadID) {
     float fU = readState(gx, gz + 1, n).w;
     float fBlurred = cur.w * fKeep + (fL + fR + fD + fU) * 0.25 * fBlur;
     float adv = (uxImp * (fR - fL) * 0.5 + uzImp * (fU - fD) * 0.5) * fAdv;
-    float fNext = clamp(clamp(fBlurred - adv, 0.0, 1.0) * fDecay + clamp(foamAdd, 0.0, 0.65) * 0.14 * dtScale, 0.0, 0.82);
+    float fNext = clamp(clamp(fBlurred - adv, 0.0, 1.0) * fDecay + clamp(foamAdd, 0.0, 0.55) * 0.16 * dtScale, 0.0, 0.78);
 
     stateOut[idx] = float4(hImp, uxImp, uzImp, fNext);
 }
@@ -285,9 +279,9 @@ void sweMomentum(uint3 tid : SV_DispatchThreadID) {
     float inv2dx = 0.5 / cs;
     float dtSub = params.stepParams.x;
     float subRatio = dtSub / 0.004;
-    float uSmooth = clamp(0.012 * subRatio, 0.0, 0.025);
+    float uSmooth = clamp(0.024 * subRatio, 0.0, 0.048);
     float uKeep = 1.0 - uSmooth;
-    float uDamp = exp(-0.20 * dtSub);
+    float uDamp = exp(-0.22 * dtSub);
 
     float hMM = readState(gx - 1, gz - 1, n).x;
     float h0M = readState(gx,     gz - 1, n).x;
@@ -333,9 +327,9 @@ void sweHeightAndPack(uint3 tid : SV_DispatchThreadID) {
         float inv2dx = 0.5 / cs;
         float dtSub = params.stepParams.x;
         float subRatio = dtSub / 0.004;
-        float hSm = clamp(0.003 * subRatio, 0.0, 0.006);
+        float hSm = clamp(0.008 * subRatio, 0.0, 0.016);
         float hKeep = 1.0 - hSm;
-        float hDamp = exp(-0.08 * dtSub);
+        float hDamp = exp(-0.10 * dtSub);
 
         float4 sMM = readState(gx - 1, gz - 1, n);
         float4 s0M = readState(gx,     gz - 1, n);
@@ -406,7 +400,7 @@ void sweCausticsScatter(uint3 tid : SV_DispatchThreadID) {
     float h = stateIn[idx].x;
     float dhdx = (readState(gx + 1, gz, n).x - readState(gx - 1, gz, n).x) * inv2dx;
     float dhdz = (readState(gx, gz + 1, n).x - readState(gx, gz - 1, n).x) * inv2dx;
-    float3 nw = normalize(float3(-dhdx, 1.0, -dhdz));
+    float3 nw = normalize(float3(-dhdx * 2.2, 1.0, -dhdz * 2.2));
 
     float3 s = normalize(params.sunDir.xyz);
     float3 inc = float3(-s.x, -abs(s.y), -s.z);
