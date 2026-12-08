@@ -24,7 +24,7 @@
     "harfbuzz"
   ],
   "assets": {"roots": ["."]},
-  "scenes": {"paths": ["scenes/baloa_cove.json", "scenes/solis_vela.json"], "start": "tideweave.baloa_cove"},
+  "scenes": {"paths": ["scenes/baloa_cove.json", "scenes/solis_vela.json", "scenes/battle_baloa_cove.json", "scenes/battle_solis_vela.json"], "start": "tideweave.baloa_cove"},
   "specs": ["spec/world_spec.cr", "spec/encounter_spec.cr", "spec/ocean_spec.cr", "spec/scene_editor_spec.cr", "spec/texture_compression_spec.cr"],
   "targets": {
     "desktop-gl": {"platform": "desktop", "backend": "gl"},

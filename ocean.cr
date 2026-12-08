@@ -1552,6 +1552,7 @@ module Garnet::Examples::Tideweave
       property gpu_pending_dt : Float32 = 0.0_f32
       property? gpu_compute_active : Bool = false
       property? bathy_dirty : Bool = true
+      property? battle_water_mode : Bool = false
       property? mesh_dirty : Bool = true
       property boat_inv_matrix : M::Mat4? = nil
       property boat_hull_dims : StaticArray(Float32, 4) = StaticArray[3.65_f32, 0.62_f32, 1.15_f32, 0.0_f32]
@@ -1807,10 +1808,19 @@ module Garnet::Examples::Tideweave
         @splash_entity = nil
       end
 
+      private def root_visible?(entity : Garnet::Entity) : Bool
+        cur : Garnet::Entity? = entity
+        while node = cur
+          return false if node.dead? || node[S::Visibility]?.try(&.visible?) == false
+          cur = node.parent
+        end
+        true
+      end
+
       private def sync_scene_bounds(world : Garnet::World, sim : Simulation) : Nil
         water_y = sim.waves.base_y
         world.query(S::WaterPlane3D, S::Transform3D) do |entity, _, _|
-          next if entity.dead?
+          next unless root_visible?(entity)
           water_y = @scene.world_position_3d(entity).y
           break
         end
@@ -1866,11 +1876,11 @@ module Garnet::Examples::Tideweave
         settings = sim.settings
         swe_sampler = G::Sampler3D.new(G::Filter::Linear, G::Wrap3D::Clamp, G::Wrap3D::Clamp)
         normal_map, caustic_map, swe_region = resolve_swe_bindings(sim, swe_sampler)
-        snapped_x = sim.focus_x.round
-        snapped_z = sim.focus_z.round
+        snapped_x = sim.battle_water_mode? ? 0.0_f32 : sim.focus_x.round
+        snapped_z = sim.battle_water_mode? ? -26.0_f32 : sim.focus_z.round
 
         world.query(S::WaterPlane3D, S::Transform3D) do |entity, water, transform|
-          next if entity.dead?
+          next unless root_visible?(entity)
           # Keep the ultra-dense (~24cm) LOD ocean mesh centered on the active boat/camera focus
           # (snapped in 1m steps to eliminate vertex swimming) so SWE & hull displacement deform real 3D geometry!
           if (transform.position.x - snapped_x).abs > 0.01_f32 || (transform.position.z - snapped_z).abs > 0.01_f32
@@ -2007,14 +2017,14 @@ module Garnet::Examples::Tideweave
 
       private def scene_root(world : Garnet::World) : Garnet::Entity?
         world.query(S::Scene3DRoot) do |entity, _|
-          return entity unless entity.dead?
+          return entity if root_visible?(entity)
         end
         nil
       end
 
       private def find_sun_direction(world : Garnet::World) : M::Vec3
         world.query(S::Environment3D) do |entity, env|
-          next if entity.dead?
+          next unless root_visible?(entity)
           env.environment.lights.each do |light|
             if light.directional?
               return light.vector
@@ -2025,8 +2035,8 @@ module Garnet::Examples::Tideweave
       end
 
       private def camera_basis(world : Garnet::World) : Tuple(M::Vec3, M::Vec3)
-        world.query(S::ScreenCamera3D, S::Transform3D) do |entity, _, _|
-          next if entity.dead?
+        world.query(S::ScreenCamera3D, S::Transform3D) do |entity, cam, _|
+          next unless cam.active? && root_visible?(entity)
           mat = @scene.world_transform_3d(entity)
           right = M::Vec3.new(mat[0], mat[1], mat[2])
           up = M::Vec3.new(mat[4], mat[5], mat[6])

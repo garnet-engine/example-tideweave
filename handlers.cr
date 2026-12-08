@@ -88,6 +88,26 @@ module Garnet::Examples::Tideweave
       id.includes?("solis") ? "tideweave.baloa_cove" : "tideweave.solis_vela"
     end
 
+    # Returns the area-matched, true character-scale 3D battle arena scene for overworld *id*.
+    def self.battle_scene_for(id : String) : String
+      id.includes?("solis") ? "tideweave.battle_solis_vela" : "tideweave.battle_baloa_cove"
+    end
+
+    def self.battle_scene?(id : String) : Bool
+      id.includes?("battle_")
+    end
+
+    # Tracks the currently mounted additive 3D battle arena and the suspended overworld root/camera
+    # so entering/exiting combat switches cleanly to an area-matched stage without destroying
+    # overworld entities (player, boat, NPCs, or active trigger state).
+    class BattleStageState
+      property mounted_scene_id : String? = nil
+      property overworld_root : Garnet::Entity? = nil
+      property overworld_camera : Garnet::Entity? = nil
+      property saved_camera : Garnet::Scene::Components::ScreenCamera3D? = nil
+      property? loading : Bool = false
+    end
+
     def build(world : Garnet::World) : Nil
       world.resource(DialogueLog) { DialogueLog.new }
       world.resource(Garnet::Scene::CollisionWorld3D) { Garnet::Scene::CollisionWorld3D.new }.step_clearance = STEP_CLEARANCE
@@ -102,10 +122,12 @@ module Garnet::Examples::Tideweave
         world.require_plugin(HUD::Plugin)
       {% end %}
 
-      # The districts stream: once one loads, the other is built in the
-      # background, so switching with M only adopts it.
+      # The districts stream: once an overworld scene loads, preload its sibling
+      # district so switching with M only adopts it.
+      battle_stage = world.resource(BattleStageState) { BattleStageState.new }
       if manager = world.resource?(Garnet::SceneData::SceneManager)
         manager.on_load do |_instance, _document, id|
+          next if Plugin.battle_scene?(id)
           other = Plugin.other_district(id)
           manager.preload(other) unless manager.preloaded?(other)
         end
@@ -183,6 +205,86 @@ module Garnet::Examples::Tideweave
           vis = e[Garnet::Scene::Components::Visibility]?
           if vis.nil? || vis.visible? != in_world
             e << Garnet::Scene::Components::Visibility.new(in_world)
+          end
+        end
+      end
+
+      # Switch between the overworld 3D scene and its theme-matched character-scale
+      # 3D battle arena right after `Encounter::Plugin` updates `TurnRibbon` (order -10).
+      world.schedule.add(:update, order: -5, name: "tideweave.battle_stage") do |w, _|
+        in_battle = w.resource(Encounter::TurnRibbon).active?
+        if mgr = w.resource?(Garnet::SceneData::SceneManager)
+          if in_battle && battle_stage.mounted_scene_id.nil? && !battle_stage.loading?
+            if active_scene = mgr.active
+              ow_id = active_scene.id
+              unless Plugin.battle_scene?(ow_id)
+                battle_id = Plugin.battle_scene_for(ow_id)
+                ow_root = active_scene.instance.root
+                battle_stage.overworld_root = ow_root
+                ow_root << Garnet::Scene::Components::Visibility.new(false) unless ow_root.dead?
+                if cam_entity = active_scene.instance["camera"]?
+                  if !cam_entity.dead?
+                    if saved_cam = cam_entity[Garnet::Scene::Components::ScreenCamera3D]?
+                      battle_stage.overworld_camera = cam_entity
+                      battle_stage.saved_camera = saved_cam
+                      cam_entity << Garnet::Scene::Components::ScreenCamera3D.new(
+                        root: saved_cam.root,
+                        layers: saved_cam.layers,
+                        viewport: saved_cam.viewport,
+                        inset: saved_cam.inset,
+                        clear_color: saved_cam.clear_color,
+                        active: false,
+                        priority: saved_cam.priority,
+                        layer: saved_cam.layer,
+                        target: saved_cam.target,
+                      )
+                    end
+                  end
+                end
+                battle_stage.loading = true
+                mount_battle = -> do
+                  if w.resource(Encounter::TurnRibbon).active?
+                    mgr.load_additive(battle_id, activate: false)
+                    battle_stage.mounted_scene_id = battle_id
+                    if ocean = w.resource?(Ocean::Simulation)
+                      ocean.battle_water_mode = true
+                      ocean.bathy_dirty = true
+                    end
+                  else
+                    if root_e = battle_stage.overworld_root
+                      root_e << Garnet::Scene::Components::Visibility.new(true) unless root_e.dead?
+                    end
+                    if (cam_e = battle_stage.overworld_camera) && (scam = battle_stage.saved_camera)
+                      cam_e << scam unless cam_e.dead?
+                    end
+                    battle_stage.overworld_root = nil
+                    battle_stage.overworld_camera = nil
+                    battle_stage.saved_camera = nil
+                  end
+                  battle_stage.loading = false
+                end
+                w.at_boundary? ? mount_battle.call : w.defer { mount_battle.call }
+              end
+            end
+          elsif !in_battle && (mounted_id = battle_stage.mounted_scene_id)
+            battle_stage.mounted_scene_id = nil
+            if root_e = battle_stage.overworld_root
+              root_e << Garnet::Scene::Components::Visibility.new(true) unless root_e.dead?
+            end
+            if (cam_e = battle_stage.overworld_camera) && (scam = battle_stage.saved_camera)
+              cam_e << scam unless cam_e.dead?
+            end
+            battle_stage.overworld_root = nil
+            battle_stage.overworld_camera = nil
+            battle_stage.saved_camera = nil
+            unmount_battle = -> do
+              mgr.unload(mounted_id)
+              if ocean = w.resource?(Ocean::Simulation)
+                ocean.battle_water_mode = false
+                ocean.bathy_dirty = true
+              end
+            end
+            w.at_boundary? ? unmount_battle.call : w.defer { unmount_battle.call }
           end
         end
       end

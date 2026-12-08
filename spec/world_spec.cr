@@ -235,4 +235,37 @@ describe "Tideweave Engine-Driven Scenes & Composable Plugins" do
     manager.scenes.map(&.id).should eq(["tideweave.solis_vela"])
     manager.preloaded?("tideweave.baloa_cove").should be_true
   end
+
+  it "mounts theme-matched character-scale 3D battle scenes for Baloa Cove and Solis-Vela and restores the overworld on exit" do
+    world = boot_world("tideweave.baloa_cove")
+    mgr = world.resource(D::SceneManager)
+    baloa_root = mgr.active.not_nil!.instance.root
+    baloa_cam = mgr.active.not_nil!.instance["camera"]
+
+    # Starting an encounter in Baloa Cove mounts battle_baloa_cove and suspends the overworld camera/root
+    world.emit(TW::Encounter::StartEncounterEvent.new("coral_reef_snapper"))
+    2.times { world.frame(0.016_f32) }
+    mgr.scene?("tideweave.battle_baloa_cove").should_not be_nil
+    baloa_root[S::Visibility]?.try(&.visible?).should eq(false)
+    baloa_cam[S::ScreenCamera3D].active?.should be_false
+
+    # Exiting cleanly unloads battle_baloa_cove and restores Baloa Cove intact
+    world.emit(TW::Encounter::ExitEncounterEvent.new)
+    2.times { world.frame(0.016_f32) }
+    mgr.scene?("tideweave.battle_baloa_cove").should be_nil
+    baloa_root[S::Visibility]?.try(&.visible?).should eq(true)
+    baloa_cam[S::ScreenCamera3D].active?.should be_true
+
+    # Switching to Solis-Vela and starting an encounter mounts battle_solis_vela
+    mgr.load("tideweave.solis_vela")
+    world.frame(0.016_f32)
+    world.emit(TW::Encounter::StartEncounterEvent.new("coral_reef_snapper"))
+    2.times { world.frame(0.016_f32) }
+    mgr.scene?("tideweave.battle_solis_vela").should_not be_nil
+
+    world.emit(TW::Encounter::ExitEncounterEvent.new)
+    2.times { world.frame(0.016_f32) }
+    mgr.scene?("tideweave.battle_solis_vela").should be_nil
+    world.close
+  end
 end
