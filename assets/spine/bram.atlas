@@ -1,13 +1,22 @@
-
 bram.png
-size: 72, 72
-format: RGBA8888
+size:1024,512
 filter: Nearest, Nearest
-repeat: none
-body
-  rotate: false
-  xy: 0, 0
-  size: 72, 72
-  orig: 72, 72
-  offset: 0, 0
-  index: -1
+pma:false
+back_arm
+  bounds:4,4,88,162
+leg_back
+  bounds:96,4,79,262
+leg_front
+  bounds:179,4,136,267
+torso
+  bounds:319,4,126,299
+hand_front_empty
+  bounds:449,4,43,57
+att_bram_brass_censer
+  bounds:496,4,41,102
+hand_back_empty
+  bounds:541,4,47,47
+front_arm
+  bounds:592,4,76,194
+hand_front_grip
+  bounds:672,4,29,29

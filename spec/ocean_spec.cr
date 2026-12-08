@@ -287,10 +287,81 @@ describe "Tideweave Hybrid Ocean Fluid Dynamics & Sailing" do
       end
       water_xz_dist.should be < 2.0_f32
 
-      # 4. Disembarking restores on-foot CharacterController3D input cleanly.
+      # 4. Disembarking offshore drops Koa safely into swimming mode beside the boat (or onto dock when near pier).
       Ocean::BuoyancyAndSailingPlugin.toggle_board(world).should be_false
       world.frame(1.0_f32 / 60.0_f32)
-      world.query(S::CharacterController3D) { |_, ctrl| ctrl.input_enabled?.should be_true }
+      swim_state = world.resource(Ocean::SwimState)
+      if swim_state.swimming?
+        world.query(S::CharacterController3D) { |_, ctrl| ctrl.input_enabled?.should be_false }
+      else
+        world.query(S::CharacterController3D) { |_, ctrl| ctrl.input_enabled?.should be_true }
+      end
+    ensure
+      world.close
+    end
+  end
+
+  it "supports directional swimming, climbing out of water onto piers, and boarding boats from in the water" do
+    world = boot_ocean_world(Ocean::QualityPreset::High)
+    begin
+      scene = Garnet::Scene.new
+      swim = world.resource(Ocean::SwimState)
+      sailing = world.resource(Ocean::SailingState)
+      ocean = world.resource(Ocean::Simulation)
+      boat = sailing.boat || raise "expected paraw boat"
+      koa : Garnet::Entity? = nil
+      world.query(S::CharacterController3D) { |entity, _| koa = entity }
+      player = koa || raise "expected player entity"
+
+      # 1. Enter deep lagoon water and swim directionally (east/right -> row 2) with live SWE ripples!
+      bpos = scene.world_position_3d(boat)
+      Ocean::SwimmingPlugin.enter_water_at(world, player, V.new(bpos.x + 12.0_f32, ocean.waves.base_y, bpos.z + 8.0_f32))
+      swim.swimming?.should be_true
+      player[S::Flipbook3D].texture_asset.should eq(Ocean::SwimmingPlugin::SWIM_SHEET)
+
+      devices = world.resource(Garnet::Input::Devices)
+      devices.key(Garnet::Input::Key::D, Garnet::Input::Transition::Press)
+      25.times { world.frame(1.0_f32 / 60.0_f32) }
+      devices.key(Garnet::Input::Key::D, Garnet::Input::Transition::Release)
+      swim.swimming?.should be_true
+      player[S::Flipbook3D].row.should eq(Ocean::SwimmingPlugin::RIGHT_ROW)
+      player[S::Flipbook3D].playing?.should be_true
+
+      # 2. Swim right up beside the paraw boat and press E to climb aboard from the water!
+      bpos = scene.world_position_3d(boat)
+      Ocean::SwimmingPlugin.enter_water_at(world, player, V.new(bpos.x + 2.8_f32, ocean.waves.base_y, bpos.z))
+      devices.key(Garnet::Input::Key::E, Garnet::Input::Transition::Press)
+      world.frame(1.0_f32 / 60.0_f32)
+      devices.key(Garnet::Input::Key::E, Garnet::Input::Transition::Release)
+      swim.climbing?.should be_true
+      player[S::Flipbook3D].texture_asset.should eq(Ocean::SwimmingPlugin::CLIMB_SHEET)
+
+      # Finish climb-out arc (0.5s) -> Koa lands cleanly at the helm in sailing mode!
+      40.times { world.frame(1.0_f32 / 60.0_f32) }
+      sailing.boarded?.should be_true
+      swim.mode.should eq(Ocean::SwimMode::Land)
+      player[S::Flipbook3D].texture_asset.should eq(Ocean::SwimmingPlugin::WALK_SHEET)
+
+      # 3. Climb out of water onto a raised WalkSurface3D pier using directional climb animation!
+      sailing.boarded = false
+      pier = world.spawn(
+        S::Transform3D.new(position: V.new(30.0_f32, ocean.waves.base_y, 50.0_f32)),
+        S::WalkSurface3D.new(width: 4.0_f32, depth: 4.0_f32, surface_y: 0.95_f32),
+      )
+      Ocean::SwimmingPlugin.enter_water_at(world, player, V.new(30.0_f32, ocean.waves.base_y, 52.8_f32))
+      swim.facing = V.new(0.0_f32, 0.0_f32, -1.0_f32)
+      devices.key(Garnet::Input::Key::Space, Garnet::Input::Transition::Press)
+      world.frame(1.0_f32 / 60.0_f32)
+      devices.key(Garnet::Input::Key::Space, Garnet::Input::Transition::Release)
+      swim.climbing?.should be_true
+      player[S::Flipbook3D].texture_asset.should eq(Ocean::SwimmingPlugin::CLIMB_SHEET)
+      player[S::Flipbook3D].row.should eq(Ocean::SwimmingPlugin::UP_ROW)
+
+      40.times { world.frame(1.0_f32 / 60.0_f32) }
+      swim.mode.should eq(Ocean::SwimMode::Land)
+      scene.world_position_3d(player).y.should be > ocean.waves.base_y + 0.5_f32
+      player[S::CharacterController3D].input_enabled?.should be_true
+      pier.kill!
     ensure
       world.close
     end

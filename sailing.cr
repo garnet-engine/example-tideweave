@@ -293,6 +293,25 @@ module Garnet::Examples::Tideweave
         entity
       end
 
+      # Boards the paraw boat directly (called from dock boarding or after climbing aboard from water).
+      def self.board_boat(world : Garnet::World) : Bool
+        state = world.resource(SailingState)
+        boat = state.boat
+        return false if boat.nil? || boat.dead?
+        state.boarded = true
+        world.query(S::CharacterController3D) do |koa, ctrl|
+          koa << ctrl.copy_with(input_enabled: false)
+        end
+        boat << S::FloatingPopup.new(
+          text: "Sailing! WASD steer/sail · Shift boost · K splash · Q quality · G disembark",
+          color: Garnet::Color.srgb(0.55_f32, 0.96_f32, 0.92_f32),
+          lifetime: 4.5_f32,
+          rise_speed: 0.7_f32,
+          offset: M::Vec3.new(0_f32, 2.8_f32, 0_f32),
+        )
+        true
+      end
+
       # Toggles boarding or disembarking the sailboat.
       def self.toggle_board(world : Garnet::World) : Bool
         state = world.resource(SailingState)
@@ -304,40 +323,43 @@ module Garnet::Examples::Tideweave
           state.throttle = 0.0_f32
           state.steer = 0.0_f32
           state.full_sail = false
-          # Place Koa back near the pier/shore or just off the boat deck.
-          disembark = boat[Sailboat]?.try(&.dock_position) || M::Vec3.new(-3.5_f32, 0.85_f32, 23.0_f32)
-          bpos = Garnet::Scene.new.world_position_3d(boat)
-          dx = bpos.x - disembark.x
-          dz = bpos.z - disembark.z
-          if dx * dx + dz * dz > 144.0_f32
-            # Far offshore: disembark onto the dock safely.
-            disembark = boat[Sailboat]?.try(&.dock_position) || disembark
-          end
-          world.query(S::CharacterController3D) do |koa, ctrl|
-            koa << S::Transform3D.new(position: disembark)
-            koa << ctrl.copy_with(input_enabled: true)
-            koa << S::FloatingPopup.new(
-              text: "Disembarked Paraw",
-              color: Garnet::Color.srgb(0.84_f32, 0.96_f32, 1.0_f32),
-              lifetime: 2.0_f32,
-              rise_speed: 0.8_f32,
-              offset: M::Vec3.new(0_f32, 2.2_f32, 0_f32),
-            )
+
+          scene = Garnet::Scene.new
+          bpos = scene.world_position_3d(boat)
+          dock = boat[Sailboat]?.try(&.dock_position) || M::Vec3.new(-3.5_f32, 0.85_f32, 23.0_f32)
+          dx = bpos.x - dock.x
+          dz = bpos.z - dock.z
+
+          if dx * dx + dz * dz <= 121.0_f32
+            # Near the pier: disembark cleanly onto the wooden dock.
+            world.query(S::CharacterController3D) do |koa, ctrl|
+              koa << S::Transform3D.new(position: dock)
+              koa << ctrl.copy_with(input_enabled: true)
+              koa << S::FloatingPopup.new(
+                text: "Stepped onto Pier",
+                color: Garnet::Color.srgb(0.84_f32, 0.96_f32, 1.0_f32),
+                lifetime: 2.0_f32,
+                rise_speed: 0.8_f32,
+                offset: M::Vec3.new(0_f32, 2.2_f32, 0_f32),
+              )
+            end
+          else
+            # Out in the bay: jump overboard beside the boat into swimming mode!
+            drop_pos = M::Vec3.new(bpos.x + 2.9_f32, bpos.y, bpos.z)
+            world.query(S::CharacterController3D) do |koa, _|
+              SwimmingPlugin.enter_water_at(world, koa, drop_pos)
+              koa << S::FloatingPopup.new(
+                text: "Swimming! WASD swim · E/Space climb boat or pier",
+                color: Garnet::Color.srgb(0.58_f32, 0.94_f32, 1.0_f32),
+                lifetime: 3.0_f32,
+                rise_speed: 0.7_f32,
+                offset: M::Vec3.new(0_f32, 2.3_f32, 0_f32),
+              )
+            end
           end
           false
         else
-          state.boarded = true
-          world.query(S::CharacterController3D) do |koa, ctrl|
-            koa << ctrl.copy_with(input_enabled: false)
-          end
-          boat << S::FloatingPopup.new(
-            text: "Sailing! WASD steer/sail · Shift boost · K splash · Q quality · G dock",
-            color: Garnet::Color.srgb(0.55_f32, 0.96_f32, 0.92_f32),
-            lifetime: 4.5_f32,
-            rise_speed: 0.7_f32,
-            offset: M::Vec3.new(0_f32, 2.8_f32, 0_f32),
-          )
-          true
+          board_boat(world)
         end
       end
 
@@ -420,6 +442,10 @@ module Garnet::Examples::Tideweave
 
       private def handle_boarding_hotkeys(world : Garnet::World, kb : Garnet::Input::Keyboard,
                                           state : SailingState) : Nil
+        # When Koa is swimming or climbing out of water, SwimmingPlugin owns E/G/Space
+        # so boarding from the water plays the full climb-aboard animation.
+        return if world.resource?(SwimState).try(&.in_water_mode?)
+
         if kb.pressed?(Garnet::Input::Key::G)
           BuoyancyAndSailingPlugin.toggle_board(world)
         elsif !state.boarded? && kb.pressed?(Garnet::Input::Key::E)

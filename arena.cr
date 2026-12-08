@@ -28,10 +28,10 @@ module Garnet::Examples::Tideweave
     JADE  = Color.srgb(0.322_f32, 0.878_f32, 0.533_f32)
 
     STAGE_LAYOUT = {
-      "nerea"        => {295_f32, 520_f32, 0.74_f32, 48_f32, 13_f32, "prism_socket", GOLD},
-      "bram"         => {180_f32, 590_f32, 0.80_f32, 48_f32, 13_f32, "censer_socket", AMBER},
-      "koa"          => {430_f32, 585_f32, 0.82_f32, 48_f32, 13_f32, "weapon_tip", TEAL},
-      "reef_snapper" => {900_f32, 600_f32, 1.48_f32, 132_f32, 26_f32, "peace_socket", JADE},
+      "nerea"        => {285_f32, 535_f32, 0.56_f32, 56_f32, 14_f32, "prism_socket", GOLD},
+      "bram"         => {165_f32, 600_f32, 0.60_f32, 58_f32, 15_f32, "censer_socket", AMBER},
+      "koa"          => {435_f32, 595_f32, 0.57_f32, 56_f32, 14_f32, "weapon_tip", TEAL},
+      "reef_snapper" => {915_f32, 610_f32, 1.65_f32, 145_f32, 28_f32, "peace_socket", JADE},
     }
 
     # --- ECS Components ---
@@ -480,8 +480,13 @@ module Garnet::Examples::Tideweave
       private def socket_position(world : Garnet::World, actor_id : String, s : Float32) : Tuple(Float32, Float32)
         if found = Encounter.find_combatant(world, actor_id)
           entity = found[0]
+          world.query(SocketGlow) do |sock_entity, glow|
+            next if sock_entity.dead? || glow.owner != entity
+            wx, wy = Garnet::Scene.new.world_position(sock_entity)
+            return {wx, wy} if wx != 0_f32 || wy != 0_f32
+          end
           if slot = entity[StageSlot]?
-            return {(slot.base_x + slot.offset_x) * s, (slot.base_y - 110_f32) * s}
+            return {(slot.base_x + slot.offset_x) * s, (slot.base_y - 140_f32) * s}
           end
         end
         {640_f32 * s, 400_f32 * s}
