@@ -12,7 +12,7 @@ private alias P3 = Garnet::Physics3D
 private alias P3S = Garnet::Physics3D::Scene
 private alias V = Garnet::Math::Vec3
 
-PROJECT_DIR = File.expand_path("..", __DIR__)
+OCEAN_PROJECT_DIR = File.expand_path("..", __DIR__)
 
 private class MockComputeRenderer
   include Garnet::Graphics::DrawingRenderer
@@ -31,7 +31,7 @@ end
 
 private def boot_ocean_world(preset : Ocean::QualityPreset = Ocean::QualityPreset::High) : Garnet::World
   world = Garnet::World.new
-  defaults = Garnet::DefaultPlugins.headless(project_dir: PROJECT_DIR, scene: "tideweave.baloa_cove") do |registry|
+  defaults = Garnet::DefaultPlugins.headless(project_dir: OCEAN_PROJECT_DIR, scene: "tideweave.baloa_cove") do |registry|
     registry.register_all(TW)
   end
   world.add_plugins(defaults)

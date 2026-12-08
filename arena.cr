@@ -28,10 +28,10 @@ module Garnet::Examples::Tideweave
     JADE  = Color.srgb(0.322_f32, 0.878_f32, 0.533_f32)
 
     STAGE_LAYOUT = {
-      "nerea"        => {285_f32, 540_f32, 1.56_f32, 62_f32, 15_f32, "prism_socket", GOLD},
-      "bram"         => {160_f32, 608_f32, 1.64_f32, 64_f32, 16_f32, "censer_socket", AMBER},
-      "koa"          => {440_f32, 605_f32, 1.58_f32, 60_f32, 15_f32, "weapon_tip", TEAL},
-      "reef_snapper" => {915_f32, 610_f32, 1.65_f32, 145_f32, 28_f32, "peace_socket", JADE},
+      "nerea"        => {308_f32, 560_f32, 1.46_f32, 56_f32, 13_f32, "prism_socket", GOLD},
+      "bram"         => {182_f32, 622_f32, 1.54_f32, 60_f32, 14_f32, "censer_socket", AMBER},
+      "koa"          => {448_f32, 616_f32, 1.48_f32, 56_f32, 14_f32, "weapon_tip", TEAL},
+      "reef_snapper" => {910_f32, 618_f32, 1.56_f32, 138_f32, 26_f32, "peace_socket", JADE},
     }
 
     # --- ECS Components ---
