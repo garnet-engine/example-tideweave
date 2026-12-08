@@ -13600,11 +13600,16 @@
             "type": "garnet.flipbook3d",
             "version": 1,
             "values": {
-              "texture_asset": "char_koa_down_idle.png",
-              "columns": 1,
-              "rows": 1,
+              "texture_asset": "char_koa_walk.png",
+              "columns": 8,
+              "rows": 4,
               "width": 1.85,
-              "height": 2.38
+              "height": 2.38,
+              "fps": 10.0,
+              "down_row": 0,
+              "left_row": 1,
+              "right_row": 2,
+              "up_row": 3
             }
           },
           {
@@ -13656,11 +13661,16 @@
             "type": "garnet.flipbook3d",
             "version": 1,
             "values": {
-              "texture_asset": "char_maren_down_0.png",
-              "columns": 1,
-              "rows": 1,
+              "texture_asset": "char_maren_walk.png",
+              "columns": 8,
+              "rows": 4,
               "width": 1.78,
-              "height": 2.28
+              "height": 2.28,
+              "fps": 8.0,
+              "down_row": 0,
+              "left_row": 1,
+              "right_row": 2,
+              "up_row": 3
             }
           },
           {
@@ -13732,11 +13742,16 @@
             "type": "garnet.flipbook3d",
             "version": 1,
             "values": {
-              "texture_asset": "char_nerea_side_0.png",
-              "columns": 1,
-              "rows": 1,
+              "texture_asset": "char_nerea_walk.png",
+              "columns": 8,
+              "rows": 4,
               "width": 1.8,
-              "height": 2.32
+              "height": 2.32,
+              "fps": 9.0,
+              "down_row": 0,
+              "left_row": 1,
+              "right_row": 2,
+              "up_row": 3
             }
           },
           {
@@ -13808,11 +13823,16 @@
             "type": "garnet.flipbook3d",
             "version": 1,
             "values": {
-              "texture_asset": "char_bram_side_0.png",
-              "columns": 1,
-              "rows": 1,
+              "texture_asset": "char_bram_walk.png",
+              "columns": 8,
+              "rows": 4,
               "width": 1.85,
-              "height": 2.38
+              "height": 2.38,
+              "fps": 8.5,
+              "down_row": 0,
+              "left_row": 1,
+              "right_row": 2,
+              "up_row": 3
             }
           },
           {

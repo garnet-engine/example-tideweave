@@ -4,6 +4,7 @@ require "garnet-physics3d-scene/scene_data"
 require "./encounter"
 require "./ocean"
 require "./sailing"
+require "./swimming"
 
 module Garnet::Examples::Tideweave
   # Thin resource capturing dialogue lines triggered by `tideweave.dialogue` actions.
@@ -93,6 +94,7 @@ module Garnet::Examples::Tideweave
       world.require_plugin(Encounter::Plugin)
       world.require_plugin(Ocean::Plugin)
       world.require_plugin(Ocean::BuoyancyAndSailingPlugin)
+      world.require_plugin(Ocean::SwimmingPlugin)
       {% if Garnet::Examples::Tideweave.has_constant?(:Arena) %}
         world.require_plugin(Arena::Plugin)
       {% end %}
@@ -168,10 +170,12 @@ module Garnet::Examples::Tideweave
           end
         end
 
-        # Pause overworld character locomotion while an encounter is active or
-        # while sailing the paraw boat; hide overworld Koa only during battle.
+        # Pause overworld character locomotion while an encounter is active,
+        # while sailing the paraw boat, or while swimming/climbing out of water;
+        # hide overworld Koa only during battle.
         in_world = !in_battle
-        on_foot = in_world && !w.resource(Ocean::SailingState).boarded?
+        swimming = w.resource?(Ocean::SwimState).try(&.in_water_mode?) || false
+        on_foot = in_world && !w.resource(Ocean::SailingState).boarded? && !swimming
         w.query(Garnet::Scene::Components::CharacterController3D) do |e, ctrl|
           if ctrl.input_enabled? != on_foot
             e << ctrl.copy_with(input_enabled: on_foot)

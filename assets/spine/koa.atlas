@@ -1,13 +1,22 @@
-
 koa.png
-size: 72, 72
-format: RGBA8888
+size:1024,512
 filter: Nearest, Nearest
-repeat: none
-body
-  rotate: false
-  xy: 0, 0
-  size: 72, 72
-  orig: 72, 72
-  offset: 0, 0
-  index: -1
+pma:false
+back_arm
+  bounds:4,4,103,187
+hand_back_empty
+  bounds:111,4,54,58
+leg_back
+  bounds:169,4,108,271
+leg_front
+  bounds:281,4,120,277
+torso
+  bounds:405,4,135,309
+hand_front_empty
+  bounds:544,4,51,67
+att_koa_tide_staff
+  bounds:599,4,70,251
+front_arm
+  bounds:673,4,102,221
+hand_front_grip
+  bounds:779,4,30,30
