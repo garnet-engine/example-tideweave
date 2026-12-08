@@ -28,9 +28,9 @@ module Garnet::Examples::Tideweave
     JADE  = Color.srgb(0.322_f32, 0.878_f32, 0.533_f32)
 
     STAGE_LAYOUT = {
-      "nerea"        => {285_f32, 535_f32, 0.56_f32, 56_f32, 14_f32, "prism_socket", GOLD},
-      "bram"         => {165_f32, 600_f32, 0.60_f32, 58_f32, 15_f32, "censer_socket", AMBER},
-      "koa"          => {435_f32, 595_f32, 0.57_f32, 56_f32, 14_f32, "weapon_tip", TEAL},
+      "nerea"        => {285_f32, 540_f32, 1.56_f32, 62_f32, 15_f32, "prism_socket", GOLD},
+      "bram"         => {160_f32, 608_f32, 1.64_f32, 64_f32, 16_f32, "censer_socket", AMBER},
+      "koa"          => {440_f32, 605_f32, 1.58_f32, 60_f32, 15_f32, "weapon_tip", TEAL},
       "reef_snapper" => {915_f32, 610_f32, 1.65_f32, 145_f32, 28_f32, "peace_socket", JADE},
     }
 

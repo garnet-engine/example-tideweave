@@ -1,24 +1,76 @@
+
 nerea.png
-size:1024,512
+size: 512, 152
+format: RGBA8888
 filter: Nearest, Nearest
-pma:false
-back_arm
-  bounds:4,4,57,178
-leg_back
-  bounds:65,4,103,260
-leg_front
-  bounds:172,4,82,265
+repeat: none
+weapon
+  rotate: false
+  xy: 3, 3
+  size: 47, 146
+  orig: 47, 146
+  offset: 0, 0
+  index: -1
 torso
-  bounds:258,4,174,296
-hand_front_empty
-  bounds:436,4,60,60
-overlayer_back
-  bounds:500,4,262,311
-att_nerea_sun_prism_staff
-  bounds:766,4,97,300
-hand_back_empty
-  bounds:867,4,36,54
+  rotate: false
+  xy: 53, 3
+  size: 93, 123
+  orig: 93, 123
+  offset: 0, 0
+  index: -1
+cape
+  rotate: false
+  xy: 149, 3
+  size: 74, 101
+  orig: 74, 101
+  offset: 0, 0
+  index: -1
+leg_front
+  rotate: false
+  xy: 226, 3
+  size: 44, 78
+  orig: 44, 78
+  offset: 0, 0
+  index: -1
+leg_back
+  rotate: false
+  xy: 273, 3
+  size: 36, 77
+  orig: 36, 77
+  offset: 0, 0
+  index: -1
 front_arm
-  bounds:907,4,82,211
-hand_front_grip
-  bounds:4,319,29,28
+  rotate: false
+  xy: 312, 3
+  size: 28, 53
+  orig: 28, 53
+  offset: 0, 0
+  index: -1
+back_arm
+  rotate: false
+  xy: 343, 3
+  size: 37, 39
+  orig: 37, 39
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 383, 3
+  size: 38, 39
+  orig: 38, 39
+  offset: 0, 0
+  index: -1
+braid
+  rotate: false
+  xy: 424, 3
+  size: 39, 32
+  orig: 39, 32
+  offset: 0, 0
+  index: -1
+hand_wrap
+  rotate: false
+  xy: 466, 3
+  size: 15, 13
+  orig: 15, 13
+  offset: 0, 0
+  index: -1

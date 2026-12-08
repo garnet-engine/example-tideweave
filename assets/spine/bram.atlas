@@ -1,22 +1,69 @@
+
 bram.png
-size:1024,512
+size: 512, 103
+format: RGBA8888
 filter: Nearest, Nearest
-pma:false
-back_arm
-  bounds:4,4,88,162
-leg_back
-  bounds:96,4,79,262
-leg_front
-  bounds:179,4,136,267
+repeat: none
 torso
-  bounds:319,4,126,299
-hand_front_empty
-  bounds:449,4,43,57
-att_bram_brass_censer
-  bounds:496,4,41,102
-hand_back_empty
-  bounds:541,4,47,47
+  rotate: false
+  xy: 3, 3
+  size: 74, 97
+  orig: 74, 97
+  offset: 0, 0
+  index: -1
 front_arm
-  bounds:592,4,76,194
-hand_front_grip
-  bounds:672,4,29,29
+  rotate: false
+  xy: 80, 3
+  size: 40, 74
+  orig: 40, 74
+  offset: 0, 0
+  index: -1
+leg_back
+  rotate: false
+  xy: 123, 3
+  size: 52, 72
+  orig: 52, 72
+  offset: 0, 0
+  index: -1
+leg_front
+  rotate: false
+  xy: 178, 3
+  size: 33, 67
+  orig: 33, 67
+  offset: 0, 0
+  index: -1
+back_arm
+  rotate: false
+  xy: 214, 3
+  size: 37, 64
+  orig: 37, 64
+  offset: 0, 0
+  index: -1
+weapon
+  rotate: false
+  xy: 254, 3
+  size: 23, 58
+  orig: 23, 58
+  offset: 0, 0
+  index: -1
+coat_tail
+  rotate: false
+  xy: 280, 3
+  size: 50, 53
+  orig: 50, 53
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 333, 3
+  size: 43, 41
+  orig: 43, 41
+  offset: 0, 0
+  index: -1
+hand_wrap
+  rotate: false
+  xy: 379, 3
+  size: 17, 19
+  orig: 17, 19
+  offset: 0, 0
+  index: -1
