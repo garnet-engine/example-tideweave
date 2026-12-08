@@ -74,7 +74,7 @@ module Garnet::Examples::Tideweave
       SWIM_SPEED       =   4.6_f32
       SWIM_SPRINT      =   6.8_f32
       SWIM_ACCEL       =   7.8_f32
-      SWIM_WATER_OFF_Y = -1.14_f32
+      SWIM_WATER_OFF_Y = -1.36_f32
 
       BOAT_BOARD_DIST =  5.4_f32
       CLIMB_DURATION  = 0.50_f32
