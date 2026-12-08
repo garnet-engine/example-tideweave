@@ -9679,7 +9679,7 @@
             "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "asset": "models/arch_kora_cottage_coral.glb"
+              "asset": "models/arch_kora_cottage_shrine.glb"
             }
           },
           {
@@ -9721,7 +9721,7 @@
             "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "asset": "models/arch_kora_cottage.glb"
+              "asset": "models/arch_kora_cottage_bluff.glb"
             }
           },
           {
@@ -9857,7 +9857,7 @@
             "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "asset": "models/arch_reef_lighthouse.glb"
+              "asset": "models/arch_reef_watchtower.glb"
             }
           },
           {

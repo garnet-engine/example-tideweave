@@ -8976,7 +8976,7 @@
             "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "asset": "models/arch_med_townhouse_3s.glb"
+              "asset": "models/arch_med_townhouse_3s_tower.glb"
             }
           },
           {
@@ -10127,7 +10127,7 @@
             "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "asset": "models/arch_med_townhouse.glb"
+              "asset": "models/arch_med_townhouse_plaza.glb"
             }
           },
           {
@@ -10725,7 +10725,7 @@
             "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "asset": "models/arch_windmill.glb"
+              "asset": "models/arch_windmill_stone.glb"
             }
           },
           {
@@ -10762,7 +10762,7 @@
             "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "asset": "models/arch_med_townhouse_1s.glb"
+              "asset": "models/arch_med_townhouse_miller.glb"
             }
           },
           {
