@@ -1,69 +1,69 @@
 
 koa.png
-size: 512, 140
+size: 512, 144
 format: RGBA8888
 filter: Nearest, Nearest
 repeat: none
 weapon
   rotate: false
   xy: 3, 3
-  size: 37, 134
-  orig: 37, 134
+  size: 38, 138
+  orig: 38, 138
   offset: 0, 0
   index: -1
 torso
   rotate: false
-  xy: 43, 3
+  xy: 44, 3
   size: 66, 94
   orig: 66, 94
   offset: 0, 0
   index: -1
 leg_front
   rotate: false
-  xy: 112, 3
+  xy: 113, 3
   size: 44, 72
   orig: 44, 72
   offset: 0, 0
   index: -1
 front_arm
   rotate: false
-  xy: 159, 3
+  xy: 160, 3
   size: 32, 72
   orig: 32, 72
   offset: 0, 0
   index: -1
 leg_back
   rotate: false
-  xy: 194, 3
+  xy: 195, 3
   size: 41, 67
   orig: 41, 67
   offset: 0, 0
   index: -1
 back_arm
   rotate: false
-  xy: 238, 3
+  xy: 239, 3
   size: 39, 57
   orig: 39, 57
   offset: 0, 0
   index: -1
 head
   rotate: false
-  xy: 280, 3
+  xy: 281, 3
   size: 49, 50
   orig: 49, 50
   offset: 0, 0
   index: -1
 sash_tail
   rotate: false
-  xy: 332, 3
+  xy: 333, 3
   size: 35, 38
   orig: 35, 38
   offset: 0, 0
   index: -1
 hand_wrap
   rotate: false
-  xy: 370, 3
-  size: 17, 18
-  orig: 17, 18
+  xy: 371, 3
+  size: 16, 18
+  orig: 16, 18
   offset: 0, 0
   index: -1
