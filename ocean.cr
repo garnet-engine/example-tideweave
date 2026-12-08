@@ -516,17 +516,17 @@ module Garnet::Examples::Tideweave
               q = d2 / r2
               g = ::Math.exp((-q * 1.55_f32).to_f64).to_f32
               inv_d = 1.0_f32 / ::Math.sqrt((d2 + r2 * 0.25_f32).to_f64).to_f32
-              radial_push = (-imp.vy) * g * 0.65_f32 * imp.strength
-              drag_x = (imp.vx * g * 0.78_f32 + dx * inv_d * radial_push) * imp.strength
-              drag_z = (imp.vz * g * 0.78_f32 + dz * inv_d * radial_push) * imp.strength
+              radial_push = (-imp.vy) * g * 0.18_f32 * imp.strength
+              drag_x = (imp.vx * g * 0.20_f32 + dx * inv_d * radial_push) * imp.strength
+              drag_z = (imp.vz * g * 0.20_f32 + dz * inv_d * radial_push) * imp.strength
               dot_v = (dx * imp.vx + dz * imp.vz) * inv_d
-              dh = (imp.vy * (1.0_f32 - 0.70_f32 * q) * 0.055_f32 + dot_v * 0.028_f32) * g * imp.strength
-              foam_add = ((spd - 1.35_f32) * g * 0.22_f32 * imp.strength).clamp(0.0_f32, 0.45_f32)
+              dh = (imp.vy * (1.0_f32 - 0.70_f32 * q) * 0.014_f32 + dot_v * 0.005_f32) * g * imp.strength
+              foam_add = ((spd - 1.1_f32) * g * 0.20_f32 * imp.strength).clamp(0.0_f32, 0.42_f32)
 
-              @height[idx] = (@height[idx] + dh.clamp(-0.24_f32, 0.24_f32) * dt_scale).clamp(-0.78_f32, 0.78_f32)
-              @ux[idx] = (@ux[idx] + drag_x.clamp(-4.6_f32, 4.6_f32) * dt_scale).clamp(-5.6_f32, 5.6_f32)
-              @uz[idx] = (@uz[idx] + drag_z.clamp(-4.6_f32, 4.6_f32) * dt_scale).clamp(-5.6_f32, 5.6_f32)
-              @foam[idx] = (@foam[idx] + foam_add * 0.14_f32 * dt_scale).clamp(0.0_f32, 0.82_f32)
+              @height[idx] = (@height[idx] + dh.clamp(-0.055_f32, 0.055_f32) * dt_scale).clamp(-0.45_f32, 0.45_f32)
+              @ux[idx] = (@ux[idx] + drag_x.clamp(-1.2_f32, 1.2_f32) * dt_scale).clamp(-2.6_f32, 2.6_f32)
+              @uz[idx] = (@uz[idx] + drag_z.clamp(-1.2_f32, 1.2_f32) * dt_scale).clamp(-2.6_f32, 2.6_f32)
+              @foam[idx] = (@foam[idx] + foam_add * 0.16_f32 * dt_scale).clamp(0.0_f32, 0.78_f32)
             end
           end
         end
@@ -627,8 +627,8 @@ module Garnet::Examples::Tideweave
             idx = row + grid_x
             next if @obstacle[idx] != 0_u8
             wx = @origin_x + (grid_x.to_f32 + 0.5_f32) * cs
-            dhdx = (@height[idx + 1] - @height[idx - 1]) * inv_2dx
-            dhdz = (@height[idx + n] - @height[idx - n]) * inv_2dx
+            dhdx = (@height[idx + 1] - @height[idx - 1]) * inv_2dx * 2.2_f32
+            dhdz = (@height[idx + n] - @height[idx - n]) * inv_2dx * 2.2_f32
             inv_len = 1.0_f32 / ::Math.sqrt((dhdx * dhdx + 1.0_f32 + dhdz * dhdz).to_f64).to_f32
             nx = -dhdx * inv_len
             ny = inv_len
@@ -808,10 +808,10 @@ module Garnet::Examples::Tideweave
       end
 
       private def step_foam(n : Int32, dt : Float32, dt_scale : Float32) : Nil
-        f_blur = (0.045_f32 * dt_scale).clamp(0.0_f32, 0.14_f32)
+        f_blur = (0.055_f32 * dt_scale).clamp(0.0_f32, 0.14_f32)
         f_keep = 1.0_f32 - f_blur
         f_adv = (0.24_f32 * dt / cell_size).clamp(0.0_f32, 0.45_f32)
-        f_decay = ::Math.exp((-0.95_f32 * dt).to_f64).to_f32
+        f_decay = ::Math.exp((-0.80_f32 * dt).to_f64).to_f32
 
         n.times do |grid_z|
           zm = {grid_z - 1, 0}.max
@@ -844,12 +844,12 @@ module Garnet::Examples::Tideweave
         inv_2dx = 0.5_f32 / cell_size
         g = 11.5_f32
         sub_ratio = dt_sub / 0.004_f32
-        u_smooth = (0.012_f32 * sub_ratio).clamp(0.0_f32, 0.025_f32)
+        u_smooth = (0.024_f32 * sub_ratio).clamp(0.0_f32, 0.048_f32)
         u_keep = 1.0_f32 - u_smooth
-        u_damp = ::Math.exp((-0.20_f32 * dt_sub).to_f64).to_f32
-        h_sm = (0.003_f32 * sub_ratio).clamp(0.0_f32, 0.006_f32)
+        u_damp = ::Math.exp((-0.22_f32 * dt_sub).to_f64).to_f32
+        h_sm = (0.008_f32 * sub_ratio).clamp(0.0_f32, 0.016_f32)
         h_keep = 1.0_f32 - h_sm
-        h_damp = ::Math.exp((-0.08_f32 * dt_sub).to_f64).to_f32
+        h_damp = ::Math.exp((-0.10_f32 * dt_sub).to_f64).to_f32
 
         # Phase 1: Update horizontal momentum (ux, uz) from height gradient.
         n.times do |grid_z|
@@ -954,10 +954,10 @@ module Garnet::Examples::Tideweave
               local_vx, fwd_spd, h_spd, r00, r02, -r20, -r22
             )
             next if dh.abs < 1e-6_f32 && fx.abs < 1e-6_f32 && fz.abs < 1e-6_f32 && foam_add < 1e-6_f32
-            @height[idx] = (@height[idx] + dh.clamp(-0.24_f32, 0.24_f32) * dt_scale).clamp(-0.78_f32, 0.78_f32)
-            @ux[idx] = (@ux[idx] + fx.clamp(-4.6_f32, 4.6_f32) * dt_scale).clamp(-5.6_f32, 5.6_f32)
-            @uz[idx] = (@uz[idx] + fz.clamp(-4.6_f32, 4.6_f32) * dt_scale).clamp(-5.6_f32, 5.6_f32)
-            @foam[idx] = (@foam[idx] + foam_add * 0.14_f32 * dt_scale).clamp(0.0_f32, 0.82_f32)
+            @height[idx] = (@height[idx] + dh.clamp(-0.055_f32, 0.055_f32) * dt_scale).clamp(-0.45_f32, 0.45_f32)
+            @ux[idx] = (@ux[idx] + fx.clamp(-1.2_f32, 1.2_f32) * dt_scale).clamp(-2.6_f32, 2.6_f32)
+            @uz[idx] = (@uz[idx] + fz.clamp(-1.2_f32, 1.2_f32) * dt_scale).clamp(-2.6_f32, 2.6_f32)
+            @foam[idx] = (@foam[idx] + foam_add * 0.16_f32 * dt_scale).clamp(0.0_f32, 0.78_f32)
           end
         end
       end
@@ -1028,29 +1028,32 @@ module Garnet::Examples::Tideweave
         side = lx >= 0.0_f32 ? 1.0_f32 : -1.0_f32
 
         abs_x = lx.abs.to_f32
-        inside_x = 1.0_f32 - smoothstep_f(canoe_w * 0.55_f32, canoe_w + 0.24_f32, abs_x)
-        inside_z = 1.0_f32 - smoothstep_f(half_len * 0.78_f32, half_len + 0.22_f32, abs_z)
+        inside_x = 1.0_f32 - smoothstep_f(canoe_w * 0.35_f32, canoe_w + 0.35_f32, abs_x)
+        inside_z = 1.0_f32 - smoothstep_f(half_len * 0.65_f32, half_len + 0.35_f32, abs_z)
         hull_mask = inside_x * inside_z * submersion
         if hull_mask > 0.001_f32
-          dh += (-0.54_f32 * hull_mask - @height[idx]) * 0.46_f32 * hull_mask
-          out_push = (1.25_f32 + fwd_spd * 0.72_f32 + local_vx.abs.to_f32 * 0.45_f32) * hull_mask
-          fx += right_x * side * out_push
-          fz += right_z * side * out_push
+          dh += (-0.14_f32 * hull_mask - @height[idx]) * 0.09_f32 * hull_mask
+          target_out = (fwd_spd * 0.14_f32 + local_vx.abs.to_f32 * 0.12_f32).clamp(0.0_f32, 0.75_f32) * hull_mask
+          fx += (right_x * side * target_out - @ux[idx]) * 0.22_f32 * hull_mask
+          fz += (right_z * side * target_out - @uz[idx]) * 0.22_f32 * hull_mask
         end
 
         outside_x = abs_x - canoe_w
-        if outside_x > -0.10_f32 && outside_x < 1.35_f32
-          ox = {outside_x - 0.18_f32, 0.0_f32}.max / 0.55_f32
+        if outside_x > -0.10_f32 && outside_x < 1.55_f32
+          ox = {outside_x - 0.25_f32, 0.0_f32}.max / 0.65_f32
           collar_x = ::Math.exp((-ox * ox).to_f64).to_f32
-          collar_z = 1.0_f32 - smoothstep_f(half_len * 0.75_f32, half_len + 0.85_f32, abs_z)
+          collar_z = 1.0_f32 - smoothstep_f(half_len * 0.70_f32, half_len + 0.95_f32, abs_z)
           collar = collar_x * collar_z * submersion
-          bz = (lz + half_len * 0.82_f32) / 1.35_f32
+          bz = (lz + half_len * 0.80_f32) / 1.45_f32
           bow_zone = ::Math.exp((-bz * bz).to_f64).to_f32
-          dh += ((0.045_f32 + (fwd_spd * 0.065_f32).clamp(0.0_f32, 0.22_f32)) * bow_zone + 0.022_f32) * collar
-          bow_jet = (fwd_spd * 0.55_f32).clamp(0.0_f32, 2.4_f32) * bow_zone * collar
-          fx += (right_x * side * 0.82_f32 + fwd_x * 0.52_f32) * bow_jet
-          fz += (right_z * side * 0.82_f32 + fwd_z * 0.52_f32) * bow_jet
-          move_foam = {fwd_spd - 1.25_f32, 0.0_f32}.max * 0.12_f32
+          target_bow_h = (fwd_spd * 0.018_f32).clamp(0.0_f32, 0.11_f32) * bow_zone * collar
+          dh += {target_bow_h - @height[idx], 0.0_f32}.max * 0.16_f32 * bow_zone * collar
+          target_jet = (fwd_spd * 0.12_f32).clamp(0.0_f32, 0.60_f32) * bow_zone * collar
+          jet_x = (right_x * side * 0.82_f32 + fwd_x * 0.52_f32) * target_jet
+          jet_z = (right_z * side * 0.82_f32 + fwd_z * 0.52_f32) * target_jet
+          fx += (jet_x - @ux[idx]) * 0.16_f32 * bow_zone * collar
+          fz += (jet_z - @uz[idx]) * 0.16_f32 * bow_zone * collar
+          move_foam = {fwd_spd - 0.80_f32, 0.0_f32}.max * 0.14_f32
           foam_add += (move_foam * collar * bow_zone).clamp(0.0_f32, 0.48_f32)
         end
 
@@ -1072,10 +1075,12 @@ module Garnet::Examples::Tideweave
                  (1.0_f32 - smoothstep_f(1.90_f32, 2.45_f32, abs_z)) * submersion
         return {0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32} if k_mask <= 0.001_f32
         k_sign = (lx.abs >= 2.30_f32 ? 1.0_f32 : -1.0_f32) * (lx >= 0.0_f32 ? 1.0_f32 : -1.0_f32)
-        dh = (-0.22_f32 * k_mask - @height[idx]) * 0.32_f32 * k_mask
-        k_push = (0.45_f32 + fwd_spd * 0.55_f32) * k_mask
-        foam_add = ({h_spd - 1.6_f32, 0.0_f32}.max * 0.07_f32 * k_mask).clamp(0.0_f32, 0.25_f32)
-        {dh, right_x * k_sign * k_push, right_z * k_sign * k_push, foam_add}
+        dh = (-0.06_f32 * k_mask - @height[idx]) * 0.08_f32 * k_mask
+        k_out = (fwd_spd * 0.09_f32).clamp(0.0_f32, 0.45_f32) * k_mask
+        fx = (right_x * k_sign * k_out - @ux[idx]) * 0.16_f32 * k_mask
+        fz = (right_z * k_sign * k_out - @uz[idx]) * 0.16_f32 * k_mask
+        foam_add = ({h_spd - 1.0_f32, 0.0_f32}.max * 0.10_f32 * k_mask).clamp(0.0_f32, 0.28_f32)
+        {dh, fx, fz, foam_add}
       end
 
       private def smoothstep_f(edge0 : Float32, edge1 : Float32, x : Float32) : Float32
@@ -1423,6 +1428,7 @@ module Garnet::Examples::Tideweave
         return nil if @active_count == 0
         positions = Array(Float32).new(@active_count * 12)
         normals = Array(Float32).new(@active_count * 12)
+        uvs = Array(Float32).new(@active_count * 8)
         colors = Array(Float32).new(@active_count * 16)
         indices = Array(UInt32).new(@active_count * 6)
 
@@ -1433,9 +1439,9 @@ module Garnet::Examples::Tideweave
         @particles.each do |particle|
           next if particle.kind == 0_u8
           fade = (particle.life / {particle.max_life, 0.01_f32}.max).clamp(0.0_f32, 1.0_f32)
-          s = particle.size * (0.55_f32 + 0.45_f32 * fade)
-          # Stretch falling/rising liquid droplets slightly along velocity for crisp spray streaks.
-          sy_scale = particle.kind == 1_u8 ? (1.0_f32 + (particle.vy.abs * 0.18_f32).clamp(0.0_f32, 1.1_f32)) : 1.0_f32
+          s = particle.size * 0.46_f32 * (0.50_f32 + 0.50_f32 * fade)
+          # Stretch falling/rising liquid droplets slightly along velocity for crisp spray beads.
+          sy_scale = particle.kind == 1_u8 ? (1.0_f32 + (particle.vy.abs * 0.16_f32).clamp(0.0_f32, 0.85_f32)) : 1.0_f32
           sh = s * sy_scale
 
           x0 = particle.x - rx * s - ux * sh; y0 = particle.y - ry * s - uy * sh; z0 = particle.z - rz * s - uz * sh
@@ -1445,11 +1451,12 @@ module Garnet::Examples::Tideweave
 
           positions << x0 << y0 << z0 << x1 << y1 << z1 << x2 << y2 << z2 << x3 << y3 << z3
           4.times { normals << 0.0_f32 << 1.0_f32 << 0.0_f32 }
+          uvs << 0.0_f32 << 0.0_f32 << 1.0_f32 << 0.0_f32 << 1.0_f32 << 1.0_f32 << 0.0_f32 << 1.0_f32
 
           cr, cg, cb, ca = if particle.kind == 2_u8
-                             {0.72_f32, 0.94_f32, 1.0_f32, fade * 0.45_f32}
+                             {0.76_f32, 0.95_f32, 1.0_f32, fade * 0.35_f32}
                            else
-                             {0.86_f32, 0.96_f32, 1.0_f32, (0.28_f32 + 0.58_f32 * fade).clamp(0.0_f32, 0.88_f32)}
+                             {0.84_f32, 0.96_f32, 1.0_f32, (0.16_f32 + 0.44_f32 * fade).clamp(0.0_f32, 0.62_f32)}
                            end
           4.times { colors << cr << cg << cb << ca }
 
@@ -1462,6 +1469,7 @@ module Garnet::Examples::Tideweave
         G::Mesh3D.new(
           G::Stream(Float32).new(positions),
           G::Stream(UInt32).new(indices),
+          uvs: G::Stream(Float32).new(uvs),
           normals: G::Stream(Float32).new(normals),
           colors: G::Stream(Float32).new(colors),
         )
@@ -1736,12 +1744,37 @@ module Garnet::Examples::Tideweave
       def initialize(@initial_preset : QualityPreset = QualityPreset::High)
         @splash_material = G::Material3D.new(
           tint: Garnet::Color::WHITE,
+          texture: build_droplet_texture,
+          sampler: G::Sampler3D.new(G::Filter::Linear, G::Wrap3D::Clamp, G::Wrap3D::Clamp),
           alpha: G::Alpha3D::Blend,
           unlit: true,
           double_sided: true,
           casts_shadow: false,
           depth_write: false,
         )
+      end
+
+      # Builds a soft radial circular water-droplet sprite so 3D splash particles render
+      # as delicate round mist/droplet beads rather than hard square quads.
+      private def build_droplet_texture : G::Texture
+        size = 32
+        bytes = Bytes.new(size * size * 4)
+        half = (size - 1) * 0.5_f32
+        size.times do |row_y|
+          dy = (row_y.to_f32 - half) / half
+          size.times do |col_x|
+            dx = (col_x.to_f32 - half) / half
+            r = ::Math.sqrt((dx * dx + dy * dy).to_f64).to_f32
+            alpha = ((1.0_f32 - r).clamp(0.0_f32, 1.0_f32) ** 1.85).to_f32
+            core = ((1.0_f32 - r * 1.4_f32).clamp(0.0_f32, 1.0_f32) ** 2.0).to_f32
+            o = (row_y * size + col_x) * 4
+            bytes[o] = ((0.85_f32 + 0.15_f32 * core) * 255.0_f32).to_u8
+            bytes[o + 1] = ((0.95_f32 + 0.05_f32 * core) * 255.0_f32).to_u8
+            bytes[o + 2] = 255_u8
+            bytes[o + 3] = (alpha * 255.0_f32).to_u8
+          end
+        end
+        G::Texture.new(G::Image.new(size, size, bytes))
       end
 
       def build(world : Garnet::World) : Nil

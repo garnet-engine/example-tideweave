@@ -82,17 +82,17 @@ void main()
         float _118 = float(n);
         float cs = params.window.z / _118;
         float inv2dx = 0.5 / cs;
-        vec3 _173 = normalize(vec3(-((stateIn_1._member0[(uint(clamp(gz, 0, n - 1)) * params.grid.x) + uint(clamp(gx + 1, 0, n - 1))].x - stateIn_1._member0[(uint(clamp(gz, 0, n - 1)) * params.grid.x) + uint(clamp(gx - 1, 0, n - 1))].x) * inv2dx), 1.0, -((stateIn_1._member0[(uint(clamp(gz + 1, 0, n - 1)) * params.grid.x) + uint(clamp(gx, 0, n - 1))].x - stateIn_1._member0[(uint(clamp(gz - 1, 0, n - 1)) * params.grid.x) + uint(clamp(gx, 0, n - 1))].x) * inv2dx)));
-        vec3 _178 = normalize(params.sunDir.xyz);
-        vec3 inc = vec3(-_178.x, -abs(_178.y), -_178.z);
-        float _189 = clamp(-dot(inc, _173), 0.0, 1.0);
-        vec3 tr = (inc * 0.75) + (_173 * ((0.75 * _189) - sqrt(max(1.0 - (0.5625 * (1.0 - (_189 * _189))), 9.9999997473787516355514526367188e-05))));
-        float _205 = tr.y;
-        if (_205 >= (-0.0500000007450580596923828125))
+        vec3 _176 = normalize(vec3(((stateIn_1._member0[(uint(clamp(gz, 0, n - 1)) * params.grid.x) + uint(clamp(gx + 1, 0, n - 1))].x - stateIn_1._member0[(uint(clamp(gz, 0, n - 1)) * params.grid.x) + uint(clamp(gx - 1, 0, n - 1))].x) * inv2dx) * (-2.2000000476837158203125), 1.0, ((stateIn_1._member0[(uint(clamp(gz + 1, 0, n - 1)) * params.grid.x) + uint(clamp(gx, 0, n - 1))].x - stateIn_1._member0[(uint(clamp(gz - 1, 0, n - 1)) * params.grid.x) + uint(clamp(gx, 0, n - 1))].x) * inv2dx) * (-2.2000000476837158203125)));
+        vec3 _181 = normalize(params.sunDir.xyz);
+        vec3 inc = vec3(-_181.x, -abs(_181.y), -_181.z);
+        float _192 = clamp(-dot(inc, _176), 0.0, 1.0);
+        vec3 tr = (inc * 0.75) + (_176 * ((0.75 * _192) - sqrt(max(1.0 - (0.5625 * (1.0 - (_192 * _192))), 9.9999997473787516355514526367188e-05))));
+        float _208 = tr.y;
+        if (_208 >= (-0.0500000007450580596923828125))
         {
             break;
         }
-        float tFloor = (-max(bathymetry._member0[idx].x + stateIn_1._member0[idx].x, 0.25)) / _205;
+        float tFloor = (-max(bathymetry._member0[idx].x + stateIn_1._member0[idx].x, 0.25)) / _208;
         float u = (((params.window.x + ((float(gx) + 0.5) * cs)) + (tr.x * tFloor)) - params.window.x) / params.window.z;
         float v = (((params.window.y + ((float(gz) + 0.5) * cs)) + (tr.z * tFloor)) - params.window.y) / params.window.z;
         if (u < 0.0)
@@ -123,10 +123,10 @@ void main()
         {
             break;
         }
-        float _270 = float(cn);
-        int _273 = cn - 1;
-        float ratio = _270 / _118;
-        uint _297 = atomicAdd(causticBins._member0[(uint(clamp(int(v * _270), 0, _273)) * params.grid.y) + uint(clamp(int(u * _270), 0, _273))], uint(max((ratio * ratio) * 4096.0, 1.0)));
+        float _273 = float(cn);
+        int _276 = cn - 1;
+        float ratio = _273 / _118;
+        uint _300 = atomicAdd(causticBins._member0[(uint(clamp(int(v * _273), 0, _276)) * params.grid.y) + uint(clamp(int(u * _273), 0, _276))], uint(max((ratio * ratio) * 4096.0, 1.0)));
         break;
     } while(false);
 }

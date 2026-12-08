@@ -626,14 +626,14 @@ module Garnet::Examples::Tideweave
         ocean : Simulation,
       ) : Nil
         return unless buoyant.emits_splashes? && ocean.settings.splash_particles?
-        if rel_vy < -1.15_f32 && u >= 0.08_f32 && prev_u < 0.08_f32
+        if rel_vy < -2.1_f32 && u >= 0.08_f32 && prev_u < 0.08_f32
           crown_e = (-rel_vy) * (r / 0.38_f32).clamp(0.55_f32, 1.85_f32)
-          if crown_e > 0.65_f32
+          if crown_e > 1.25_f32
             ocean.splashes.emit_splash_crown(wpos.x, water_h, wpos.z, r, crown_e, rel_vx, rel_vz, buoyant.density)
-            ocean.splashes.schedule_worthington_jet(wpos.x, wpos.z, crown_e) if crown_e > 1.55_f32 && r >= 0.35_f32
+            ocean.splashes.schedule_worthington_jet(wpos.x, wpos.z, crown_e) if crown_e > 2.2_f32 && r >= 0.35_f32
           end
         end
-        ocean.splashes.emit_bow_spray(wpos.x, water_h, wpos.z, rel_vx, rel_vz, r) if hspeed > 2.2_f32 && idx == 0
+        ocean.splashes.emit_bow_spray(wpos.x, water_h, wpos.z, rel_vx, rel_vz, r) if hspeed > 3.6_f32 && idx == 0
       end
 
       private def apply_sailboat_forces(

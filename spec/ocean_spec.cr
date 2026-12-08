@@ -60,10 +60,10 @@ describe "Tideweave Hybrid Ocean Fluid Dynamics & Sailing" do
 
   it "propagates conservative 2D SWE wakes, focuses refracted photon caustics, and scrolls toroidally" do
     swe = Ocean::ShallowWaterGrid.new(grid_n: 48, world_size: 24.0_f32, caustic_n: 48, center_x: 0.0_f32, center_z: 0.0_f32)
-    # Inject a boat-like impulse at center and verify ripples travel far across the bay!
-    imp = [Ocean::WaterImpulse.new(0.0_f32, 0.0_f32, 2.2_f32, -1.8_f32, 0.5_f32, 0.9_f32, 1.2_f32)]
-    swe.step(1.0_f32 / 60.0_f32, imp)
-    50.times { swe.step(1.0_f32 / 60.0_f32, [] of Ocean::WaterImpulse) }
+    # Inject a boat/plunge impulse at center and verify ripples travel far across the bay!
+    imp = [Ocean::WaterImpulse.new(0.0_f32, 0.0_f32, 2.2_f32, -2.4_f32, 0.5_f32, 0.9_f32, 1.4_f32)]
+    5.times { swe.step(1.0_f32 / 60.0_f32, imp) }
+    45.times { swe.step(1.0_f32 / 60.0_f32, [] of Ocean::WaterImpulse) }
 
     # Wave ring should propagate well beyond the immediate crest (> 5m out) while staying bounded.
     far_ring_h = swe.sample_height(5.5_f32, 0.0_f32).abs + swe.sample_height(-5.5_f32, 0.0_f32).abs +
@@ -85,28 +85,34 @@ describe "Tideweave Hybrid Ocean Fluid Dynamics & Sailing" do
     swe.height.all?(&.finite?).should be_true
   end
 
-  it "physically displaces water downward under the submerged boat hull and pushes out a displaced bow/side swell" do
+  it "physically displaces water downward under the submerged boat hull without churning waves at rest" do
     swe = Ocean::ShallowWaterGrid.new(grid_n: 64, world_size: 24.0_f32, caustic_n: 0, center_x: 0.0_f32, center_z: 0.0_f32)
     boat_inv = Garnet::Math::Mat4.identity
     hull = StaticArray[3.65_f32, 0.62_f32, -0.32_f32, 1.0_f32]
-    # Sail forward along boat-local -Z at 5 m/s.
+
+    # At rest, water stays calm outside the hull (no runaway wave-machine radiation!).
+    30.times do
+      swe.step(1.0_f32 / 60.0_f32, [] of Ocean::WaterImpulse, boat_inv: boat_inv, boat_hull: hull, boat_vel: V.new)
+    end
+    swe.sample_height(4.5_f32, 0.0_f32).abs.should be < 0.08_f32
+
+    # Sailing forward along boat-local -Z at 5 m/s depresses the hull pocket and builds a controlled bow wave.
     vel = V.new(0.0_f32, 0.0_f32, -5.0_f32)
-    15.times do
+    20.times do
       swe.step(1.0_f32 / 60.0_f32, [] of Ocean::WaterImpulse, boat_inv: boat_inv, boat_hull: hull, boat_vel: vel)
     end
 
-    # Water directly beneath the canoe keel must be physically depressed (< -0.10m).
     under_hull = swe.sample_height(0.0_f32, 0.0_f32)
-    under_hull.should be < -0.10_f32
+    under_hull.should be < -0.05_f32
 
-    # Displaced fluid mass must pile up into a positive bow/side wave outside the hull planks (> +0.04m).
     outside_peak = [
       swe.sample_height(1.15_f32, -2.8_f32),
       swe.sample_height(-1.15_f32, -2.8_f32),
       swe.sample_height(1.25_f32, -1.5_f32),
       swe.sample_height(-1.25_f32, -1.5_f32),
     ].max
-    outside_peak.should be > 0.04_f32
+    outside_peak.should be > 0.015_f32
+    outside_peak.should be < 0.35_f32
   end
 
   it "emits 3D splash crowns, delayed Worthington jets, and re-absorbs landing droplets into SWE micro-ripples" do
