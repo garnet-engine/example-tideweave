@@ -3,48 +3,48 @@
   "cell_size": 2.2,
   "story_height": 2.85,
   "wall_thickness": 0.32,
-  "deck_thickness": 0.26,
-  "eave_overhang": 0.95,
-  "roof_pitch_deg": 37.0,
+  "deck_thickness": 0.28,
+  "eave_overhang": 1.1,
+  "roof_pitch_deg": 40.0,
   "roof_flare": 0.42,
-  "organic_warp": 0.022,
-  "base_weather_height": 0.78,
-  "eave_weather_band": 0.44,
+  "organic_warp": 0.024,
+  "base_weather_height": 0.68,
+  "eave_weather_band": 0.38,
   "default_roof_style": "flared_pacific",
   "default_foundation": "auto",
   "wall_surface": {
     "albedo_atlas": "assets/textures/buildings/baloa_wall_splat_albedo_atlas.png",
     "normal_height_atlas": "assets/textures/buildings/baloa_wall_splat_normal_height_atlas.png",
     "orm_atlas": "assets/textures/buildings/baloa_wall_splat_orm_atlas.png",
-    "tile_scale": 0.42,
-    "height_blend": 0.24,
-    "normal_scale": 1.05,
-    "roughness": 0.74,
-    "specular_strength": 0.42,
-    "world_variation": 0.09,
+    "tile_scale": 0.55,
+    "height_blend": 0.22,
+    "normal_scale": 1.15,
+    "roughness": 0.78,
+    "specular_strength": 0.32,
+    "world_variation": 0.08,
     "layer_names": ["bamboo_weave", "teak_timber", "coral_plaster", "mossy_coastal_base"]
   },
   "roof_surface": {
     "albedo_atlas": "assets/textures/buildings/baloa_roof_splat_albedo_atlas.png",
     "normal_height_atlas": "assets/textures/buildings/baloa_roof_splat_normal_height_atlas.png",
     "orm_atlas": "assets/textures/buildings/baloa_roof_splat_orm_atlas.png",
-    "tile_scale": 0.48,
-    "height_blend": 0.26,
-    "normal_scale": 1.15,
-    "roughness": 0.82,
-    "specular_strength": 0.28,
-    "world_variation": 0.11,
+    "tile_scale": 0.58,
+    "height_blend": 0.25,
+    "normal_scale": 1.25,
+    "roughness": 0.85,
+    "specular_strength": 0.22,
+    "world_variation": 0.09,
     "layer_names": ["thatch_gold", "thatch_amber_reed", "thatch_mossy_eave", "trim_turquoise"]
   },
   "floor_surface": {
     "albedo_atlas": "assets/textures/buildings/baloa_floor_splat_albedo_atlas.png",
     "normal_height_atlas": "assets/textures/buildings/baloa_floor_splat_normal_height_atlas.png",
     "orm_atlas": "assets/textures/buildings/baloa_floor_splat_orm_atlas.png",
-    "tile_scale": 0.46,
+    "tile_scale": 0.52,
     "height_blend": 0.22,
-    "normal_scale": 1.0,
-    "roughness": 0.76,
-    "specular_strength": 0.38,
+    "normal_scale": 1.1,
+    "roughness": 0.78,
+    "specular_strength": 0.32,
     "world_variation": 0.08,
     "layer_names": ["teak_deck", "coral_stone", "trim_turquoise", "tidal_pilings"]
   },
@@ -57,9 +57,9 @@
         "fit_height": true,
         "nominal_width": 1.35,
         "nominal_height": 2.15,
-        "nominal_depth": 0.35,
+        "nominal_depth": 0.36,
         "offset": [0.0, 0.0, 0.02],
-        "cull_distance": 110.0
+        "cull_distance": 115.0
       }
     ],
     "opening:window": [
@@ -68,11 +68,11 @@
         "weight": 1.0,
         "fit_width": true,
         "fit_height": true,
-        "nominal_width": 1.2,
+        "nominal_width": 1.25,
         "nominal_height": 1.35,
-        "nominal_depth": 0.32,
+        "nominal_depth": 0.34,
         "offset": [0.0, 0.0, 0.02],
-        "cull_distance": 95.0
+        "cull_distance": 100.0
       }
     ],
     "porch:railing": [
@@ -83,35 +83,23 @@
         "fit_height": false,
         "nominal_width": 2.0,
         "nominal_height": 0.92,
-        "nominal_depth": 0.2,
+        "nominal_depth": 0.22,
         "offset": [0.0, 0.0, 0.0],
-        "cull_distance": 90.0
+        "cull_distance": 95.0
       }
     ],
-    "porch:post": [
+    "porch:awning": [
       {
-        "asset": "assets/models/kit/baloa_kit_pillar_carved.glb",
+        "asset": "assets/models/kit/baloa_kit_awning_striped.glb",
         "weight": 1.0,
-        "fit_width": false,
-        "fit_height": true,
-        "nominal_width": 0.36,
-        "nominal_height": 2.85,
-        "nominal_depth": 0.36,
-        "offset": [0.0, 0.0, 0.0],
-        "cull_distance": 100.0
-      }
-    ],
-    "corner:outer": [
-      {
-        "asset": "assets/models/kit/baloa_kit_pillar_carved.glb",
-        "weight": 1.0,
-        "fit_width": false,
-        "fit_height": true,
-        "nominal_width": 0.36,
-        "nominal_height": 2.85,
-        "nominal_depth": 0.36,
-        "offset": [0.0, 0.0, 0.0],
-        "cull_distance": 100.0
+        "fit_width": true,
+        "fit_height": false,
+        "nominal_width": 1.49,
+        "nominal_height": 0.78,
+        "nominal_depth": 1.02,
+        "scale": 1.25,
+        "offset": [0.0, -0.04, 0.12],
+        "cull_distance": 105.0
       }
     ],
     "roof:finial": [
@@ -123,9 +111,9 @@
         "nominal_width": 0.95,
         "nominal_height": 0.82,
         "nominal_depth": 0.32,
-        "scale": 1.45,
-        "offset": [0.0, -0.18, 0.0],
-        "cull_distance": 130.0
+        "scale": 1.55,
+        "offset": [0.0, -0.22, 0.0],
+        "cull_distance": 140.0
       }
     ],
     "dress:awning": [
@@ -137,7 +125,7 @@
         "nominal_width": 1.49,
         "nominal_height": 0.78,
         "nominal_depth": 1.02,
-        "scale": 1.1,
+        "scale": 1.05,
         "offset": [0.0, 0.14, 0.08],
         "cull_distance": 95.0
       }
@@ -148,11 +136,12 @@
         "weight": 1.0,
         "fit_width": false,
         "fit_height": false,
-        "nominal_width": 0.34,
+        "nominal_width": 0.26,
         "nominal_height": 0.54,
-        "nominal_depth": 0.34,
-        "offset": [0.0, 0.04, 0.14],
-        "cull_distance": 80.0
+        "nominal_depth": 0.36,
+        "scale": 1.35,
+        "offset": [0.0, 0.04, 0.16],
+        "cull_distance": 90.0
       }
     ],
     "dress:banner": [
@@ -161,11 +150,12 @@
         "weight": 1.0,
         "fit_width": false,
         "fit_height": false,
-        "nominal_width": 0.65,
+        "nominal_width": 0.85,
         "nominal_height": 1.35,
         "nominal_depth": 0.15,
-        "offset": [0.0, 0.0, 0.05],
-        "cull_distance": 90.0
+        "scale": 1.15,
+        "offset": [0.0, 0.0, 0.08],
+        "cull_distance": 100.0
       }
     ]
   }
