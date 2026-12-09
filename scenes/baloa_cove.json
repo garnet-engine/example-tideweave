@@ -33,7 +33,29 @@
           ],
           "ground_fog_density": 0.0016,
           "ground_fog_height": 0.75,
-          "ground_fog_falloff": 0.24
+          "ground_fog_falloff": 0.24,
+          "environment_map": "sky_baloa.png",
+          "specular_intensity": 0.95,
+          "hemisphere_enabled": true,
+          "diffuse_probe_intensity": 0.38,
+          "sky_color": [
+            0.46,
+            0.76,
+            0.95,
+            1.0
+          ],
+          "horizon_color": [
+            0.98,
+            0.88,
+            0.72,
+            1.0
+          ],
+          "ground_color": [
+            0.68,
+            0.56,
+            0.38,
+            1.0
+          ]
         }
       },
       {
@@ -108,7 +130,7 @@
               ],
               "fog_density": 0.0022,
               "fog_height": 2.0,
-              "exposure": 1.0,
+              "exposure": 1.05,
               "skybox_tint": [
                 1.0,
                 1.0,
@@ -7374,12 +7396,13 @@
               "dof_near_radius": 5.5,
               "dof_far_radius": 4.2,
               "tone_map_enabled": true,
-              "exposure": 1.0,
+              "exposure": 1.05,
               "vignette_enabled": true,
               "vignette_intensity": 0.24,
               "lut": "luts/baloa_morning.png",
               "lut_intensity": 0.34,
-              "skybox": "sky_baloa.png"
+              "skybox": "sky_baloa.png",
+              "tone_map_mode": "agx"
             }
           }
         ]
