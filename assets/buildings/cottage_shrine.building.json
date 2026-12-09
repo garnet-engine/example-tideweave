@@ -12,6 +12,7 @@
   "porch_railings": false,
   "porch_awning": false,
   "porch_brow": false,
+  "gable_pediment": true,
   "banners": true,
   "eave_lanterns": true,
   "timber_framing": true,

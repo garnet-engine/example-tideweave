@@ -157,6 +157,76 @@
         "offset": [0.0, 0.0, 0.08],
         "cull_distance": 100.0
       }
+    ],
+    "roof:gable_pediment": [
+      {
+        "asset": "assets/models/kit/baloa_kit_gable_pediment.glb",
+        "weight": 1.0,
+        "fit_width": true,
+        "fit_height": true,
+        "nominal_width": 2.007,
+        "nominal_height": 1.85,
+        "nominal_depth": 1.842,
+        "scale": 1.0,
+        "offset": [0.0, -0.10, -1.05],
+        "cull_distance": 140.0
+      }
+    ],
+    "stair:balustrade": [
+      {
+        "asset": "assets/models/kit/baloa_kit_stair_balustrade.glb",
+        "weight": 1.0,
+        "fit_width": false,
+        "fit_height": false,
+        "nominal_width": 0.478,
+        "nominal_height": 1.35,
+        "nominal_depth": 1.571,
+        "scale": 1.72,
+        "offset": [0.0, 1.35, -0.42],
+        "cull_distance": 115.0
+      }
+    ],
+    "porch:valance": [
+      {
+        "asset": "assets/models/kit/baloa_kit_porch_valance.glb",
+        "weight": 1.0,
+        "fit_width": true,
+        "fit_height": false,
+        "nominal_width": 1.635,
+        "nominal_height": 1.15,
+        "nominal_depth": 0.542,
+        "scale": 1.22,
+        "offset": [0.0, 0.22, -0.18],
+        "cull_distance": 110.0
+      }
+    ],
+    "dress:textiles": [
+      {
+        "asset": "assets/models/kit/baloa_kit_dyed_textiles.glb",
+        "weight": 1.0,
+        "fit_width": false,
+        "fit_height": false,
+        "nominal_width": 1.051,
+        "nominal_height": 0.95,
+        "nominal_depth": 0.313,
+        "scale": 1.32,
+        "offset": [0.0, -0.34, 0.72],
+        "cull_distance": 100.0
+      }
+    ],
+    "dress:garland": [
+      {
+        "asset": "assets/models/kit/baloa_kit_shell_garland.glb",
+        "weight": 1.0,
+        "fit_width": true,
+        "fit_height": false,
+        "nominal_width": 2.1,
+        "nominal_height": 0.72,
+        "nominal_depth": 0.227,
+        "scale": 1.35,
+        "offset": [0.0, -0.34, 0.98],
+        "cull_distance": 100.0
+      }
     ]
   }
 }
