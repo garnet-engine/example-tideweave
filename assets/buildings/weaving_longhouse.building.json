@@ -47,9 +47,9 @@
       "side": "south",
       "along": 0.2,
       "kind": "window",
-      "width": 1.3,
-      "height": 1.4,
-      "sill_height": 0.95,
+      "width": 1.55,
+      "height": 1.5,
+      "sill_height": 0.9,
       "awning": false,
       "lantern": false
     },
@@ -58,9 +58,9 @@
       "side": "south",
       "along": 0.8,
       "kind": "window",
-      "width": 1.3,
-      "height": 1.4,
-      "sill_height": 0.95,
+      "width": 1.55,
+      "height": 1.5,
+      "sill_height": 0.9,
       "awning": false,
       "lantern": false
     }

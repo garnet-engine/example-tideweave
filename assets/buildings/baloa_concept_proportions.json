@@ -1,0 +1,236 @@
+{
+  "weaving_longhouse": {
+    "name": "weaving_longhouse",
+    "reference_concept": "master_weaving_longhouse_2k.png",
+    "building_aspect_wh_min": 0.95,
+    "building_aspect_wh_max": 1.32,
+    "max_aspect_distortion": 1.22,
+    "parts": {
+      "opening:door": {
+        "width_ratio_min": 0.10,
+        "width_ratio_max": 0.18,
+        "height_ratio_min": 0.16,
+        "height_ratio_max": 0.25,
+        "max_aspect_distortion": 1.20
+      },
+      "opening:window": {
+        "width_ratio_min": 0.06,
+        "width_ratio_max": 0.14,
+        "door_height_ratio_min": 0.48,
+        "door_height_ratio_max": 0.72,
+        "max_aspect_distortion": 1.20
+      },
+      "porch:railing": {
+        "door_height_ratio_min": 0.36,
+        "door_height_ratio_max": 0.52,
+        "max_aspect_distortion": 1.20
+      },
+      "roof:gable_pediment": {
+        "width_ratio_min": 0.34,
+        "width_ratio_max": 0.54,
+        "height_ratio_min": 0.34,
+        "height_ratio_max": 0.52,
+        "max_aspect_distortion": 1.20
+      },
+      "porch:valance": {
+        "width_ratio_min": 0.16,
+        "width_ratio_max": 0.28,
+        "height_ratio_min": 0.12,
+        "height_ratio_max": 0.22,
+        "door_height_ratio_min": 0.65,
+        "door_height_ratio_max": 1.05,
+        "max_aspect_distortion": 1.20
+      },
+      "stair:balustrade": {
+        "height_ratio_min": 0.16,
+        "height_ratio_max": 0.30,
+        "door_height_ratio_min": 0.85,
+        "door_height_ratio_max": 1.30,
+        "max_aspect_distortion": 1.15
+      },
+      "dress:lantern": {
+        "door_height_ratio_min": 0.28,
+        "door_height_ratio_max": 0.45,
+        "max_aspect_distortion": 1.10
+      },
+      "roof:finial": {
+        "height_ratio_min": 0.10,
+        "height_ratio_max": 0.18,
+        "max_aspect_distortion": 1.10
+      }
+    }
+  },
+  "lola_cottage": {
+    "name": "lola_cottage",
+    "reference_concept": "arch_kora_cottage.png",
+    "building_aspect_wh_min": 0.85,
+    "building_aspect_wh_max": 1.22,
+    "max_aspect_distortion": 1.22,
+    "parts": {
+      "opening:door": {
+        "width_ratio_min": 0.10,
+        "width_ratio_max": 0.18,
+        "height_ratio_min": 0.16,
+        "height_ratio_max": 0.26,
+        "max_aspect_distortion": 1.20
+      },
+      "opening:window": {
+        "door_height_ratio_min": 0.50,
+        "door_height_ratio_max": 0.72,
+        "max_aspect_distortion": 1.20
+      },
+      "porch:railing": {
+        "door_height_ratio_min": 0.38,
+        "door_height_ratio_max": 0.56,
+        "max_aspect_distortion": 1.20
+      },
+      "porch:awning": {
+        "width_ratio_min": 0.40,
+        "width_ratio_max": 0.72,
+        "door_height_ratio_min": 0.38,
+        "door_height_ratio_max": 0.62,
+        "max_aspect_distortion": 1.18,
+        "aggregate_tiled_span": true
+      },
+      "dress:lantern": {
+        "door_height_ratio_min": 0.30,
+        "door_height_ratio_max": 0.48,
+        "max_aspect_distortion": 1.10
+      },
+      "roof:finial": {
+        "height_ratio_min": 0.10,
+        "height_ratio_max": 0.18,
+        "max_aspect_distortion": 1.10
+      }
+    }
+  },
+  "cottage_west_bluff": {
+    "name": "cottage_west_bluff",
+    "reference_concept": "master_kora_cottage_bluff_2k.png",
+    "building_aspect_wh_min": 0.88,
+    "building_aspect_wh_max": 1.32,
+    "max_aspect_distortion": 1.22,
+    "parts": {
+      "opening:door": {
+        "width_ratio_min": 0.10,
+        "width_ratio_max": 0.18,
+        "height_ratio_min": 0.16,
+        "height_ratio_max": 0.26,
+        "max_aspect_distortion": 1.20
+      },
+      "opening:window": {
+        "door_height_ratio_min": 0.50,
+        "door_height_ratio_max": 0.72,
+        "max_aspect_distortion": 1.20
+      },
+      "porch:railing": {
+        "door_height_ratio_min": 0.38,
+        "door_height_ratio_max": 0.56,
+        "max_aspect_distortion": 1.20
+      },
+      "dress:textiles": {
+        "width_ratio_min": 0.12,
+        "width_ratio_max": 0.24,
+        "height_ratio_min": 0.11,
+        "height_ratio_max": 0.20,
+        "door_height_ratio_min": 0.55,
+        "door_height_ratio_max": 0.88,
+        "max_aspect_distortion": 1.15
+      },
+      "dress:lantern": {
+        "door_height_ratio_min": 0.30,
+        "door_height_ratio_max": 0.48,
+        "max_aspect_distortion": 1.10
+      },
+      "roof:finial": {
+        "height_ratio_min": 0.10,
+        "height_ratio_max": 0.18,
+        "max_aspect_distortion": 1.10
+      }
+    }
+  },
+  "cottage_stilt_coral": {
+    "name": "cottage_stilt_coral",
+    "reference_concept": "master_kora_cottage_coral_2k.png",
+    "building_aspect_wh_min": 0.88,
+    "building_aspect_wh_max": 1.28,
+    "max_aspect_distortion": 1.22,
+    "parts": {
+      "opening:door": {
+        "width_ratio_min": 0.10,
+        "width_ratio_max": 0.18,
+        "height_ratio_min": 0.16,
+        "height_ratio_max": 0.26,
+        "max_aspect_distortion": 1.20
+      },
+      "opening:window": {
+        "door_height_ratio_min": 0.50,
+        "door_height_ratio_max": 0.72,
+        "max_aspect_distortion": 1.20
+      },
+      "porch:railing": {
+        "door_height_ratio_min": 0.38,
+        "door_height_ratio_max": 0.56,
+        "max_aspect_distortion": 1.20
+      },
+      "dress:garland": {
+        "width_ratio_min": 0.48,
+        "width_ratio_max": 0.80,
+        "height_ratio_min": 0.10,
+        "height_ratio_max": 0.20,
+        "door_height_ratio_min": 0.48,
+        "door_height_ratio_max": 0.85,
+        "max_aspect_distortion": 1.18,
+        "aggregate_tiled_span": true
+      },
+      "dress:lantern": {
+        "door_height_ratio_min": 0.30,
+        "door_height_ratio_max": 0.48,
+        "max_aspect_distortion": 1.10
+      },
+      "roof:finial": {
+        "height_ratio_min": 0.10,
+        "height_ratio_max": 0.18,
+        "max_aspect_distortion": 1.10
+      }
+    }
+  },
+  "cottage_shrine": {
+    "name": "cottage_shrine",
+    "reference_concept": "arch_kora_cottage_shrine.png",
+    "building_aspect_wh_min": 0.85,
+    "building_aspect_wh_max": 1.22,
+    "max_aspect_distortion": 1.22,
+    "parts": {
+      "opening:door": {
+        "width_ratio_min": 0.10,
+        "width_ratio_max": 0.20,
+        "height_ratio_min": 0.16,
+        "height_ratio_max": 0.26,
+        "max_aspect_distortion": 1.20
+      },
+      "opening:window": {
+        "door_height_ratio_min": 0.50,
+        "door_height_ratio_max": 0.72,
+        "max_aspect_distortion": 1.20
+      },
+      "roof:gable_pediment": {
+        "width_ratio_min": 0.34,
+        "width_ratio_max": 0.56,
+        "height_ratio_min": 0.36,
+        "height_ratio_max": 0.56,
+        "max_aspect_distortion": 1.20
+      },
+      "dress:lantern": {
+        "door_height_ratio_min": 0.28,
+        "door_height_ratio_max": 0.46,
+        "max_aspect_distortion": 1.10
+      },
+      "roof:finial": {
+        "height_ratio_min": 0.10,
+        "height_ratio_max": 0.18,
+        "max_aspect_distortion": 1.10
+      }
+    }
+  }
+}

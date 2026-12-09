@@ -55,8 +55,9 @@
         "weight": 1.0,
         "fit_width": true,
         "fit_height": true,
+        "max_aspect_distortion": 1.18,
         "nominal_width": 1.35,
-        "nominal_height": 2.06,
+        "nominal_height": 2.056,
         "nominal_depth": 0.32,
         "offset": [0.0, 0.0, 0.02],
         "cull_distance": 115.0
@@ -68,9 +69,10 @@
         "weight": 1.0,
         "fit_width": true,
         "fit_height": true,
+        "max_aspect_distortion": 1.18,
         "nominal_width": 1.5,
         "nominal_height": 1.3,
-        "nominal_depth": 0.66,
+        "nominal_depth": 0.661,
         "offset": [0.0, 0.0, 0.02],
         "cull_distance": 100.0
       }
@@ -81,6 +83,7 @@
         "weight": 1.0,
         "fit_width": true,
         "fit_height": false,
+        "max_aspect_distortion": 1.18,
         "nominal_width": 2.0,
         "nominal_height": 1.0,
         "nominal_depth": 0.24,
@@ -94,10 +97,12 @@
         "weight": 1.0,
         "fit_width": true,
         "fit_height": false,
-        "nominal_width": 1.76,
-        "nominal_height": 0.92,
+        "uniform_scale": true,
+        "tile_width": true,
+        "nominal_width": 1.757,
+        "nominal_height": 0.922,
         "nominal_depth": 1.2,
-        "scale": 1.06,
+        "scale": 1.08,
         "offset": [0.0, -0.04, 0.12],
         "cull_distance": 105.0
       }
@@ -108,10 +113,10 @@
         "weight": 1.0,
         "fit_width": false,
         "fit_height": false,
-        "nominal_width": 1.27,
+        "nominal_width": 1.272,
         "nominal_height": 1.1,
-        "nominal_depth": 0.43,
-        "scale": 1.16,
+        "nominal_depth": 0.425,
+        "scale": 1.32,
         "offset": [0.0, -0.22, 0.0],
         "cull_distance": 140.0
       }
@@ -122,10 +127,11 @@
         "weight": 1.0,
         "fit_width": true,
         "fit_height": false,
-        "nominal_width": 1.76,
-        "nominal_height": 0.92,
+        "uniform_scale": true,
+        "nominal_width": 1.757,
+        "nominal_height": 0.922,
         "nominal_depth": 1.2,
-        "scale": 0.92,
+        "scale": 0.95,
         "offset": [0.0, 0.14, 0.08],
         "cull_distance": 95.0
       }
@@ -139,7 +145,7 @@
         "nominal_width": 0.42,
         "nominal_height": 0.72,
         "nominal_depth": 0.4,
-        "scale": 0.92,
+        "scale": 1.14,
         "offset": [0.0, 0.04, 0.16],
         "cull_distance": 90.0
       }
@@ -150,10 +156,10 @@
         "weight": 1.0,
         "fit_width": false,
         "fit_height": false,
-        "nominal_width": 1.02,
+        "nominal_width": 1.021,
         "nominal_height": 1.0,
-        "nominal_depth": 0.1,
-        "scale": 1.15,
+        "nominal_depth": 0.095,
+        "scale": 1.22,
         "offset": [0.0, 0.0, 0.08],
         "cull_distance": 100.0
       }
@@ -164,6 +170,7 @@
         "weight": 1.0,
         "fit_width": true,
         "fit_height": true,
+        "max_aspect_distortion": 1.18,
         "nominal_width": 2.007,
         "nominal_height": 1.85,
         "nominal_depth": 1.842,
@@ -177,12 +184,13 @@
         "asset": "assets/models/kit/baloa_kit_stair_balustrade.glb",
         "weight": 1.0,
         "fit_width": false,
-        "fit_height": false,
+        "fit_height": true,
+        "uniform_scale": true,
         "nominal_width": 0.478,
         "nominal_height": 1.35,
         "nominal_depth": 1.571,
-        "scale": 1.72,
-        "offset": [0.0, 1.35, -0.42],
+        "scale": 0.96,
+        "offset": [0.0, 0.02, -0.12],
         "cull_distance": 115.0
       }
     ],
@@ -192,6 +200,7 @@
         "weight": 1.0,
         "fit_width": true,
         "fit_height": false,
+        "uniform_scale": true,
         "nominal_width": 1.635,
         "nominal_height": 1.15,
         "nominal_depth": 0.542,
@@ -209,8 +218,8 @@
         "nominal_width": 1.051,
         "nominal_height": 0.95,
         "nominal_depth": 0.313,
-        "scale": 1.32,
-        "offset": [0.0, -0.34, 0.72],
+        "scale": 1.58,
+        "offset": [0.0, 0.04, -0.14],
         "cull_distance": 100.0
       }
     ],
@@ -220,11 +229,13 @@
         "weight": 1.0,
         "fit_width": true,
         "fit_height": false,
-        "nominal_width": 2.1,
+        "uniform_scale": true,
+        "tile_width": true,
+        "nominal_width": 1.625,
         "nominal_height": 0.72,
         "nominal_depth": 0.227,
-        "scale": 1.35,
-        "offset": [0.0, -0.34, 0.98],
+        "scale": 2.05,
+        "offset": [0.0, 0.06, -0.06],
         "cull_distance": 100.0
       }
     ]
