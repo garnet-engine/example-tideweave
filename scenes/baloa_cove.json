@@ -7760,12 +7760,10 @@
             }
           },
           {
-            "type": "tideweave.dynamic_building",
+            "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "document": "assets/buildings/weaving_longhouse.building.json",
-              "theme": "assets/buildings/baloa_archipelago.btheme.json",
-              "water_y": -0.32
+              "asset": "models/arch_weaving_longhouse.glb"
             }
           },
           {
@@ -7804,12 +7802,10 @@
             }
           },
           {
-            "type": "tideweave.dynamic_building",
+            "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "document": "assets/buildings/cottage_stilt_coral.building.json",
-              "theme": "assets/buildings/baloa_archipelago.btheme.json",
-              "water_y": -0.32
+              "asset": "models/arch_kora_cottage_coral.glb"
             }
           },
           {
@@ -8212,12 +8208,10 @@
             }
           },
           {
-            "type": "tideweave.dynamic_building",
+            "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "document": "assets/buildings/lola_cottage.building.json",
-              "theme": "assets/buildings/baloa_archipelago.btheme.json",
-              "water_y": -0.32
+              "asset": "models/arch_kora_cottage.glb"
             }
           },
           {
@@ -9705,12 +9699,10 @@
             }
           },
           {
-            "type": "tideweave.dynamic_building",
+            "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "document": "assets/buildings/cottage_shrine.building.json",
-              "theme": "assets/buildings/baloa_archipelago.btheme.json",
-              "water_y": -0.32
+              "asset": "models/arch_kora_cottage_shrine.glb"
             }
           },
           {
@@ -9749,12 +9741,10 @@
             }
           },
           {
-            "type": "tideweave.dynamic_building",
+            "type": "garnet.model3d",
             "version": 1,
             "values": {
-              "document": "assets/buildings/cottage_west_bluff.building.json",
-              "theme": "assets/buildings/baloa_archipelago.btheme.json",
-              "water_y": -0.32
+              "asset": "models/arch_kora_cottage_bluff.glb"
             }
           },
           {
