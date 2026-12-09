@@ -1,0 +1,47 @@
+{
+  "name": "cottage_west_bluff",
+  "theme": "baloa_archipelago",
+  "seed": 1005,
+  "base_elevation": 1.25,
+  "foundation": "auto",
+  "roof_style": "hip",
+  "roof_pitch_deg": 35.0,
+  "roof_flare": 0.34,
+  "auto_openings": true,
+  "porch_railings": true,
+  "wall_splat": [0.58, 0.32, 0.1, 0.0],
+  "roof_splat": [0.74, 0.26, 0.0, 0.0],
+  "floor_splat": [0.86, 0.14, 0.0, 0.0],
+  "stories": [
+    {
+      "height": 2.85,
+      "rows": [
+        "CIIR",
+        "IIII",
+        "KPP."
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "story": 0,
+      "side": "south",
+      "along": 0.45,
+      "kind": "door",
+      "width": 1.35,
+      "height": 2.15,
+      "awning": true,
+      "lantern": true
+    }
+  ],
+  "stairs": [
+    {
+      "x": -1.1,
+      "z": 3.3,
+      "facing": "south",
+      "width": 1.9,
+      "from_story": 0,
+      "style": "wooden"
+    }
+  ]
+}

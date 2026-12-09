@@ -5,6 +5,7 @@ require "./encounter"
 require "./ocean"
 require "./sailing"
 require "./swimming"
+require "./buildings"
 
 module Garnet::Examples::Tideweave
   # Thin resource capturing dialogue lines triggered by `tideweave.dialogue` actions.
@@ -115,6 +116,7 @@ module Garnet::Examples::Tideweave
       world.require_plugin(Ocean::Plugin)
       world.require_plugin(Ocean::BuoyancyAndSailingPlugin)
       world.require_plugin(Ocean::SwimmingPlugin)
+      world.require_plugin(Buildings::Plugin)
       {% if Garnet::Examples::Tideweave.has_constant?(:Arena) %}
         world.require_plugin(Arena::Plugin)
       {% end %}
