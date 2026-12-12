@@ -169,4 +169,74 @@ describe "Tideweave Enterable Modular Buildings" do
     (bcomp.roof_entity || fail("Missing roof"))[S::Visibility].visible?.should be_false
     world.close
   end
+
+  it "smoothly zooms the follow camera in when entering a house and back out on exit" do
+    world = Garnet::World.new
+    world.resource(Garnet::Scene::CollisionWorld3D) { Garnet::Scene::CollisionWorld3D.new }
+    world.add_plugin(Garnet::Physics3D::Scene::Plugin.new)
+    world.add_plugin(Garnet::Scene::CameraFollow3DPlugin.new)
+    world.add_plugin(TW::Buildings::Plugin.new)
+
+    base_offset = M::Vec3.new(0.0_f32, 20.7_f32, 42.5_f32)
+    base_pitch = -0.264_f32
+    base_dof = S::DepthOfFieldConfig.new(51.8_f32, 28.0_f32, 5.5_f32, 4.2_f32)
+
+    cam = world.spawn(
+      S::Camera3D.perspective(0.5_f32),
+      S::Transform3D.new(position: base_offset),
+      S::CameraFollow3D.new(offset: base_offset, smoothing: 7.5_f32, pitch: base_pitch),
+      S::PostProcess3D.new(depth_of_field: base_dof),
+    )
+    koa = world.spawn(
+      S::CharacterController3D.new,
+      S::Transform3D.new(position: M::Vec3.new(0_f32, 0_f32, 12_f32)),
+    )
+    world.spawn(
+      S::Transform3D.new(position: M::Vec3.zero),
+      TW::Buildings::EnterableBuilding.new(
+        blueprint: "assets/buildings/baloa_composed_v1/arch_kora_cottage/building_blueprint.json",
+        fade_speed: 60.0_f32,
+      ),
+    )
+
+    # Outdoors: camera stays at its exact baseline offset, pitch, and DoF focus
+    3.times { world.frame(0.05_f32) }
+    cam[S::CameraFollow3D].offset.should eq(base_offset)
+    cam[S::CameraFollow3D].pitch.should eq(base_pitch)
+    cam[S::PostProcess3D].depth_of_field.should eq(base_dof)
+
+    # Step inside -> first short frame transitions partway (smooth, not an instant snap)
+    koa << S::Transform3D.new(position: M::Vec3.new(0.0_f32, 2.31_f32, 0.0_f32))
+    world.frame(0.05_f32)
+    mid_in = cam[S::CameraFollow3D].offset.z
+    target_in_z = base_offset.z * TW::Buildings::Plugin::INDOOR_OFFSET_SCALE
+    mid_in.should be < base_offset.z
+    mid_in.should be > target_in_z
+
+    # After settling indoors -> reaches zoomed-in offset, steeper pitch, and closer DoF focus
+    30.times { world.frame(0.05_f32) }
+    in_follow = cam[S::CameraFollow3D]
+    in_follow.offset.x.should be_close(0.0_f32, 0.01_f32)
+    in_follow.offset.y.should be_close(base_offset.y * TW::Buildings::Plugin::INDOOR_OFFSET_SCALE, 0.05_f32)
+    in_follow.offset.z.should be_close(target_in_z, 0.05_f32)
+    (in_follow.pitch || fail("Expected pitch")).should be_close(
+      base_pitch + TW::Buildings::Plugin::INDOOR_PITCH_DELTA, 0.002_f32
+    )
+    in_dof = cam[S::PostProcess3D].depth_of_field || fail("Expected DoF")
+    in_dof.focus_distance.should be < 30.0_f32
+    in_dof.focus_distance.should be > 18.0_f32
+
+    # Step back outside -> transitions partway first, then settles cleanly to outdoor baseline
+    koa << S::Transform3D.new(position: M::Vec3.new(0.0_f32, 0.0_f32, 12.0_f32))
+    world.frame(0.05_f32)
+    mid_out = cam[S::CameraFollow3D].offset.z
+    mid_out.should be > target_in_z
+    mid_out.should be < base_offset.z
+
+    35.times { world.frame(0.05_f32) }
+    cam[S::CameraFollow3D].offset.should eq(base_offset)
+    cam[S::CameraFollow3D].pitch.should eq(base_pitch)
+    cam[S::PostProcess3D].depth_of_field.should eq(base_dof)
+    world.close
+  end
 end

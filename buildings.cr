@@ -558,15 +558,59 @@ module Garnet::Examples::Tideweave
     class Plugin
       include Garnet::Plugin
 
+      # Scale applied to a `CameraFollow3D`'s outdoor offset while the player
+      # is inside an enterable building (zooms in cleanly to frame the room).
+      INDOOR_OFFSET_SCALE = 0.45_f32
+      # Gentle downward pitch tilt (radians) while indoors so the diorama
+      # camera looks comfortably over cut-away front walls into the room.
+      INDOOR_PITCH_DELTA = -0.10_f32
+      # Exponential blend speed (1/s) matching `EnterableBuilding#fade_speed`.
+      INDOOR_ZOOM_SPEED = 5.5_f32
+      # Scale applied to `DepthOfFieldConfig#focus_range` when fully zoomed in.
+      INDOOR_DOF_RANGE_SCALE =   0.80_f32
+      ZOOM_EPSILON           = 0.0005_f32
+
+      private class CameraZoomState
+        property base_offset : M::Vec3
+        property base_pitch : Float32?
+        property base_dof : S::DepthOfFieldConfig?
+        property last_offset : M::Vec3
+        property last_pitch : Float32?
+        property last_dof : S::DepthOfFieldConfig?
+        property zoom_t : Float32 = 0.0_f32
+
+        def initialize(@base_offset, @base_pitch, @base_dof)
+          @last_offset = @base_offset
+          @last_pitch = @base_pitch
+          @last_dof = @base_dof
+        end
+      end
+
+      @camera_zoom = {} of UInt64 => CameraZoomState
+
+      def initialize(
+        *,
+        @indoor_offset_scale : Float32 = INDOOR_OFFSET_SCALE,
+        @indoor_pitch_delta : Float32 = INDOOR_PITCH_DELTA,
+        @zoom_speed : Float32 = INDOOR_ZOOM_SPEED,
+      )
+      end
+
       def build(world : Garnet::World) : Nil
         world.require_plugin(B::Plugin)
         theme_cache = world.resource(ThemeCache) { ThemeCache.new(__DIR__) }
         bp_cache = world.resource(BlueprintCache) { BlueprintCache.shared(__DIR__) }
 
+        world.on_remove(S::CameraFollow3D) { |entity, _| @camera_zoom.delete(entity.id) }
+
         world.schedule.add(:update, order: 4, name: "tideweave.enterable_buildings") do |ecs, _|
           tag_cutaway_targets(ecs)
           spawn_pending_enterables(ecs, bp_cache)
           update_proximity_doors_and_lights(ecs)
+        end
+
+        world.schedule.add(:post_update, order: 20, name: "tideweave.building_camera_zoom") do |ecs, seconds|
+          update_indoor_camera_zoom(ecs, seconds)
         end
 
         world.schedule.add(:update, order: 5, name: "tideweave.dynamic_buildings") do |ecs, _|
@@ -583,6 +627,10 @@ module Garnet::Examples::Tideweave
             build_entity(ecs, entity, cfg, transform, theme_cache, terrain)
           end
         end
+      end
+
+      def close(world : Garnet::World) : Nil
+        @camera_zoom.clear
       end
 
       private def tag_cutaway_targets(world : Garnet::World) : Nil
@@ -694,6 +742,129 @@ module Garnet::Examples::Tideweave
         light_updates.each { |(light_ent, vis)| light_ent << S::Visibility.new(vis) unless light_ent.dead? }
         door_opens.each { |door_ent| B::Components::BuildingDoor.open!(door_ent) unless door_ent.dead? }
         door_closes.each { |door_ent| B::Components::BuildingDoor.close!(door_ent) unless door_ent.dead? }
+      end
+
+      private def any_building_occupied?(world : Garnet::World) : Bool
+        world.query(SpawnedEnterableTag) do |_ent, tag|
+          b_ent = tag.building_entity
+          next if b_ent.dead?
+          return true if b_ent[B::Components::Building]?.try(&.occupied?)
+        end
+        false
+      end
+
+      private def update_indoor_camera_zoom(world : Garnet::World, seconds : Float32) : Nil
+        target_t = any_building_occupied?(world) ? 1.0_f32 : 0.0_f32
+        return if target_t == 0.0_f32 && @camera_zoom.empty?
+
+        dt = seconds.clamp(0.0_f32, 0.1_f32)
+        follow_updates = [] of Tuple(Garnet::Entity, S::CameraFollow3D)
+        pp_updates = [] of Tuple(Garnet::Entity, S::PostProcess3D)
+        finished = [] of UInt64
+
+        world.query(S::CameraFollow3D) do |entity, follow|
+          next if entity.dead?
+          pp = entity[S::PostProcess3D]?
+          state = camera_zoom_state(entity, follow, pp, target_t)
+          next unless state
+
+          state.zoom_t = step_zoom(state.zoom_t, target_t, dt)
+          scale = 1.0_f32 + (@indoor_offset_scale - 1.0_f32) * state.zoom_t
+          offset = state.base_offset * scale
+          pitch = state.base_pitch.try { |base_pitch| base_pitch + @indoor_pitch_delta * state.zoom_t }
+          state.last_offset = offset
+          state.last_pitch = pitch
+
+          follow_updates << {
+            entity,
+            S::CameraFollow3D.new(
+              follow.target, offset, follow.look_offset, follow.smoothing,
+              pitch, follow.yaw, follow.spring_arm?
+            ),
+          }
+
+          if pp && (base_dof = state.base_dof)
+            dof = blended_dof(base_dof, state.base_offset.length, offset.length, scale, state.zoom_t)
+            state.last_dof = dof
+            pp_updates << {entity, with_post_process_dof(pp, dof)}
+          end
+
+          finished << entity.id if target_t == 0.0_f32 && state.zoom_t == 0.0_f32
+        end
+
+        follow_updates.each { |(entity, follow)| entity << follow unless entity.dead? }
+        pp_updates.each { |(entity, pp)| entity << pp unless entity.dead? }
+        finished.each { |id| @camera_zoom.delete(id) }
+      end
+
+      private def camera_zoom_state(
+        entity : Garnet::Entity,
+        follow : S::CameraFollow3D,
+        pp : S::PostProcess3D?,
+        target_t : Float32,
+      ) : CameraZoomState?
+        dof = pp.try(&.depth_of_field)
+        if state = @camera_zoom[entity.id]?
+          sync_zoom_baseline(state, follow, dof)
+          return state
+        end
+        return if target_t == 0.0_f32
+        @camera_zoom[entity.id] = CameraZoomState.new(follow.offset, follow.pitch, dof)
+      end
+
+      private def sync_zoom_baseline(
+        state : CameraZoomState,
+        follow : S::CameraFollow3D,
+        dof : S::DepthOfFieldConfig?,
+      ) : Nil
+        if follow.offset != state.last_offset
+          state.base_offset = follow.offset
+          state.last_offset = follow.offset
+        end
+        if follow.pitch != state.last_pitch
+          state.base_pitch = follow.pitch
+          state.last_pitch = follow.pitch
+        end
+        if dof != state.last_dof
+          state.base_dof = dof
+          state.last_dof = dof
+        end
+      end
+
+      private def step_zoom(current : Float32, target : Float32, dt : Float32) : Float32
+        return current if dt <= 0.0_f32
+        alpha = (1.0_f32 - ::Math.exp((-@zoom_speed * dt).to_f64)).to_f32
+        next_t = current + (target - current) * alpha
+        return target if (target - next_t).abs < ZOOM_EPSILON
+        next_t.clamp(0.0_f32, 1.0_f32)
+      end
+
+      private def blended_dof(
+        base_dof : S::DepthOfFieldConfig,
+        base_dist : Float32,
+        cur_dist : Float32,
+        scale : Float32,
+        zoom_t : Float32,
+      ) : S::DepthOfFieldConfig
+        margin = base_dof.focus_distance - base_dist
+        focus_distance = (cur_dist + margin * scale).clamp(0.5_f32, 10000.0_f32)
+        range_scale = 1.0_f32 + (INDOOR_DOF_RANGE_SCALE - 1.0_f32) * zoom_t
+        S::DepthOfFieldConfig.new(
+          focus_distance,
+          base_dof.focus_range * range_scale,
+          base_dof.near_radius,
+          base_dof.far_radius,
+        )
+      end
+
+      private def with_post_process_dof(
+        pp : S::PostProcess3D,
+        dof : S::DepthOfFieldConfig,
+      ) : S::PostProcess3D
+        S::PostProcess3D.new(
+          pp.bloom, dof, pp.tone_map, pp.color_lut, pp.antialias, pp.skybox,
+          vignette: pp.vignette, skybox_tint: pp.skybox_tint,
+        )
       end
 
       private def collect_cutaway_targets(world : Garnet::World) : Array(M::Vec3)
