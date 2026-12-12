@@ -1,0 +1,378 @@
+{
+  "version": "garnet-building-v1",
+  "id": "arch_reef_lighthouse",
+  "tile_size": 1.0,
+  "palette": {
+    "Floor_0_Slab": {
+      "id": "Floor_0_Slab",
+      "role": "FloorSlab",
+      "glb": "pieces/Floor_0_Slab.glb",
+      "stub_glb": null,
+      "width": 7.878,
+      "height": 2.46,
+      "depth": 8.502,
+      "walkable": true,
+      "pass_through": false
+    },
+    "Floor_0_Wall_Main": {
+      "id": "Floor_0_Wall_Main",
+      "role": "Wall",
+      "glb": "pieces/Floor_0_Wall_Main.glb",
+      "stub_glb": null,
+      "width": 6.5,
+      "height": 11.0,
+      "depth": 7.16,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Roof_Main": {
+      "id": "Roof_Main",
+      "role": "Roof",
+      "glb": "pieces/Roof_Main.glb",
+      "stub_glb": null,
+      "width": 4.4,
+      "height": 7.17,
+      "depth": 4.4,
+      "walkable": false,
+      "pass_through": false
+    }
+  },
+  "floors": [
+    {
+      "index": 0,
+      "name": "Floor_0",
+      "elevation_y": 0.0,
+      "height": 11.2,
+      "cell_size": 1.0,
+      "origin_x": 0.0,
+      "origin_z": 0.0,
+      "cells": [
+        {
+          "gx": -3,
+          "gy": -1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": 0,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": 1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -2,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 0,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 2,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -3,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -2,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 0,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 2,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 3,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -3,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -2,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 0,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 2,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 3,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -3,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -2,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 0,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 2,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 3,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -2,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 0,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 2,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": -1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": 0,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": 1,
+          "room_id": "lighthouse",
+          "walkable": false,
+          "stairwell": false
+        }
+      ],
+      "interior_boxes": [],
+      "tiles": [
+        {
+          "id": "Floor_0_Slab",
+          "tile_id": "Floor_0_Slab",
+          "role": "FloorSlab",
+          "position": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": null,
+          "wall_height": null,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Wall_Main",
+          "tile_id": "Floor_0_Wall_Main",
+          "role": "Wall",
+          "position": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": null,
+          "wall_height": 11.2,
+          "interior": false
+        }
+      ]
+    }
+  ],
+  "roof": {
+    "name": "Roof",
+    "elevation_y": 11.3,
+    "tiles": [
+      {
+        "id": "Roof_Main",
+        "tile_id": "Roof_Main",
+        "role": "Roof",
+        "position": [
+          0.0,
+          11.3,
+          -0.0
+        ],
+        "yaw_deg": 0.0,
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "outward_normal": null,
+        "wall_height": null,
+        "interior": false
+      }
+    ]
+  }
+}

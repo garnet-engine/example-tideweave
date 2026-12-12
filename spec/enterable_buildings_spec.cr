@@ -34,7 +34,7 @@ describe "Tideweave Enterable Modular Buildings" do
     end
   {% end %}
 
-  it "parses all 15 Baloa Cove & Port Solis blueprints with valid palettes and shared interior props" do
+  it "parses all 16 Baloa Cove & Port Solis blueprints with valid palettes and shared interior props" do
     root = File.expand_path("..", __DIR__)
     blueprints = %w[
       assets/buildings/baloa_composed_v1/arch_kora_cottage/building_blueprint.json
@@ -45,6 +45,7 @@ describe "Tideweave Enterable Modular Buildings" do
       assets/buildings/baloa_composed_v1/arch_open_boathouse/building_blueprint.json
       assets/buildings/baloa_composed_v1/arch_market_canopy/building_blueprint.json
       assets/buildings/baloa_composed_v1/arch_reef_watchtower/building_blueprint.json
+      assets/buildings/baloa_composed_v1/arch_reef_lighthouse/building_blueprint.json
       assets/buildings/solis_composed_v1/arch_solis_villa/building_blueprint.json
       assets/buildings/solis_composed_v1/arch_med_townhouse/building_blueprint.json
       assets/buildings/solis_composed_v1/arch_med_townhouse_1s/building_blueprint.json
@@ -73,7 +74,7 @@ describe "Tideweave Enterable Modular Buildings" do
       end
     end
 
-    # Confirm shared interior props resolve across the 15 buildings
+    # Confirm shared interior props resolve across the 16 buildings
     prop_paths.size.should be >= 60
   end
 
