@@ -322,4 +322,70 @@ describe "Tideweave Enterable Modular Buildings" do
     stair_bot.should be < 0.6_f32
     world.close
   end
+
+  it "connects West Harbor Dock flush into Open Boathouse and drops through the central water-slip cutout" do
+    world = Garnet::World.new
+    world.resource(Garnet::Scene::CollisionWorld3D) { Garnet::Scene::CollisionWorld3D.new }
+    world.add_plugin(Garnet::Physics3D::Scene::Plugin.new)
+    world.add_plugin(TW::Buildings::Plugin.new(async: false))
+
+    world.spawn(
+      S::Camera3D.perspective(0.8_f32),
+      S::Transform3D.new(position: M::Vec3.new(-72.0_f32, 12.0_f32, 28.0_f32)),
+    )
+    koa = world.spawn(
+      S::CharacterController3D.new,
+      S::Transform3D.new(position: M::Vec3.new(-74.0_f32, 1.18_f32, 14.0_f32)),
+    )
+    # Lagoon seabed beneath the dock and boathouse (y = -1.80, matching Baloa Cove harbor floor)
+    world.spawn(
+      S::Transform3D.new(position: M::Vec3.new(-80.0_f32, 0.0_f32, 14.0_f32)),
+      S::WalkSurface3D.new(width: 40.0_f32, depth: 40.0_f32, surface_y: -1.80_f32, step_height: 1.4_f32),
+    )
+    world.spawn(
+      S::Transform3D.new(position: M::Vec3.new(-76.0_f32, 1.18_f32, 8.0_f32)),
+      TW::Buildings::TiledDock.new(
+        document: "assets/buildings/baloa_composed_v1/docks/baloa_west_dock.dock.json",
+      ),
+    )
+    boathouse = world.spawn(
+      S::Transform3D.new(position: M::Vec3.new(-80.8_f32, -1.70_f32, 14.0_f32)),
+      TW::Buildings::EnterableBuilding.new(
+        blueprint: "assets/buildings/baloa_composed_v1/arch_open_boathouse/building_blueprint.json",
+        fade_speed: 60.0_f32,
+      ),
+    )
+
+    tag = wait_for_enterable(world, boathouse)
+    world.frame(0.1_f32)
+    collision = world.resource(Garnet::Scene::CollisionWorld3D)
+
+    # Seamless flush crossing from West Harbor Dock across x=-76 into the boathouse east walkway
+    {-74.0_f32, -76.0_f32, -77.5_f32}.each do |world_x|
+      collision.blocked?(world, world_x, 14.0_f32, 0.42_f32, above: 1.4_f32).should be_false
+      collision.sample_ground_y(world, world_x, 14.0_f32, 1.18_f32).should be_close(1.18_f32, 0.05_f32)
+    end
+
+    # U-shaped boathouse walkways (west & north) are walkable at flush deck height ~1.18
+    collision.sample_ground_y(world, -84.2_f32, 14.0_f32, 1.18_f32).should be_close(1.18_f32, 0.05_f32)
+    collision.sample_ground_y(world, -80.8_f32, 10.6_f32, 1.18_f32).should be_close(1.18_f32, 0.05_f32)
+
+    # Central water-slip opening (local x in (-2.4, 2.4), z in (-2.4, 4.8)) has NO walk surface -> drops to water!
+    slip_y = collision.sample_ground_y(world, -80.8_f32, 14.5_f32, 1.18_f32)
+    slip_y.should be < 0.0_f32
+
+    # Front boat-slip opening (+Z) is unblocked; solid back, west, and back-right half-wall still block
+    collision.blocked?(world, -80.8_f32, 18.8_f32, 0.42_f32, above: 1.4_f32).should be_false
+    collision.blocked?(world, -80.8_f32, 9.2_f32, 0.42_f32, above: 1.4_f32).should be_true
+    collision.blocked?(world, -85.6_f32, 14.0_f32, 0.42_f32, above: 1.4_f32).should be_true
+    collision.blocked?(world, -76.0_f32, 10.4_f32, 0.42_f32, above: 1.4_f32).should be_true
+
+    # Stepping onto the boathouse walkway activates roof cutaway
+    koa << S::Transform3D.new(position: M::Vec3.new(-77.5_f32, 1.18_f32, 14.0_f32))
+    3.times { world.frame(0.1_f32) }
+    bcomp = tag.building_entity[B::Components::Building]? || fail("Expected Building component")
+    bcomp.active_floor.should eq(0)
+    (bcomp.roof_entity || fail("Expected roof"))[S::Visibility].visible?.should be_false
+    world.close
+  end
 end

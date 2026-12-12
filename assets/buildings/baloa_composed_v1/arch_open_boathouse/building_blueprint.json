@@ -175,88 +175,11 @@
       "name": "Floor_0",
       "elevation_y": 0.0,
       "height": 6.3,
-      "cell_size": 1.0,
+      "cell_size": 1.2,
       "origin_x": 0.0,
       "origin_z": 0.0,
       "cells": [
         {
-          "gx": -5,
-          "gy": -5,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -5,
-          "gy": -4,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -5,
-          "gy": -3,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -5,
-          "gy": -2,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -5,
-          "gy": -1,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -5,
-          "gy": 0,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -5,
-          "gy": 1,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -5,
-          "gy": 2,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -5,
-          "gy": 3,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -5,
-          "gy": 4,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -4,
-          "gy": -5,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
           "gx": -4,
           "gy": -4,
           "room_id": "main_room",
@@ -308,20 +231,6 @@
         {
           "gx": -4,
           "gy": 3,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -4,
-          "gy": 4,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -3,
-          "gy": -5,
           "room_id": "main_room",
           "walkable": true,
           "stairwell": false
@@ -383,20 +292,6 @@
           "stairwell": false
         },
         {
-          "gx": -3,
-          "gy": 4,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": -2,
-          "gy": -5,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
           "gx": -2,
           "gy": -4,
           "room_id": "main_room",
@@ -450,20 +345,6 @@
           "gy": 3,
           "room_id": "main_room",
           "walkable": false,
-          "stairwell": false
-        },
-        {
-          "gx": -2,
-          "gy": 4,
-          "room_id": "main_room",
-          "walkable": false,
-          "stairwell": false
-        },
-        {
-          "gx": -1,
-          "gy": -5,
-          "room_id": "main_room",
-          "walkable": true,
           "stairwell": false
         },
         {
@@ -523,20 +404,6 @@
           "stairwell": false
         },
         {
-          "gx": -1,
-          "gy": 4,
-          "room_id": "main_room",
-          "walkable": false,
-          "stairwell": false
-        },
-        {
-          "gx": 0,
-          "gy": -5,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
           "gx": 0,
           "gy": -4,
           "room_id": "main_room",
@@ -590,20 +457,6 @@
           "gy": 3,
           "room_id": "main_room",
           "walkable": false,
-          "stairwell": false
-        },
-        {
-          "gx": 0,
-          "gy": 4,
-          "room_id": "main_room",
-          "walkable": false,
-          "stairwell": false
-        },
-        {
-          "gx": 1,
-          "gy": -5,
-          "room_id": "main_room",
-          "walkable": true,
           "stairwell": false
         },
         {
@@ -663,20 +516,6 @@
           "stairwell": false
         },
         {
-          "gx": 1,
-          "gy": 4,
-          "room_id": "main_room",
-          "walkable": false,
-          "stairwell": false
-        },
-        {
-          "gx": 2,
-          "gy": -5,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
           "gx": 2,
           "gy": -4,
           "room_id": "main_room",
@@ -733,20 +572,6 @@
           "stairwell": false
         },
         {
-          "gx": 2,
-          "gy": 4,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 3,
-          "gy": -5,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
           "gx": 3,
           "gy": -4,
           "room_id": "main_room",
@@ -798,83 +623,6 @@
         {
           "gx": 3,
           "gy": 3,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 3,
-          "gy": 4,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 4,
-          "gy": -5,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 4,
-          "gy": -4,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 4,
-          "gy": -3,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 4,
-          "gy": -2,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 4,
-          "gy": -1,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 4,
-          "gy": 0,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 4,
-          "gy": 1,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 4,
-          "gy": 2,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 4,
-          "gy": 3,
-          "room_id": "main_room",
-          "walkable": true,
-          "stairwell": false
-        },
-        {
-          "gx": 4,
-          "gy": 4,
           "room_id": "main_room",
           "walkable": true,
           "stairwell": false
@@ -936,7 +684,13 @@
             1.0
           ],
           "wall_height": 3.45,
-          "interior": false
+          "interior": false,
+          "open_spans": [
+            [
+              -4.98,
+              4.98
+            ]
+          ]
         },
         {
           "id": "Floor_0_Wall_Back",
@@ -1005,7 +759,13 @@
             0.0
           ],
           "wall_height": 3.45,
-          "interior": false
+          "interior": false,
+          "open_spans": [
+            [
+              -2.4,
+              4.8
+            ]
+          ]
         },
         {
           "id": "workbench_0",

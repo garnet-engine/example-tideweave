@@ -442,7 +442,7 @@ module Garnet::Examples::Tideweave
           return door.position[1]
         end
         if box = floor.interior_boxes.first?
-          return box.min[1] > 0.5_f32 ? box.min[1] + 0.26_f32 : floor.elevation_y + 0.10_f32
+          return box.min[1] > 0.5_f32 ? box.min[1] + 0.132_f32 : floor.elevation_y + 0.10_f32
         end
         floor.elevation_y + 0.10_f32
       end
@@ -455,16 +455,24 @@ module Garnet::Examples::Tideweave
       ) : Nil
         blueprint.floors.each_with_index do |floor, idx|
           deck_y = floor_deck_y(floor)
-          floor.interior_boxes.each do |box|
-            cx = (box.min[0] + box.max[0]) * 0.5_f32
-            cz = (box.min[2] + box.max[2]) * 0.5_f32
-            w = (box.max[0] - box.min[0]) + 0.7_f32
-            d = (box.max[2] - box.min[2]) + 0.7_f32
-            world.spawn(
-              S::Transform3D.new(position: M::Vec3.new(cx, 0_f32, cz)),
-              S::WalkSurface3D.new(width: w, depth: d, surface_y: deck_y, slope_z: 0_f32, step_height: 1.4_f32),
-              parent: root,
-            )
+          has_cutout = floor.cell_size > 0_f32 &&
+                       floor.cells.any?(&.walkable?) &&
+                       floor.cells.any? { |cell| !cell.walkable? }
+
+          if has_cutout
+            spawn_cell_walk_surfaces(world, root, floor, deck_y)
+          else
+            floor.interior_boxes.each do |box|
+              cx = (box.min[0] + box.max[0]) * 0.5_f32
+              cz = (box.min[2] + box.max[2]) * 0.5_f32
+              w = (box.max[0] - box.min[0]) + 0.7_f32
+              d = (box.max[2] - box.min[2]) + 0.7_f32
+              world.spawn(
+                S::Transform3D.new(position: M::Vec3.new(cx, 0_f32, cz)),
+                S::WalkSurface3D.new(width: w, depth: d, surface_y: deck_y, slope_z: 0_f32, step_height: 1.4_f32),
+                parent: root,
+              )
+            end
           end
 
           if idx == 0 && deck_y > 0.5_f32
@@ -476,6 +484,109 @@ module Garnet::Examples::Tideweave
             spawn_interior_stairs(world, root, floor, deck_y, next_y, tile_assets)
           end
         end
+      end
+
+      # Greedily merges walkable `BlueprintCell` entries into minimal axis-aligned
+      # `WalkSurface3D` slabs so interior cutouts (e.g. a boathouse boat slip) stay
+      # genuinely open to the water underneath with zero invisible bridge.
+      private def self.spawn_cell_walk_surfaces(
+        world : Garnet::World,
+        root : Garnet::Entity,
+        floor : B::FloorPlan,
+        deck_y : Float32,
+      ) : Nil
+        walkable = Set(Tuple(Int32, Int32)).new
+        cutout = Set(Tuple(Int32, Int32)).new
+        floor.cells.each do |cell|
+          key = {cell.gx, cell.gy}
+          cell.walkable? ? walkable.add(key) : cutout.add(key)
+        end
+        return if walkable.empty?
+
+        merge_walkable_rects(walkable).each do |(x0, z0, x1, z1)|
+          spawn_merged_cell_surface(world, root, floor, deck_y, walkable, cutout, x0, z0, x1, z1)
+        end
+      end
+
+      private def self.merge_walkable_rects(
+        walkable : Set(Tuple(Int32, Int32)),
+      ) : Array(Tuple(Int32, Int32, Int32, Int32))
+        remaining = walkable.dup
+        rects = [] of Tuple(Int32, Int32, Int32, Int32)
+
+        walkable.to_a.sort_by { |(col, row)| {row, col} }.each do |start|
+          next unless remaining.includes?(start)
+          x0, z0 = start
+          x1 = x0
+          while remaining.includes?({x1 + 1, z0})
+            x1 += 1
+          end
+          z1 = z0
+          while (x0..x1).all? { |col| remaining.includes?({col, z1 + 1}) }
+            z1 += 1
+          end
+          (z0..z1).each do |row|
+            (x0..x1).each { |col| remaining.delete({col, row}) }
+          end
+          rects << {x0, z0, x1, z1}
+        end
+        rects
+      end
+
+      private def self.spawn_merged_cell_surface(
+        world : Garnet::World,
+        root : Garnet::Entity,
+        floor : B::FloorPlan,
+        deck_y : Float32,
+        walkable : Set(Tuple(Int32, Int32)),
+        cutout : Set(Tuple(Int32, Int32)),
+        x0 : Int32,
+        z0 : Int32,
+        x1 : Int32,
+        z1 : Int32,
+      ) : Nil
+        cs = floor.cell_size
+        outer_lip = 0.08_f32
+        min_x = floor.origin_x + x0 * cs
+        max_x = floor.origin_x + (x1 + 1) * cs
+        min_z = floor.origin_z + z0 * cs
+        max_z = floor.origin_z + (z1 + 1) * cs
+
+        # Bridge flush seams on outer edges only; never overhang into cutout cells.
+        min_x -= outer_lip if outer_edge_z?(walkable, cutout, x0 - 1, z0..z1)
+        max_x += outer_lip if outer_edge_z?(walkable, cutout, x1 + 1, z0..z1)
+        min_z -= outer_lip if outer_edge_x?(walkable, cutout, x0..x1, z0 - 1)
+        max_z += outer_lip if outer_edge_x?(walkable, cutout, x0..x1, z1 + 1)
+
+        world.spawn(
+          S::Transform3D.new(position: M::Vec3.new((min_x + max_x) * 0.5_f32, 0_f32, (min_z + max_z) * 0.5_f32)),
+          S::WalkSurface3D.new(
+            width: max_x - min_x,
+            depth: max_z - min_z,
+            surface_y: deck_y,
+            slope_z: 0_f32,
+            step_height: 1.4_f32,
+          ),
+          parent: root,
+        )
+      end
+
+      private def self.outer_edge_z?(
+        walkable : Set(Tuple(Int32, Int32)),
+        cutout : Set(Tuple(Int32, Int32)),
+        col : Int32,
+        rows : Range(Int32, Int32),
+      ) : Bool
+        rows.all? { |row| !walkable.includes?({col, row}) && !cutout.includes?({col, row}) }
+      end
+
+      private def self.outer_edge_x?(
+        walkable : Set(Tuple(Int32, Int32)),
+        cutout : Set(Tuple(Int32, Int32)),
+        cols : Range(Int32, Int32),
+        row : Int32,
+      ) : Bool
+        cols.all? { |col| !walkable.includes?({col, row}) && !cutout.includes?({col, row}) }
       end
 
       # Adds front porch deck and front entry stair ramp for elevated Baloa stilt/plinth cottages.
@@ -569,12 +680,13 @@ module Garnet::Examples::Tideweave
           next if !wall.role.wall? || wall.interior?
           normal = wall.local_normal || next
           defn = blueprint.palette[wall.tile_id]? || next
+          next if defn.pass_through?
           wx, wz = wall.position[0], wall.position[2]
 
           if normal.z.abs >= normal.x.abs
-            spawn_x_wall_segments(world, root, wx, wz, defn.width, center_y, half_h, normal.z, doors, tile_assets)
+            spawn_x_wall_segments(world, root, wx, wz, defn.width, center_y, half_h, normal.z, doors, tile_assets, wall.open_spans)
           else
-            spawn_z_wall_segments(world, root, wx, wz, defn.depth, center_y, half_h, normal.x, doors, tile_assets)
+            spawn_z_wall_segments(world, root, wx, wz, defn.depth, center_y, half_h, normal.x, doors, tile_assets, wall.open_spans)
           end
         end
       end
@@ -590,6 +702,7 @@ module Garnet::Examples::Tideweave
         normal_z : Float32,
         doors : Array(B::TilePlacement),
         tile_assets : Hash(String, B::TileAsset),
+        open_spans : Array(Array(Float32))? = nil,
       ) : Nil
         min_x = wx - wall_w * 0.5_f32
         max_x = wx + wall_w * 0.5_f32
@@ -601,6 +714,11 @@ module Garnet::Examples::Tideweave
           g0, g1 = door_span_x(door, tile_assets)
           gaps << {g0 - DOOR_MARGIN, g1 + DOOR_MARGIN}
         end
+
+        open_spans.try(&.each do |span|
+          next unless span.size == 2
+          gaps << {span[0], span[1]}
+        end)
 
         carve_intervals(min_x, max_x, gaps).each do |(s0, s1)|
           len = s1 - s0
@@ -625,6 +743,7 @@ module Garnet::Examples::Tideweave
         normal_x : Float32,
         doors : Array(B::TilePlacement),
         tile_assets : Hash(String, B::TileAsset),
+        open_spans : Array(Array(Float32))? = nil,
       ) : Nil
         min_z = wz - wall_d * 0.5_f32
         max_z = wz + wall_d * 0.5_f32
@@ -637,6 +756,11 @@ module Garnet::Examples::Tideweave
           dz = door.position[2]
           gaps << {dz - width * 0.5_f32 - DOOR_MARGIN, dz + width * 0.5_f32 + DOOR_MARGIN}
         end
+
+        open_spans.try(&.each do |span|
+          next unless span.size == 2
+          gaps << {span[0], span[1]}
+        end)
 
         carve_intervals(min_z, max_z, gaps).each do |(s0, s1)|
           len = s1 - s0

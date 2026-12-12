@@ -43,6 +43,20 @@ private def boot_ocean_world(preset : Ocean::QualityPreset = Ocean::QualityPrese
 end
 
 describe "Tideweave Hybrid Ocean Fluid Dynamics & Sailing" do
+  {% if flag?(:execution_context) %}
+    around_each do |example|
+      err : Exception? = nil
+      Fiber::ExecutionContext::Isolated.new("ocean-spec") do
+        example.run
+      rescue ex
+        err = ex
+      end.wait
+      if failure = err
+        raise failure
+      end
+    end
+  {% end %}
+
   it "evaluates coastal-damped directional Gerstner swells with finite normals and velocities" do
     waves = Ocean::WaveField.new(base_y: -0.32_f32)
     near_pier = waves.swell_mask(0.0_f32, 4.0_f32)
@@ -361,6 +375,54 @@ describe "Tideweave Hybrid Ocean Fluid Dynamics & Sailing" do
       swim.mode.should eq(Ocean::SwimMode::Land)
       scene.world_position_3d(player).y.should be > ocean.waves.base_y + 0.5_f32
       player[S::CharacterController3D].input_enabled?.should be_true
+
+      # 4. Stepping off a raised pier/boathouse edge over deep water plays the directional jump arc into swimming!
+      dock_y = ocean.waves.base_y + 1.50_f32
+      player << S::Transform3D.new(position: V.new(30.0_f32, dock_y, 51.8_f32))
+      if ctrl = player[S::CharacterController3D]?
+        player << ctrl.copy_with(input_enabled: true).with_motion(V.new, V.new(0.0_f32, 0.0_f32, 1.0_f32))
+      end
+      2.times { world.frame(1.0_f32 / 60.0_f32) }
+      swim.mode.should eq(Ocean::SwimMode::Land)
+
+      # Walk forward off the south (+Z) pier edge into deep water -> triggers SwimMode::Jumping!
+      devices.key(Garnet::Input::Key::S, Garnet::Input::Transition::Press)
+      18.times do
+        world.frame(1.0_f32 / 60.0_f32)
+        break if swim.jumping?
+      end
+      devices.key(Garnet::Input::Key::S, Garnet::Input::Transition::Release)
+      swim.jumping?.should be_true
+      player[S::Flipbook3D].texture_asset.should eq(Ocean::SwimmingPlugin::JUMP_SHEET)
+      player[S::Flipbook3D].row.should eq(Ocean::SwimmingPlugin::DOWN_ROW)
+
+      # Parabolic arc lifts Koa above dock height near the apex before plunging into Swimming mode
+      peak_y = scene.world_position_3d(player).y
+      40.times do
+        world.frame(1.0_f32 / 60.0_f32)
+        y = scene.world_position_3d(player).y
+        peak_y = y if y > peak_y
+      end
+      peak_y.should be > ocean.waves.base_y + 1.25_f32
+      swim.swimming?.should be_true
+      player[S::Flipbook3D].texture_asset.should eq(Ocean::SwimmingPlugin::SWIM_SHEET)
+
+      # 5. Standing near a raised pier edge facing open water and pressing Space launches a proactive jump-in!
+      swim.reset_to_land
+      player << S::Transform3D.new(position: V.new(30.0_f32, dock_y, 51.3_f32))
+      if ctrl = player[S::CharacterController3D]?
+        player << ctrl.copy_with(input_enabled: true).with_motion(V.new, V.new(0.0_f32, 0.0_f32, 1.0_f32))
+      end
+      world.frame(1.0_f32 / 60.0_f32)
+      devices.key(Garnet::Input::Key::Space, Garnet::Input::Transition::Press)
+      world.frame(1.0_f32 / 60.0_f32)
+      devices.key(Garnet::Input::Key::Space, Garnet::Input::Transition::Release)
+      swim.jumping?.should be_true
+      player[S::Flipbook3D].texture_asset.should eq(Ocean::SwimmingPlugin::JUMP_SHEET)
+      player[S::Flipbook3D].row.should eq(Ocean::SwimmingPlugin::DOWN_ROW)
+
+      40.times { world.frame(1.0_f32 / 60.0_f32) }
+      swim.swimming?.should be_true
       pier.kill!
     ensure
       world.close

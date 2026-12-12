@@ -4,15 +4,16 @@ require "./sailing"
 
 module Garnet::Examples::Tideweave
   module Ocean
-    # Overworld aquatic locomotion state for Koa: seamless Land <-> Swimming <->
-    # Climbing-out-of-water (onto piers, shore ledges, or the paraw boat deck).
+    # Overworld aquatic locomotion state for Koa: seamless Land <-> Jumping <->
+    # Swimming <-> Climbing-out-of-water (onto piers, shore ledges, or the paraw boat deck).
     enum SwimMode
       Land
       Swimming
       Climbing
+      Jumping
     end
 
-    # World resource tracking Koa's current swimming / climbing state.
+    # World resource tracking Koa's current swimming / climbing / jumping state.
     class SwimState
       property mode : SwimMode = SwimMode::Land
       property position : M::Vec3 = M::Vec3.new
@@ -24,10 +25,18 @@ module Garnet::Examples::Tideweave
       property climb_duration : Float32 = 0.50_f32
       property? climb_boards_boat : Bool = false
       property climb_boat : Garnet::Entity? = nil
+      property jump_from : M::Vec3 = M::Vec3.new
+      property jump_to : M::Vec3 = M::Vec3.new
+      property jump_elapsed : Float32 = 0.0_f32
+      property jump_duration : Float32 = 0.48_f32
+      property jump_peak_lift : Float32 = 0.65_f32
+      property last_land_pos : M::Vec3 = M::Vec3.new
+      property? last_land_valid : Bool = false
       property ledge_push_time : Float32 = 0.0_f32
       property ripple_timer : Float32 = 0.0_f32
       property? boat_prompt_active : Bool = false
       property? ledge_prompt_active : Bool = false
+      property? jump_prompt_active : Bool = false
 
       def swimming? : Bool
         @mode.swimming?
@@ -37,8 +46,12 @@ module Garnet::Examples::Tideweave
         @mode.climbing?
       end
 
+      def jumping? : Bool
+        @mode.jumping?
+      end
+
       def in_water_mode? : Bool
-        @mode.swimming? || @mode.climbing?
+        @mode.swimming? || @mode.climbing? || @mode.jumping?
       end
 
       def reset_to_land : Nil
@@ -47,20 +60,23 @@ module Garnet::Examples::Tideweave
         @climb_elapsed = 0.0_f32
         @climb_boards_boat = false
         @climb_boat = nil
+        @jump_elapsed = 0.0_f32
         @ledge_push_time = 0.0_f32
         @boat_prompt_active = false
         @ledge_prompt_active = false
+        @jump_prompt_active = false
       end
     end
 
-    # ECS plugin adding directional swimming, water-to-boat boarding, and
-    # directional climb-out-of-water mantling onto piers, docks, and shorelines.
+    # ECS plugin adding directional swimming, dock/boathouse jump-into-water arcs,
+    # water-to-boat boarding, and directional climb-out-of-water mantling onto piers.
     class SwimmingPlugin
       include Garnet::Plugin
 
       WALK_SHEET  = "char_koa_walk.png"
       SWIM_SHEET  = "char_koa_swim.png"
       CLIMB_SHEET = "char_koa_climb.png"
+      JUMP_SHEET  = "char_koa_jump.png"
 
       SHEET_COLS = 8
       SHEET_ROWS = 4
@@ -69,12 +85,15 @@ module Garnet::Examples::Tideweave
       RIGHT_ROW  = 2
       UP_ROW     = 3
 
-      SWIM_ENTER_DEPTH =  0.56_f32
-      WADE_EXIT_DEPTH  =  0.34_f32
-      SWIM_SPEED       =   4.6_f32
-      SWIM_SPRINT      =   6.8_f32
-      SWIM_ACCEL       =   7.8_f32
-      SWIM_WATER_OFF_Y = -1.36_f32
+      SWIM_ENTER_DEPTH      =  0.56_f32
+      WADE_EXIT_DEPTH       =  0.34_f32
+      SWIM_SPEED            =   4.6_f32
+      SWIM_SPRINT           =   6.8_f32
+      SWIM_ACCEL            =   7.8_f32
+      SWIM_WATER_OFF_Y      = -1.36_f32
+      JUMP_LEDGE_MIN_HEIGHT =  0.35_f32
+      JUMP_DURATION         =  0.48_f32
+      JUMP_PEAK_LIFT        =  0.65_f32
 
       BOAT_BOARD_DIST =  5.4_f32
       CLIMB_DURATION  = 0.50_f32
@@ -109,6 +128,8 @@ module Garnet::Examples::Tideweave
         swim.ledge_push_time = 0.0_f32
         swim.boat_prompt_active = false
         swim.ledge_prompt_active = false
+        swim.jump_prompt_active = false
+        swim.last_land_valid = false
 
         koa.delete(S::ContactShadow3D)
         koa << S::Transform3D.new(position: swim.position)
@@ -150,6 +171,47 @@ module Garnet::Examples::Tideweave
           koa << ctrl.copy_with(input_enabled: false)
         end
         apply_sheet(koa, CLIMB_SHEET, fps: 0.0_f32, row: row_for_facing(facing), frame: 0, playing: false)
+        true
+      end
+
+      # Begins a directional parabolic jump-into-water animation from an elevated
+      # dock, boathouse walkway, or pier ledge, transitioning into swimming on splashdown.
+      def self.begin_jump_into_water(
+        world : Garnet::World,
+        koa : Garnet::Entity,
+        from : M::Vec3,
+        target_xz : M::Vec3,
+        facing : M::Vec3,
+      ) : Bool
+        return false if koa.dead?
+        swim = world.resource(SwimState)
+        ocean = world.resource(Simulation)
+        wy = ocean.sample_for_body(target_xz.x, target_xz.z, 0.35_f32).height
+
+        horiz = M::Vec3.new(facing.x, 0.0_f32, facing.z)
+        hlen = horiz.length
+        dir = hlen > 1e-4_f32 ? horiz / hlen : swim.facing
+
+        swim.mode = SwimMode::Jumping
+        swim.velocity = M::Vec3.new
+        swim.facing = dir
+        swim.position = from
+        swim.jump_from = from
+        swim.jump_to = M::Vec3.new(target_xz.x, wy + SWIM_WATER_OFF_Y, target_xz.z)
+        swim.jump_elapsed = 0.0_f32
+        swim.jump_duration = JUMP_DURATION
+        swim.jump_peak_lift = JUMP_PEAK_LIFT
+        swim.boat_prompt_active = false
+        swim.ledge_prompt_active = false
+        swim.jump_prompt_active = false
+        swim.last_land_valid = false
+
+        koa.delete(S::ContactShadow3D)
+        koa << S::Transform3D.new(position: from)
+        if ctrl = koa[S::CharacterController3D]?
+          koa << ctrl.copy_with(input_enabled: false).with_motion(M::Vec3.new, dir)
+        end
+        apply_sheet(koa, JUMP_SHEET, fps: 0.0_f32, row: row_for_facing(dir), frame: 0, playing: false)
         true
       end
 
@@ -232,6 +294,7 @@ module Garnet::Examples::Tideweave
         when .land?     then check_water_entry(world, koa, swim)
         when .swimming? then step_active_swim(world, koa, swim, sailing, dt)
         when .climbing? then step_active_climb(world, koa, swim, dt)
+        when .jumping?  then step_active_jump(world, koa, swim, dt)
         end
       end
 
@@ -244,22 +307,199 @@ module Garnet::Examples::Tideweave
         collision = world.resource?(Garnet::Scene::CollisionWorld3D) || return
         pos = @scene.world_position_3d(koa)
         water_y = ocean.sample_for_body(pos.x, pos.z, 0.35_f32).height
-        ground_y = collision.sample_ground_y(world, pos.x, pos.z, pos.y)
+        ground_y = sample_land_or_seabed_y(world, pos.x, pos.z, pos.y, water_y)
 
-        # Ensure Koa's walk flipbook matches our directional walk sheet on land.
-        if (fb = koa[S::Flipbook3D]?) && fb.texture_asset != WALK_SHEET && fb.texture_asset != SWIM_SHEET && fb.texture_asset != CLIMB_SHEET
-          SwimmingPlugin.apply_sheet(koa, WALK_SHEET, fps: 10.0_f32, row: DOWN_ROW, frame: 0, playing: false)
+        ensure_land_sheet(koa)
+
+        if water_y - ground_y > SWIM_ENTER_DEPTH &&
+           (pos.y < water_y + 0.25_f32 || (swim.last_land_valid? && swim.last_land_pos.y > water_y + JUMP_LEDGE_MIN_HEIGHT))
+          enter_or_jump_into_water(world, koa, swim, ocean, collision, pos, water_y)
+          return
         end
 
-        if water_y - ground_y > SWIM_ENTER_DEPTH && pos.y < water_y + 0.25_f32
-          if shadow = koa[S::ContactShadow3D]?
-            @saved_shadow = shadow
-          end
-          if ctrl = koa[S::CharacterController3D]?
-            swim.facing = ctrl.facing
-          end
+        # Remember Koa's latest elevated footing so stepping off a dock or boathouse
+        # ledge launches a jump arc instead of snapping directly underwater.
+        swim.last_land_pos = pos
+        swim.last_land_valid = true
+
+        check_proactive_ledge_jump(world, koa, swim, ocean, collision, pos, water_y)
+      end
+
+      private def ensure_land_sheet(koa : Garnet::Entity) : Nil
+        fb = koa[S::Flipbook3D]? || return
+        known = fb.texture_asset == WALK_SHEET || fb.texture_asset == SWIM_SHEET ||
+                fb.texture_asset == CLIMB_SHEET || fb.texture_asset == JUMP_SHEET
+        return if known
+        SwimmingPlugin.apply_sheet(koa, WALK_SHEET, fps: 10.0_f32, row: DOWN_ROW, frame: 0, playing: false)
+      end
+
+      private def enter_or_jump_into_water(
+        world : Garnet::World,
+        koa : Garnet::Entity,
+        swim : SwimState,
+        ocean : Simulation,
+        collision : Garnet::Scene::CollisionWorld3D,
+        pos : M::Vec3,
+        water_y : Float32,
+      ) : Nil
+        save_shadow_and_facing(koa, swim)
+        if swim.last_land_valid? && swim.last_land_pos.y > water_y + JUMP_LEDGE_MIN_HEIGHT
+          step_delta = M::Vec3.new(pos.x - swim.last_land_pos.x, 0.0_f32, pos.z - swim.last_land_pos.z)
+          dir = step_delta.length > 0.02_f32 ? step_delta.normalized : swim.facing
+          target = resolve_jump_landing(world, ocean, collision, swim.last_land_pos, dir, fallback: pos)
+          SwimmingPlugin.begin_jump_into_water(world, koa, swim.last_land_pos, target, dir)
+        else
           SwimmingPlugin.enter_water_at(world, koa, pos)
         end
+      end
+
+      private def check_proactive_ledge_jump(
+        world : Garnet::World,
+        koa : Garnet::Entity,
+        swim : SwimState,
+        ocean : Simulation,
+        collision : Garnet::Scene::CollisionWorld3D,
+        pos : M::Vec3,
+        water_y : Float32,
+      ) : Nil
+        unless pos.y > water_y + JUMP_LEDGE_MIN_HEIGHT
+          swim.jump_prompt_active = false
+          return
+        end
+
+        facing = koa[S::CharacterController3D]?.try(&.facing) || swim.facing
+        target = find_jumpable_water_edge(world, ocean, collision, pos, facing)
+        unless target
+          swim.jump_prompt_active = false
+          return
+        end
+
+        unless swim.jump_prompt_active?
+          swim.jump_prompt_active = true
+          koa << S::FloatingPopup.new(
+            text: "Press Space to jump in",
+            color: Garnet::Color.srgb(0.62_f32, 0.96_f32, 1.0_f32),
+            lifetime: 2.0_f32,
+            rise_speed: 0.5_f32,
+            offset: M::Vec3.new(0.0_f32, 2.4_f32, 0.0_f32),
+          )
+        end
+        if space_pressed?(world)
+          save_shadow_and_facing(koa, swim)
+          SwimmingPlugin.begin_jump_into_water(world, koa, pos, target, facing)
+        end
+      end
+
+      private def save_shadow_and_facing(koa : Garnet::Entity, swim : SwimState) : Nil
+        if shadow = koa[S::ContactShadow3D]?
+          @saved_shadow = shadow
+        end
+        if ctrl = koa[S::CharacterController3D]?
+          swim.facing = ctrl.facing
+        end
+      end
+
+      private def space_pressed?(world : Garnet::World) : Bool
+        devices = world.resource?(Garnet::Input::Devices) || return false
+        devices.keyboard.pressed?(Garnet::Input::Key::Space)
+      end
+
+      # Probes ahead from an elevated dock/boathouse ledge to detect open deep water
+      # right beyond the edge (mirror of `find_climbable_ledge`).
+      private def find_jumpable_water_edge(
+        world : Garnet::World,
+        ocean : Simulation,
+        collision : Garnet::Scene::CollisionWorld3D,
+        pos : M::Vec3,
+        facing : M::Vec3,
+      ) : M::Vec3?
+        horiz = M::Vec3.new(facing.x, 0.0_f32, facing.z)
+        hlen = horiz.length
+        return nil if hlen <= 1e-4_f32
+        dir = horiz / hlen
+
+        edge_seen = false
+        best : M::Vec3? = nil
+        {0.85_f32, 1.45_f32, 2.05_f32}.each_with_index do |dist, idx|
+          # Only show the jump prompt / allow Space-jump when standing near an actual edge.
+          break if idx == 2 && !edge_seen
+          px = pos.x + dir.x * dist
+          pz = pos.z + dir.z * dist
+          break if collision.blocked?(world, px, pz, 0.35_f32, above: pos.y + 0.25_f32)
+          wy = ocean.sample_for_body(px, pz, 0.35_f32).height
+          gy = sample_land_or_seabed_y(world, px, pz, pos.y, wy)
+          if wy - gy > SWIM_ENTER_DEPTH
+            edge_seen = true
+            best = M::Vec3.new(px, wy, pz)
+          elsif edge_seen
+            # Do not jump across a narrow slip onto a far walkway.
+            break
+          end
+        end
+        best
+      end
+
+      # Projects a step-off from an elevated dock/boathouse edge forward over open water
+      # while avoiding any solid wall/post or landing back on a far walkway.
+      private def resolve_jump_landing(
+        world : Garnet::World,
+        ocean : Simulation,
+        collision : Garnet::Scene::CollisionWorld3D,
+        from : M::Vec3,
+        dir : M::Vec3,
+        fallback : M::Vec3,
+      ) : M::Vec3
+        best = fallback
+        {0.75_f32, 1.20_f32, 1.65_f32}.each do |dist|
+          px = from.x + dir.x * dist
+          pz = from.z + dir.z * dist
+          break if collision.blocked?(world, px, pz, 0.40_f32, above: from.y + 0.25_f32)
+          wy = ocean.sample_for_body(px, pz, 0.35_f32).height
+          gy = sample_land_or_seabed_y(world, px, pz, from.y, wy)
+          break unless wy - gy > SWIM_ENTER_DEPTH
+          best = M::Vec3.new(px, wy, pz)
+        end
+        best
+      end
+
+      # Samples terrain + walkable decks at `(x, z)`, falling back to deep open ocean
+      # (`water_y - 4.0`) instead of `current_y` when beyond the terrain mesh bounds.
+      private def sample_land_or_seabed_y(
+        world : Garnet::World,
+        x : Float32,
+        z : Float32,
+        current_y : Float32,
+        water_y : Float32,
+      ) : Float32
+        best : Float32? = world.resource?(Garnet::Scene::TerrainSampler).try(&.sample_height(world, x, z))
+        world.query(S::WalkSurface3D) do |entity, surf|
+          next if entity.dead?
+          sy = walk_surface_y_at(entity, surf, x, z, pad: 0.0_f32)
+          next unless sy
+          next if sy > current_y + surf.step_height
+          best = best ? {best, sy}.max : sy
+        end
+        best || (water_y - 4.0_f32)
+      end
+
+      private def walk_surface_y_at(
+        entity : Garnet::Entity,
+        surf : S::WalkSurface3D,
+        x : Float32,
+        z : Float32,
+        *,
+        pad : Float32 = 0.0_f32,
+      ) : Float32?
+        mat = @scene.world_transform_3d(entity)
+        ox = mat[0, 3]; oy = mat[1, 3]; oz = mat[2, 3]
+        yaw = ::Math.atan2(mat[0, 2].to_f64, mat[2, 2].to_f64).to_f32
+        ca = ::Math.cos(yaw.to_f64).to_f32
+        sa = ::Math.sin(yaw.to_f64).to_f32
+        dx = x - ox; dz = z - oz
+        lx = dx * ca - dz * sa
+        lz = dx * sa + dz * ca
+        return nil unless lx.abs <= surf.width * 0.5_f32 + pad && lz.abs <= surf.depth * 0.5_f32 + pad
+        oy + surf.surface_y + lz * surf.slope_z
       end
 
       private def step_active_swim(
@@ -316,7 +556,7 @@ module Garnet::Examples::Tideweave
           resolved = collision.resolve_xz(world, M::Vec3.new(next_x, water_y, next_z), 0.48_f32, ignore: koa)
           next_x = resolved.x
           next_z = resolved.z
-          ground_y = collision.sample_ground_y(world, next_x, next_z, water_y)
+          ground_y = sample_land_or_seabed_y(world, next_x, next_z, water_y, water_y)
           if water_y - ground_y < WADE_EXIT_DEPTH
             exit_to_land(koa, swim, M::Vec3.new(next_x, ground_y, next_z))
             return
@@ -481,16 +721,8 @@ module Garnet::Examples::Tideweave
         best : Float32? = world.resource?(Garnet::Scene::TerrainSampler).try(&.sample_height(world, x, z))
         world.query(S::WalkSurface3D) do |entity, surf|
           next if entity.dead?
-          mat = @scene.world_transform_3d(entity)
-          ox = mat[0, 3]; oy = mat[1, 3]; oz = mat[2, 3]
-          yaw = ::Math.atan2(mat[0, 2].to_f64, mat[2, 2].to_f64).to_f32
-          ca = ::Math.cos(yaw.to_f64).to_f32
-          sa = ::Math.sin(yaw.to_f64).to_f32
-          dx = x - ox; dz = z - oz
-          lx = dx * ca - dz * sa
-          lz = dx * sa + dz * ca
-          next unless lx.abs <= surf.width * 0.5_f32 + 0.15_f32 && lz.abs <= surf.depth * 0.5_f32 + 0.15_f32
-          sy = oy + surf.surface_y + lz * surf.slope_z
+          sy = walk_surface_y_at(entity, surf, x, z, pad: 0.15_f32)
+          next unless sy
           next if sy > water_y + 2.2_f32
           best = best ? {best, sy}.max : sy
         end
@@ -541,9 +773,49 @@ module Garnet::Examples::Tideweave
         end
       end
 
+      private def step_active_jump(world : Garnet::World, koa : Garnet::Entity, swim : SwimState, dt : Float32) : Nil
+        swim.jump_elapsed += dt
+        t = (swim.jump_elapsed / {swim.jump_duration, 0.05_f32}.max).clamp(0.0_f32, 1.0_f32)
+
+        # Ballistic jump arc: spring upward above the dock edge (apex ~t=0.30) then plunge into water.
+        y0 = swim.jump_from.y
+        y1 = swim.jump_to.y
+        drop = {y0 - y1, 0.05_f32}.max
+        lift = swim.jump_peak_lift
+        b = 2.0_f32 * lift + ::Math.sqrt((4.0_f32 * lift * lift + 4.0_f32 * lift * drop).to_f64).to_f32
+        c = b + drop
+        cy = y0 + b * t - c * t * t
+
+        ease_xz = (t * (1.15_f32 - 0.15_f32 * t)).clamp(0.0_f32, 1.0_f32)
+        cx = swim.jump_from.x + (swim.jump_to.x - swim.jump_from.x) * ease_xz
+        cz = swim.jump_from.z + (swim.jump_to.z - swim.jump_from.z) * ease_xz
+
+        swim.position = M::Vec3.new(cx, cy, cz)
+        koa << S::Transform3D.new(position: swim.position)
+        if ctrl = koa[S::CharacterController3D]?
+          koa << ctrl.copy_with(input_enabled: false).with_motion(M::Vec3.new, swim.facing)
+        end
+
+        frame = (t * (SHEET_COLS - 1).to_f32).round.to_i.clamp(0, SHEET_COLS - 1)
+        SwimmingPlugin.apply_sheet(
+          koa,
+          JUMP_SHEET,
+          fps: 0.0_f32,
+          row: SwimmingPlugin.row_for_facing(swim.facing),
+          frame: frame,
+          playing: false,
+        )
+
+        if t >= 1.0_f32
+          SwimmingPlugin.enter_water_at(world, koa, swim.jump_to)
+        end
+      end
+
       private def exit_to_land(koa : Garnet::Entity, swim : SwimState, land_pos : M::Vec3) : Nil
         facing = swim.facing
         swim.reset_to_land
+        swim.last_land_pos = land_pos
+        swim.last_land_valid = true
         koa << S::Transform3D.new(position: land_pos)
         koa << @saved_shadow
         if ctrl = koa[S::CharacterController3D]?
