@@ -1832,10 +1832,14 @@ module Garnet::Examples::Tideweave
       end
 
       private def compute_renderer(world : Garnet::World) : G::DrawingRenderer?
-        renderer = world.resource?(Garnet::App::Presenter).try(&.drawing_renderer)
-        return nil unless renderer
-        feats = renderer.features
-        (feats.compute? && feats.storage_images?) ? renderer : nil
+        {% if Garnet.has_constant?(:App) && Garnet::App.has_constant?(:Presenter) %}
+          renderer = world.resource?(Garnet::App::Presenter).try(&.drawing_renderer)
+          return nil unless renderer
+          feats = renderer.features
+          (feats.compute? && feats.storage_images?) ? renderer : nil
+        {% else %}
+          nil
+        {% end %}
       end
 
       private def dispatch_gpu_swe(world : Garnet::World, sim : Simulation, renderer : G::DrawingRenderer) : Nil
