@@ -7260,6 +7260,64 @@
         ]
       },
       {
+        "id": "dock_west_harbor",
+        "name": "West Harbor Dock",
+        "components": [
+          {
+            "type": "garnet.transform3d",
+            "version": 1,
+            "values": {
+              "x": -76.0,
+              "y": 1.18,
+              "z": 8.0,
+              "rx": 0.0,
+              "ry": 0.0,
+              "rz": 0.0,
+              "sx": 1.0,
+              "sy": 1.0,
+              "sz": 1.0
+            }
+          },
+          {
+            "type": "tideweave.tiled_dock",
+            "version": 1,
+            "values": {
+              "document": "assets/buildings/baloa_composed_v1/docks/baloa_west_dock.dock.json",
+              "lantern_lights": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "dock_east_lighthouse",
+        "name": "East Lighthouse Pier",
+        "components": [
+          {
+            "type": "garnet.transform3d",
+            "version": 1,
+            "values": {
+              "x": 36.0,
+              "y": 1.18,
+              "z": 0.0,
+              "rx": 0.0,
+              "ry": 0.0,
+              "rz": 0.0,
+              "sx": 1.0,
+              "sy": 1.0,
+              "sz": 1.0
+            }
+          },
+          {
+            "type": "tideweave.tiled_dock",
+            "version": 1,
+            "values": {
+              "document": "assets/buildings/baloa_composed_v1/docks/baloa_east_dock.dock.json",
+              "lantern_lights": true
+            }
+          }
+        ]
+      },
+      {
         "id": "baloa_grass",
         "name": "Meadow Grass Field",
         "components": [
@@ -7408,191 +7466,6 @@
         ]
       },
       {
-        "id": "bw_west_1",
-        "name": "Boardwalk",
-        "components": [
-          {
-            "type": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": -39.0,
-              "y": 1.05,
-              "z": 13.0,
-              "rx": 0.0,
-              "ry": -0.14,
-              "rz": 0.0,
-              "sx": 2.4,
-              "sy": 1.0,
-              "sz": 1.04
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/arch_boardwalk.glb"
-            }
-          },
-          {
-            "type": "garnet.walk_surface3d",
-            "version": 1,
-            "values": {
-              "width": 24.0,
-              "depth": 5.2,
-              "surface_y": 0.13
-            }
-          }
-        ]
-      },
-      {
-        "id": "bw_west_2",
-        "name": "Boardwalk",
-        "components": [
-          {
-            "type": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": -58.5,
-              "y": 1.05,
-              "z": 16.0,
-              "rx": 0.0,
-              "ry": -0.16,
-              "rz": 0.0,
-              "sx": 2.65,
-              "sy": 1.0,
-              "sz": 1.08
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/arch_boardwalk.glb"
-            }
-          },
-          {
-            "type": "garnet.walk_surface3d",
-            "version": 1,
-            "values": {
-              "width": 26.5,
-              "depth": 5.4,
-              "surface_y": 0.13
-            }
-          }
-        ]
-      },
-      {
-        "id": "bw_west_3",
-        "name": "Boardwalk",
-        "components": [
-          {
-            "type": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": -74.0,
-              "y": 1.05,
-              "z": 8.5,
-              "rx": 0.0,
-              "ry": 0.72,
-              "rz": 0.0,
-              "sx": 1.8,
-              "sy": 1.0,
-              "sz": 1.04
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/arch_boardwalk.glb"
-            }
-          },
-          {
-            "type": "garnet.walk_surface3d",
-            "version": 1,
-            "values": {
-              "width": 18.0,
-              "depth": 5.2,
-              "surface_y": 0.13
-            }
-          }
-        ]
-      },
-      {
-        "id": "bw_west_4",
-        "name": "Boardwalk",
-        "components": [
-          {
-            "type": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": -56.0,
-              "y": 1.05,
-              "z": 26.5,
-              "rx": 0.0,
-              "ry": 0.36,
-              "rz": 0.0,
-              "sx": 1.7,
-              "sy": 1.0,
-              "sz": 0.92
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/arch_boardwalk.glb"
-            }
-          },
-          {
-            "type": "garnet.walk_surface3d",
-            "version": 1,
-            "values": {
-              "width": 17.0,
-              "depth": 4.6,
-              "surface_y": 0.13
-            }
-          }
-        ]
-      },
-      {
-        "id": "bw_beach_pier",
-        "name": "Boardwalk",
-        "components": [
-          {
-            "type": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": -4.0,
-              "y": 0.72,
-              "z": 21.5,
-              "rx": 0.0,
-              "ry": 0.1,
-              "rz": 0.0,
-              "sx": 0.58,
-              "sy": 1.0,
-              "sz": 2.7
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/arch_boardwalk.glb"
-            }
-          },
-          {
-            "type": "garnet.walk_surface3d",
-            "version": 1,
-            "values": {
-              "width": 5.8,
-              "depth": 13.5,
-              "surface_y": 0.13
-            }
-          }
-        ]
-      },
-      {
         "id": "bw_switchback_landing",
         "name": "Boardwalk",
         "components": [
@@ -7624,117 +7497,6 @@
             "values": {
               "width": 19.0,
               "depth": 4.6,
-              "surface_y": 0.13
-            }
-          }
-        ]
-      },
-      {
-        "id": "bw_east_1",
-        "name": "Boardwalk",
-        "components": [
-          {
-            "type": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": 42.0,
-              "y": 1.05,
-              "z": 6.5,
-              "rx": 0.0,
-              "ry": -0.2,
-              "rz": 0.0,
-              "sx": 1.8,
-              "sy": 1.0,
-              "sz": 0.96
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/arch_boardwalk.glb"
-            }
-          },
-          {
-            "type": "garnet.walk_surface3d",
-            "version": 1,
-            "values": {
-              "width": 18.0,
-              "depth": 4.8,
-              "surface_y": 0.13
-            }
-          }
-        ]
-      },
-      {
-        "id": "bw_east_2",
-        "name": "Boardwalk",
-        "components": [
-          {
-            "type": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": 59.0,
-              "y": 1.05,
-              "z": 10.5,
-              "rx": 0.0,
-              "ry": 0.14,
-              "rz": 0.0,
-              "sx": 1.8,
-              "sy": 1.0,
-              "sz": 0.96
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/arch_boardwalk.glb"
-            }
-          },
-          {
-            "type": "garnet.walk_surface3d",
-            "version": 1,
-            "values": {
-              "width": 18.0,
-              "depth": 4.8,
-              "surface_y": 0.13
-            }
-          }
-        ]
-      },
-      {
-        "id": "bw_east_3",
-        "name": "Boardwalk",
-        "components": [
-          {
-            "type": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": 73.5,
-              "y": 1.05,
-              "z": 9.2,
-              "rx": 0.0,
-              "ry": -0.08,
-              "rz": 0.0,
-              "sx": 1.4,
-              "sy": 1.0,
-              "sz": 2.2
-            }
-          },
-          {
-            "type": "garnet.model3d",
-            "version": 1,
-            "values": {
-              "asset": "models/arch_boardwalk.glb"
-            }
-          },
-          {
-            "type": "garnet.walk_surface3d",
-            "version": 1,
-            "values": {
-              "width": 14.0,
-              "depth": 11.0,
               "surface_y": 0.13
             }
           }
@@ -7816,11 +7578,11 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -84.96,
+              "x": -80.8,
               "y": -1.7,
-              "z": 16.78,
+              "z": 14.0,
               "rx": 0.0,
-              "ry": 0.72,
+              "ry": 0.0,
               "rz": 0.0,
               "sx": 1.0,
               "sy": 1.0,
@@ -7850,11 +7612,11 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -66.5,
+              "x": -60.8,
               "y": 1.18,
-              "z": 14.5,
+              "z": 10.2,
               "rx": 0.0,
-              "ry": -0.24,
+              "ry": -0.15,
               "rz": 0.0,
               "sx": 1.0,
               "sy": 1.0,
@@ -7887,11 +7649,11 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -71.0,
+              "x": -65.5,
               "y": 1.18,
-              "z": 12.2,
+              "z": 10.4,
               "rx": 0.0,
-              "ry": 0.35,
+              "ry": 0.2,
               "rz": 0.0,
               "sx": 1.0,
               "sy": 1.0,
@@ -7929,9 +7691,9 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -47.2,
+              "x": -36.5,
               "y": 1.18,
-              "z": 14.2,
+              "z": 13.4,
               "rx": 0.0,
               "ry": 0.3,
               "rz": 0.0,
@@ -7978,11 +7740,11 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -75.0,
+              "x": -65.8,
               "y": 1.18,
-              "z": 9.4,
+              "z": 17.6,
               "rx": 0.0,
-              "ry": -0.45,
+              "ry": -0.35,
               "rz": 0.0,
               "sx": 0.9,
               "sy": 0.9,
@@ -8027,11 +7789,11 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -47.0,
-              "y": 0.35,
-              "z": -7.5,
+              "x": -58.2,
+              "y": 1.18,
+              "z": 10.0,
               "rx": 0.0,
-              "ry": -0.22,
+              "ry": 0.0,
               "rz": 0.0,
               "sx": 1.0,
               "sy": 1.0,
@@ -8069,41 +7831,6 @@
         ]
       },
       {
-        "id": "lantern_west_1",
-        "instance": "tideweave.props.street_lantern",
-        "overrides": [
-          {
-            "node": "street_lantern",
-            "component": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": -51.0,
-              "y": 1.16,
-              "z": 14.2
-            }
-          }
-        ],
-        "name": "Lantern Post"
-      },
-      {
-        "id": "lantern_west_2",
-        "instance": "tideweave.props.street_lantern",
-        "overrides": [
-          {
-            "node": "street_lantern",
-            "component": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": -68.5,
-              "y": 1.16,
-              "z": 18.8,
-              "ry": 3.142
-            }
-          }
-        ],
-        "name": "Lantern Post"
-      },
-      {
         "id": "paraw_west_1",
         "name": "Paraw Boat",
         "components": [
@@ -8111,11 +7838,11 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -58.0,
+              "x": -55.2,
               "y": -0.2,
-              "z": 37.0,
+              "z": 26.5,
               "rx": 0.0,
-              "ry": 0.36,
+              "ry": 0.12,
               "rz": 0.0,
               "sx": 1.15,
               "sy": 1.15,
@@ -8576,23 +8303,6 @@
             }
           }
         ]
-      },
-      {
-        "id": "lantern_pier",
-        "instance": "tideweave.props.street_lantern",
-        "overrides": [
-          {
-            "node": "street_lantern",
-            "component": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": -7.2,
-              "y": 0.8,
-              "z": 26.5
-            }
-          }
-        ],
-        "name": "Lantern Post"
       },
       {
         "id": "lantern_beach_east",
@@ -9762,9 +9472,9 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": 74.5,
-              "y": 1.05,
-              "z": 3.5,
+              "x": 74.0,
+              "y": 1.18,
+              "z": 5.5,
               "rx": 0.0,
               "ry": 0.0,
               "rz": 0.0,
@@ -9831,41 +9541,6 @@
         ]
       },
       {
-        "id": "lantern_east_1",
-        "instance": "tideweave.props.street_lantern",
-        "overrides": [
-          {
-            "node": "street_lantern",
-            "component": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": 50.0,
-              "y": 1.12,
-              "z": 9.0
-            }
-          }
-        ],
-        "name": "Lantern Post"
-      },
-      {
-        "id": "lantern_east_2",
-        "instance": "tideweave.props.street_lantern",
-        "overrides": [
-          {
-            "node": "street_lantern",
-            "component": "garnet.transform3d",
-            "version": 1,
-            "values": {
-              "x": 66.5,
-              "y": 1.12,
-              "z": 12.5,
-              "ry": 3.142
-            }
-          }
-        ],
-        "name": "Lantern Post"
-      },
-      {
         "id": "paraw_east",
         "name": "Reef Paraw",
         "components": [
@@ -9873,11 +9548,11 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": 71.0,
+              "x": 69.2,
               "y": -0.18,
-              "z": 23.0,
+              "z": 19.5,
               "rx": 0.0,
-              "ry": -0.45,
+              "ry": -0.15,
               "rz": 0.0,
               "sx": 1.25,
               "sy": 1.25,
@@ -13881,9 +13556,9 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -52.0,
+              "x": -44.0,
               "y": 1.18,
-              "z": 15.2,
+              "z": 14.2,
               "rx": 0.0,
               "ry": 0.0,
               "rz": 0.0,

@@ -98,6 +98,35 @@ module Garnet::Examples::Tideweave
       end
     end
 
+    @[Garnet::SceneData::Component(
+      id: "tideweave.tiled_dock",
+      version: 1,
+      label: "Tiled Dock",
+      category: "Architecture",
+      description: "Dynamically auto-tiles a contiguous 3D dock network from a garnet-dock-v1 grid document with curbs, bollards, railings, lanterns, beach stairs, and merged walkable surfaces",
+    )]
+    struct TiledDock < Garnet::Component
+      include Garnet::SceneData::Authored
+
+      @[Garnet::SceneData::Property(label: "Dock Document")]
+      getter document : String = ""
+
+      @[Garnet::SceneData::Property(label: "Lantern Lights")]
+      getter? lantern_lights : Bool = true
+
+      def initialize(@document : String = "", @lantern_lights : Bool = true)
+      end
+    end
+
+    # Tag attached once a `TiledDock` entity has been compiled & spawned.
+    struct SpawnedDockTag < Garnet::Component
+      getter dock_entity : Garnet::Entity
+      getter document : String
+
+      def initialize(@dock_entity : Garnet::Entity, @document : String = "")
+      end
+    end
+
     # Shared cache of parsed `Blueprint`s, loaded GLB `TileAsset`s, and deduplicated
     # GPU `Texture`s across every enterable building and shared interior prop.
     class BlueprintCache
@@ -111,6 +140,7 @@ module Garnet::Examples::Tideweave
       getter textures = {} of String => G::Texture
       getter tiles = {} of String => B::TileAsset
       getter blueprints = {} of String => B::Blueprint
+      getter docks = {} of String => Tuple(B::DockDocument, B::Blueprint)
       @decoder : G::ImageDecoder = G::STBDecoder.new
       @lock = Mutex.new
       @texture_lock = Mutex.new
@@ -132,6 +162,52 @@ module Garnet::Examples::Tideweave
         parsed = B::Blueprint.from_json(File.read(path))
         bp = @lock.synchronize { @blueprints[path] ||= parsed }
         {bp, File.dirname(path)}
+      end
+
+      def fetch_dock(rel : String) : Tuple(B::DockDocument, B::Blueprint, String)?
+        path = resolve_path(rel)
+        return nil unless File.file?(path)
+        if cached = @lock.synchronize { @docks[path]? }
+          return {cached[0], cached[1], File.dirname(path)}
+        end
+        doc = B::DockDocument.from_json(File.read(path))
+        bp = B::DockSolver.to_blueprint(doc)
+        entry = @lock.synchronize { @docks[path] ||= {doc, bp} }
+        {entry[0], entry[1], File.dirname(path)}
+      end
+
+      def preload_docks(dock_rels : Enumerable(String), jobs : Garnet::Jobs) : Nil
+        missing = [] of Tuple(String, String, String?, Bool)
+        seen = Set(String).new
+
+        dock_rels.each do |rel|
+          fetched = fetch_dock(rel) || next
+          _, bp, bp_dir = fetched
+          bp.palette.each_value do |defn|
+            full_abs = File.expand_path(defn.glb, bp_dir)
+            key = "#{full_abs}|"
+            next unless seen.add?(key)
+            next if @lock.synchronize { @tiles.has_key?(key) }
+            missing << {key, full_abs, nil, false}
+          end
+        end
+        return if missing.empty?
+
+        results = Array(B::TileAsset?).new(missing.size, nil)
+        jobs.parallel_for(missing.size, chunk_size: 1) do |range, _|
+          range.each do |idx|
+            _, full_abs, stub_abs, is_prop = missing[idx]
+            results[idx] = load_tile_uncached(full_abs, stub_abs, is_prop)
+          end
+        end
+
+        @lock.synchronize do
+          missing.each_with_index do |(key, _, _, _), idx|
+            if tile = results[idx]
+              @tiles[key] ||= tile
+            end
+          end
+        end
       end
 
       def fetch_tile(bp_dir : String, defn : B::TileDefinition) : B::TileAsset
@@ -642,9 +718,15 @@ module Garnet::Examples::Tideweave
         entries : Array(Tuple(Garnet::Entity, EnterableBuilding)),
         future : Garnet::Jobs::Future(Nil)
 
+      private record DockPreloadBatch,
+        entries : Array(Tuple(Garnet::Entity, TiledDock)),
+        future : Garnet::Jobs::Future(Nil)
+
       @camera_zoom = {} of UInt64 => CameraZoomState
       @preload_batches = [] of PreloadBatch
+      @dock_preload_batches = [] of DockPreloadBatch
       @in_flight = Set(UInt64).new
+      @dock_in_flight = Set(UInt64).new
 
       def initialize(
         *,
@@ -666,6 +748,8 @@ module Garnet::Examples::Tideweave
           tag_cutaway_targets(ecs)
           attach_preloaded_enterables(ecs, bp_cache)
           spawn_pending_enterables(ecs, bp_cache)
+          attach_preloaded_docks(ecs, bp_cache)
+          spawn_pending_docks(ecs, bp_cache)
           update_proximity_doors_and_lights(ecs)
         end
 
@@ -692,7 +776,9 @@ module Garnet::Examples::Tideweave
       def close(world : Garnet::World) : Nil
         @camera_zoom.clear
         @preload_batches.clear
+        @dock_preload_batches.clear
         @in_flight.clear
+        @dock_in_flight.clear
       end
 
       private def tag_cutaway_targets(world : Garnet::World) : Nil
@@ -776,6 +862,135 @@ module Garnet::Examples::Tideweave
           door_trigger_radius: cfg.door_trigger_radius,
           light_entities: lights,
         )
+      end
+
+      private def attach_preloaded_docks(world : Garnet::World, cache : BlueprintCache) : Nil
+        return if @dock_preload_batches.empty?
+        @dock_preload_batches.reject! do |batch|
+          next false unless batch.future.done?
+          batch.future.wait
+          batch.entries.each do |entity, cfg|
+            @dock_in_flight.delete(entity.id)
+            next if entity.dead? || entity[SpawnedDockTag]?
+            spawn_dock_entity(world, entity, cfg, cache)
+          end
+          true
+        end
+      end
+
+      private def spawn_pending_docks(world : Garnet::World, cache : BlueprintCache) : Nil
+        pending = [] of Tuple(Garnet::Entity, TiledDock)
+        world.query(TiledDock, S::Transform3D) do |entity, cfg, _|
+          next if entity[SpawnedDockTag]? || @dock_in_flight.includes?(entity.id)
+          pending << {entity, cfg}
+        end
+        return if pending.empty?
+
+        jobs = world.jobs
+        if @async && jobs.worker_count > 0
+          rels = pending.map(&.[1].document).uniq!
+          pending.each { |(entity, _)| @dock_in_flight << entity.id }
+          future = jobs.submit { cache.preload_docks(rels, jobs) }
+          @dock_preload_batches << DockPreloadBatch.new(pending, future)
+          return
+        end
+
+        pending.each do |entity, cfg|
+          next if entity.dead?
+          spawn_dock_entity(world, entity, cfg, cache)
+        end
+      end
+
+      private def spawn_dock_entity(
+        world : Garnet::World,
+        entity : Garnet::Entity,
+        cfg : TiledDock,
+        cache : BlueprintCache,
+      ) : Nil
+        fetched = cache.fetch_dock(cfg.document)
+        unless fetched
+          entity << SpawnedDockTag.new(entity, cfg.document)
+          return
+        end
+        doc, bp, bp_dir = fetched
+
+        dock_ent = B.spawn(
+          world,
+          bp,
+          transform: S::Transform3D.new,
+          cutaway: B::Components::BuildingCutaway.new(wall_mode: B::CutawayMode::CompleteFade),
+          parent: entity,
+        ) do |defn|
+          cache.fetch_tile(bp_dir, defn)
+        end
+
+        attach_dock_navigation(world, dock_ent, doc)
+        spawn_dock_lantern_lights(world, dock_ent, doc, bp) if cfg.lantern_lights?
+        entity << SpawnedDockTag.new(dock_ent, cfg.document)
+      end
+
+      private def attach_dock_navigation(
+        world : Garnet::World,
+        dock_ent : Garnet::Entity,
+        doc : B::DockDocument,
+      ) : Nil
+        B::DockSolver.walk_surfaces(doc).each do |surf|
+          yaw_rad = (surf.yaw_deg * ::Math::PI / 180.0).to_f32
+          world.spawn(
+            S::Transform3D.new(
+              position: M::Vec3.new(surf.x, 0_f32, surf.z),
+              rotation: M::Quaternion.euler(yaw: yaw_rad),
+            ),
+            S::WalkSurface3D.new(
+              width: surf.width,
+              depth: surf.depth,
+              surface_y: surf.y,
+              slope_z: surf.slope_z,
+              step_height: 1.4_f32,
+            ),
+            parent: dock_ent,
+          )
+        end
+
+        B::DockSolver.railing_barriers(doc).each do |bar|
+          world.spawn(
+            S::Transform3D.new(position: M::Vec3.new(bar.x, bar.y, bar.z)),
+            P::Collider.box(bar.half_x, bar.height * 0.5_f32, bar.half_z),
+            parent: dock_ent,
+          )
+        end
+      end
+
+      private def spawn_dock_lantern_lights(
+        world : Garnet::World,
+        dock_ent : Garnet::Entity,
+        doc : B::DockDocument,
+        bp : B::Blueprint,
+      ) : Nil
+        half = doc.tile_size * 0.5_f32 - 0.65_f32
+        bp.floors.each do |floor|
+          floor.tiles.each do |tile|
+            next unless tile.tile_id == B::DockSolver::TILE_CORNER_LANTERN
+            yaw = (tile.yaw_deg * ::Math::PI / 180.0).to_f32
+            ca = ::Math.cos(yaw.to_f64).to_f32
+            sa = ::Math.sin(yaw.to_f64).to_f32
+            lx = tile.position[0] + half * ca + half * sa
+            lz = tile.position[2] - half * sa + half * ca
+            ly = tile.position[1] + 2.15_f32
+            world.spawn(
+              S::Transform3D.new(position: M::Vec3.new(lx, ly, lz)),
+              S::Light3D.new(
+                G::Light3D.point(
+                  M::Vec3.zero,
+                  9.5_f32,
+                  color: Garnet::Color.new(1.0_f32, 0.84_f32, 0.54_f32, 1.0_f32),
+                  intensity: 1.45_f32,
+                )
+              ),
+              parent: dock_ent,
+            )
+          end
+        end
       end
 
       private def spawn_interior_lights(

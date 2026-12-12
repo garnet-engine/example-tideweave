@@ -267,4 +267,53 @@ describe "Tideweave Enterable Modular Buildings" do
     cam[S::PostProcess3D].depth_of_field.should eq(base_dof)
     world.close
   end
+
+  it "auto-tiles Baloa Cove's contiguous dock networks with walkable decks and sloped beach stairs" do
+    root_dir = File.expand_path("..", __DIR__)
+    dock_docs = %w[
+      assets/buildings/baloa_composed_v1/docks/baloa_west_dock.dock.json
+      assets/buildings/baloa_composed_v1/docks/baloa_east_dock.dock.json
+    ]
+
+    dock_docs.each do |rel|
+      full = File.join(root_dir, rel)
+      File.file?(full).should be_true
+      doc = B::DockDocument.from_json(File.read(full))
+      bp = B::DockSolver.to_blueprint(doc)
+      bp_dir = File.dirname(full)
+      bp.palette.each_value do |defn|
+        File.file?(File.expand_path(defn.glb, bp_dir)).should be_true
+      end
+      surfaces = B::DockSolver.walk_surfaces(doc)
+      surfaces.any? { |surf| !surf.stairs? }.should be_true
+      surfaces.any?(&.stairs?).should be_true
+    end
+
+    world = Garnet::World.new
+    world.resource(Garnet::Scene::CollisionWorld3D) { Garnet::Scene::CollisionWorld3D.new }
+    world.add_plugin(Garnet::Physics3D::Scene::Plugin.new)
+    world.add_plugin(TW::Buildings::Plugin.new(async: false))
+
+    dock_host = world.spawn(
+      S::Transform3D.new(position: M::Vec3.new(-76.0_f32, 1.18_f32, 8.0_f32)),
+      TW::Buildings::TiledDock.new(
+        document: "assets/buildings/baloa_composed_v1/docks/baloa_west_dock.dock.json",
+      ),
+    )
+    world.frame(0.05_f32)
+
+    dock_host[TW::Buildings::SpawnedDockTag]?.should_not be_nil
+    collision = world.resource(Garnet::Scene::CollisionWorld3D)
+
+    # Center of West Work Plaza (col 3, row 1 -> world x=-62, z=14) stands cleanly at deck y=1.18
+    deck_y = collision.sample_ground_y(world, -62.0_f32, 14.0_f32, 1.0_f32)
+    deck_y.should be_close(1.18_f32, 0.05_f32)
+
+    # Beach stairs (col 17, row 0 -> world x=-6, z=8..12) descend smoothly toward beach (z=8.5 < 1.18)
+    stair_top = collision.sample_ground_y(world, -6.0_f32, 11.5_f32, 1.0_f32)
+    stair_bot = collision.sample_ground_y(world, -6.0_f32, 8.5_f32, 0.5_f32)
+    stair_top.should be > stair_bot
+    stair_bot.should be < 0.6_f32
+    world.close
+  end
 end

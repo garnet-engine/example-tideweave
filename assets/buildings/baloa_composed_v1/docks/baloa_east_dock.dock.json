@@ -1,0 +1,27 @@
+{
+  "version": "garnet-dock-v1",
+  "id": "baloa_east_dock",
+  "tile_size": 4.0,
+  "deck_elevation": 0.0,
+  "stair_drop": 0.95,
+  "origin_x": 0.0,
+  "origin_z": 0.0,
+  "rows": [
+    "........###",
+    "........###",
+    "<###L###B#L",
+    ".........B.",
+    ".........L."
+  ],
+  "open_edges": [],
+  "palette": {
+    "deck": "pieces/dock_deck.glb",
+    "plaza": "pieces/dock_plaza.glb",
+    "edge_curb": "pieces/dock_edge_curb.glb",
+    "edge_bollard": "pieces/dock_edge_bollard.glb",
+    "edge_railing": "pieces/dock_edge_railing.glb",
+    "corner_post": "pieces/dock_corner_post.glb",
+    "corner_lantern": "pieces/dock_corner_lantern.glb",
+    "stairs": "pieces/dock_stairs.glb"
+  }
+}
