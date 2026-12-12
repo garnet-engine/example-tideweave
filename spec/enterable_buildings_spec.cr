@@ -128,6 +128,11 @@ describe "Tideweave Enterable Modular Buildings" do
     cache.textures.each_value do |tex|
       tex.resource.mipmaps?.should be_true
     end
+    cache.tiles.each_value do |tile_asset|
+      tile_asset.full.each do |draw|
+        draw.material.program.should eq(Garnet::Graphics::Materials3D::STYLIZED_LIT_PROGRAM) unless draw.material.unlit?
+      end
+    end
 
     # Walk up entry stairs onto porch near front door -> elevated deck height & door swings open
     collision = world.resource(Garnet::Scene::CollisionWorld3D)

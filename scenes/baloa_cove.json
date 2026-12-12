@@ -9,9 +9,9 @@
         "version": 1,
         "values": {
           "ambient": [
-            0.11,
-            0.22,
-            0.28,
+            0.24,
+            0.32,
+            0.38,
             1.0
           ],
           "fog_enabled": true,
@@ -37,11 +37,11 @@
           "environment_map": "sky_baloa.png",
           "specular_intensity": 0.95,
           "hemisphere_enabled": true,
-          "diffuse_probe_intensity": 0.38,
+          "diffuse_probe_intensity": 0.62,
           "sky_color": [
-            0.46,
-            0.76,
-            0.95,
+            0.56,
+            0.84,
+            1.0,
             1.0
           ],
           "horizon_color": [
@@ -51,9 +51,9 @@
             1.0
           ],
           "ground_color": [
-            0.68,
-            0.56,
-            0.38,
+            0.84,
+            0.76,
+            0.58,
             1.0
           ]
         }
@@ -246,17 +246,17 @@
             "values": {
               "kind": "directional",
               "direction": [
-                -0.84,
-                0.46,
-                0.28
+                -0.58,
+                0.72,
+                0.38
               ],
               "color": [
                 1.0,
-                0.94,
-                0.78,
+                0.96,
+                0.84,
                 1.0
               ],
-              "intensity": 1.85
+              "intensity": 1.95
             }
           }
         ]

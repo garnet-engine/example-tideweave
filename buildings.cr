@@ -283,7 +283,9 @@ module Garnet::Examples::Tideweave
           texture_cache: tex_cache,
           texture_cache_lock: tex_lock,
         )
-        asset.pose.draws(gpu_skinning: false)
+        asset.pose.draws(gpu_skinning: false).map do |draw|
+          Garnet::Scene::Model3DLoaderPlugin.stylized(draw)
+        end
       end
     end
 
