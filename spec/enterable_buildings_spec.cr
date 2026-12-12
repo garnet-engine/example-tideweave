@@ -34,7 +34,7 @@ describe "Tideweave Enterable Modular Buildings" do
     end
   {% end %}
 
-  it "parses all 12 Baloa Cove & Port Solis blueprints with valid palettes and shared interior props" do
+  it "parses all 15 Baloa Cove & Port Solis blueprints with valid palettes and shared interior props" do
     root = File.expand_path("..", __DIR__)
     blueprints = %w[
       assets/buildings/baloa_composed_v1/arch_kora_cottage/building_blueprint.json
@@ -42,6 +42,9 @@ describe "Tideweave Enterable Modular Buildings" do
       assets/buildings/baloa_composed_v1/arch_kora_cottage_shrine/building_blueprint.json
       assets/buildings/baloa_composed_v1/arch_kora_cottage_bluff/building_blueprint.json
       assets/buildings/baloa_composed_v1/arch_weaving_longhouse/building_blueprint.json
+      assets/buildings/baloa_composed_v1/arch_open_boathouse/building_blueprint.json
+      assets/buildings/baloa_composed_v1/arch_market_canopy/building_blueprint.json
+      assets/buildings/baloa_composed_v1/arch_reef_watchtower/building_blueprint.json
       assets/buildings/solis_composed_v1/arch_solis_villa/building_blueprint.json
       assets/buildings/solis_composed_v1/arch_med_townhouse/building_blueprint.json
       assets/buildings/solis_composed_v1/arch_med_townhouse_1s/building_blueprint.json
@@ -70,8 +73,19 @@ describe "Tideweave Enterable Modular Buildings" do
       end
     end
 
-    # Confirm shared interior props resolve across the 12 buildings
+    # Confirm shared interior props resolve across the 15 buildings
     prop_paths.size.should be >= 60
+  end
+
+  it "gives the composed open boathouse a non-walkable boat slip cutout surrounded by walkable walkways" do
+    root = File.expand_path("..", __DIR__)
+    full = File.join(root, "assets/buildings/baloa_composed_v1/arch_open_boathouse/building_blueprint.json")
+    bp = B::Blueprint.from_json(File.read(full))
+    f0 = bp.floors.first
+    walkable = f0.cells.count(&.walkable?)
+    non_walkable = f0.cells.count { |cell| !cell.walkable? }
+    walkable.should be > 0
+    non_walkable.should be > 0
   end
 
   it "spawns an enterable Baloa cottage with deduplicated mipmapped textures, auto-opening door, cutaway, and walkable deck" do

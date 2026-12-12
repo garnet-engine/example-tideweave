@@ -7748,11 +7748,11 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -60.0,
-              "y": 0.35,
-              "z": -4.5,
+              "x": 26.0,
+              "y": 3.22,
+              "z": -28.0,
               "rx": 0.0,
-              "ry": 0.14,
+              "ry": -0.18,
               "rz": 0.0,
               "sx": 1.0,
               "sy": 1.0,
@@ -7782,11 +7782,11 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -38.0,
-              "y": -0.15,
-              "z": 29.0,
+              "x": -66.0,
+              "y": 3.5,
+              "z": -31.0,
               "rx": 0.0,
-              "ry": -0.28,
+              "ry": 0.22,
               "rz": 0.0,
               "sx": 1.0,
               "sy": 1.0,
@@ -7816,11 +7816,11 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -82.0,
-              "y": 1.05,
-              "z": 23.0,
+              "x": -84.96,
+              "y": -1.7,
+              "z": 16.78,
               "rx": 0.0,
-              "ry": 0.24,
+              "ry": 0.72,
               "rz": 0.0,
               "sx": 1.0,
               "sy": 1.0,
@@ -7828,29 +7828,16 @@
             }
           },
           {
-            "type": "garnet.model3d",
+            "type": "tideweave.enterable_building",
             "version": 1,
             "values": {
-              "asset": "models/arch_open_boathouse.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 2,
-            "values": {
-              "shape": "box",
-              "half_extents": [
-                5.76,
-                3.05,
-                4.8
-              ],
-              "radius": 4.5,
-              "height": 6.0,
-              "offset": [
-                0.0,
-                -0.05,
-                0.0
-              ]
+              "blueprint": "assets/buildings/baloa_composed_v1/arch_open_boathouse/building_blueprint.json",
+              "cutaway_mode": "complete",
+              "fade_speed": 6.0,
+              "min_opacity": 0.0,
+              "auto_open_doors": true,
+              "door_trigger_radius": 2.8,
+              "interior_light": true
             }
           }
         ]
@@ -7991,9 +7978,9 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": -70.5,
-              "y": 3.3,
-              "z": 4.8,
+              "x": -75.0,
+              "y": 1.18,
+              "z": 9.4,
               "rx": 0.0,
               "ry": -0.45,
               "rz": 0.0,
@@ -8500,7 +8487,7 @@
             "version": 1,
             "values": {
               "x": 25.0,
-              "y": 0.434,
+              "y": 0.43,
               "z": 0.5,
               "rx": 0.0,
               "ry": -0.22,
@@ -8511,24 +8498,16 @@
             }
           },
           {
-            "type": "garnet.model3d",
+            "type": "tideweave.enterable_building",
             "version": 1,
             "values": {
-              "asset": "models/arch_market_canopy.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 2,
-            "values": {
-              "shape": "box",
-              "half_extents": [
-                3.36,
-                2.25,
-                2.6399999999999997
-              ],
-              "radius": 2.94,
-              "height": 4.5
+              "blueprint": "assets/buildings/baloa_composed_v1/arch_market_canopy/building_blueprint.json",
+              "cutaway_mode": "complete",
+              "fade_speed": 6.0,
+              "min_opacity": 0.0,
+              "auto_open_doors": true,
+              "door_trigger_radius": 2.8,
+              "interior_light": true
             }
           }
         ]
@@ -9826,10 +9805,10 @@
             "version": 1,
             "values": {
               "x": 40.0,
-              "y": 1.05,
+              "y": 0.343,
               "z": -9.0,
               "rx": 0.0,
-              "ry": 0.0,
+              "ry": -0.35,
               "rz": 0.0,
               "sx": 1.0,
               "sy": 1.0,
@@ -9837,24 +9816,16 @@
             }
           },
           {
-            "type": "garnet.model3d",
+            "type": "tideweave.enterable_building",
             "version": 1,
             "values": {
-              "asset": "models/arch_reef_watchtower.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 2,
-            "values": {
-              "shape": "box",
-              "half_extents": [
-                2.88,
-                8.0,
-                2.88
-              ],
-              "radius": 2.52,
-              "height": 16.0
+              "blueprint": "assets/buildings/baloa_composed_v1/arch_reef_watchtower/building_blueprint.json",
+              "cutaway_mode": "complete",
+              "fade_speed": 6.0,
+              "min_opacity": 0.0,
+              "auto_open_doors": true,
+              "door_trigger_radius": 2.8,
+              "interior_light": false
             }
           }
         ]

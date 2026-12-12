@@ -1,0 +1,497 @@
+{
+  "version": "garnet-building-v1",
+  "id": "arch_market_canopy",
+  "tile_size": 1.0,
+  "palette": {
+    "Floor_0_Slab": {
+      "id": "Floor_0_Slab",
+      "role": "FloorSlab",
+      "glb": "pieces/Floor_0_Slab.glb",
+      "stub_glb": null,
+      "width": 5.56,
+      "height": 1.558,
+      "depth": 4.16,
+      "walkable": true,
+      "pass_through": false
+    },
+    "Floor_0_Wall_Main": {
+      "id": "Floor_0_Wall_Main",
+      "role": "Wall",
+      "glb": "pieces/Floor_0_Wall_Main.glb",
+      "stub_glb": null,
+      "width": 6.1,
+      "height": 3.819,
+      "depth": 4.627,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Roof_Main": {
+      "id": "Roof_Main",
+      "role": "Roof",
+      "glb": "pieces/Roof_Main.glb",
+      "stub_glb": null,
+      "width": 7.4,
+      "height": 2.672,
+      "depth": 5.52,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_woven_baskets": {
+      "id": "Prop_prop_baloa_woven_baskets",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_woven_baskets.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_spice_mortar": {
+      "id": "Prop_prop_baloa_spice_mortar",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_spice_mortar.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_offering_tray": {
+      "id": "Prop_prop_baloa_offering_tray",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_offering_tray.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_cloth_bolts": {
+      "id": "Prop_prop_baloa_cloth_bolts",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_cloth_bolts.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_rattan_shelf_clutter": {
+      "id": "Prop_prop_baloa_rattan_shelf_clutter",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_rattan_shelf_clutter.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_spice_cabinet": {
+      "id": "Prop_prop_baloa_spice_cabinet",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_spice_cabinet.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_coconut_barrel": {
+      "id": "Prop_prop_baloa_coconut_barrel",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_coconut_barrel.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_fishing_crates": {
+      "id": "Prop_prop_baloa_fishing_crates",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_fishing_crates.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    }
+  },
+  "floors": [
+    {
+      "index": 0,
+      "name": "Floor_0",
+      "elevation_y": 0.0,
+      "height": 3.89,
+      "cell_size": 1.0,
+      "origin_x": 0.0,
+      "origin_z": 0.0,
+      "cells": [
+        {
+          "gx": -2,
+          "gy": -2,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -1,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 0,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 1,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -2,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -1,
+          "room_id": "stall_interior",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 0,
+          "room_id": "stall_interior",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 1,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -2,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -1,
+          "room_id": "stall_interior",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 0,
+          "room_id": "stall_interior",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 1,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -2,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -1,
+          "room_id": "stall_interior",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 0,
+          "room_id": "stall_interior",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 1,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -2,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -1,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 0,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 1,
+          "room_id": "stall_interior",
+          "walkable": false,
+          "stairwell": false
+        }
+      ],
+      "interior_boxes": [
+        {
+          "min": [
+            -2.3,
+            0.22,
+            -1.6
+          ],
+          "max": [
+            2.3,
+            3.89,
+            1.6
+          ],
+          "room_id": "stall_interior"
+        }
+      ],
+      "tiles": [
+        {
+          "id": "Floor_0_Slab",
+          "tile_id": "Floor_0_Slab",
+          "role": "FloorSlab",
+          "position": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": null,
+          "wall_height": null,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Wall_Main",
+          "tile_id": "Floor_0_Wall_Main",
+          "role": "Wall",
+          "position": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": null,
+          "wall_height": 3.89,
+          "interior": false
+        },
+        {
+          "id": "baskets_counter_l_0",
+          "tile_id": "Prop_prop_baloa_woven_baskets",
+          "role": "Prop",
+          "position": [
+            -1.75,
+            1.27,
+            1.42
+          ],
+          "yaw_deg": 18.0,
+          "scale": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "interior": true
+        },
+        {
+          "id": "spice_mortar_1",
+          "tile_id": "Prop_prop_baloa_spice_mortar",
+          "role": "Prop",
+          "position": [
+            -0.55,
+            1.27,
+            1.48
+          ],
+          "yaw_deg": -15.0,
+          "scale": [
+            0.68,
+            0.68,
+            0.68
+          ],
+          "interior": true
+        },
+        {
+          "id": "offering_bowls_2",
+          "tile_id": "Prop_prop_baloa_offering_tray",
+          "role": "Prop",
+          "position": [
+            0.65,
+            1.27,
+            1.46
+          ],
+          "yaw_deg": 8.0,
+          "scale": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "interior": true
+        },
+        {
+          "id": "cloth_bolts_r_3",
+          "tile_id": "Prop_prop_baloa_cloth_bolts",
+          "role": "Prop",
+          "position": [
+            1.98,
+            1.27,
+            0.65
+          ],
+          "yaw_deg": -82.0,
+          "scale": [
+            0.72,
+            0.72,
+            0.72
+          ],
+          "interior": true
+        },
+        {
+          "id": "rattan_clutter_back_4",
+          "tile_id": "Prop_prop_baloa_rattan_shelf_clutter",
+          "role": "Prop",
+          "position": [
+            -0.95,
+            1.27,
+            -1.56
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            0.78,
+            0.78,
+            0.78
+          ],
+          "interior": true
+        },
+        {
+          "id": "spice_cabinet_back_5",
+          "tile_id": "Prop_prop_baloa_spice_cabinet",
+          "role": "Prop",
+          "position": [
+            1.15,
+            0.22,
+            -1.35
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            0.92,
+            0.92,
+            0.92
+          ],
+          "interior": true
+        },
+        {
+          "id": "coconut_barrel_l_6",
+          "tile_id": "Prop_prop_baloa_coconut_barrel",
+          "role": "Prop",
+          "position": [
+            -2.18,
+            0.22,
+            -0.85
+          ],
+          "yaw_deg": 25.0,
+          "scale": [
+            0.88,
+            0.88,
+            0.88
+          ],
+          "interior": true
+        },
+        {
+          "id": "fishing_crates_r_7",
+          "tile_id": "Prop_prop_baloa_fishing_crates",
+          "role": "Prop",
+          "position": [
+            2.08,
+            1.27,
+            -0.55
+          ],
+          "yaw_deg": -90.0,
+          "scale": [
+            0.68,
+            0.68,
+            0.68
+          ],
+          "interior": true
+        }
+      ]
+    }
+  ],
+  "roof": {
+    "name": "Roof",
+    "elevation_y": 2.94,
+    "tiles": [
+      {
+        "id": "Roof_Main",
+        "tile_id": "Roof_Main",
+        "role": "Roof",
+        "position": [
+          0.0,
+          2.94,
+          -0.0
+        ],
+        "yaw_deg": 0.0,
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "outward_normal": null,
+        "wall_height": null,
+        "interior": false
+      }
+    ]
+  }
+}
