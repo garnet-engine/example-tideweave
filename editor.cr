@@ -15,6 +15,10 @@ scene_arg = ARGV.first?.try { |arg| arg.starts_with?("--") ? nil : arg }
 Garnet::Editor::Host.run(
   project_dir: __DIR__,
   scene: scene_arg,
+  configure_scene: ->(world : Garnet::World) {
+    world.add_plugin(Garnet::Examples::Tideweave::Buildings::Plugin.new)
+    nil
+  },
   configure_preview: ->(world : Garnet::World) {
     world.add_plugin(Garnet::Examples::Tideweave::Plugin.new)
     nil
