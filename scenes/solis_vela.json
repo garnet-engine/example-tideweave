@@ -13401,9 +13401,17 @@
             "type": "garnet.collider3d",
             "version": 2,
             "values": {
-              "shape": "cylinder",
-              "radius": 1.98,
-              "height": 2.52
+              "shape": "box",
+              "half_extents": [
+                0.695,
+                0.61,
+                0.505
+              ],
+              "offset": [
+                -0.048,
+                0.336,
+                -0.053
+              ]
             }
           }
         ]
@@ -13438,9 +13446,17 @@
             "type": "garnet.collider3d",
             "version": 2,
             "values": {
-              "shape": "cylinder",
-              "radius": 2.09,
-              "height": 2.66
+              "shape": "box",
+              "half_extents": [
+                0.708,
+                0.61,
+                0.555
+              ],
+              "offset": [
+                0.122,
+                0.335,
+                -0.111
+              ]
             }
           }
         ]
@@ -13475,9 +13491,17 @@
             "type": "garnet.collider3d",
             "version": 2,
             "values": {
-              "shape": "cylinder",
-              "radius": 2.31,
-              "height": 2.94
+              "shape": "box",
+              "half_extents": [
+                0.775,
+                0.61,
+                0.555
+              ],
+              "offset": [
+                0.045,
+                0.336,
+                0.004
+              ]
             }
           }
         ]
@@ -13512,13 +13536,16 @@
             "type": "garnet.collider3d",
             "version": 2,
             "values": {
-              "shape": "cylinder",
-              "radius": 2.53,
-              "height": 3.975,
+              "shape": "box",
+              "half_extents": [
+                0.786,
+                0.863,
+                0.622
+              ],
               "offset": [
-                0.0,
-                -0.307,
-                0.0
+                0.213,
+                0.083,
+                -0.034
               ]
             }
           }
@@ -13554,9 +13581,17 @@
             "type": "garnet.collider3d",
             "version": 2,
             "values": {
-              "shape": "cylinder",
-              "radius": 2.64,
-              "height": 3.36
+              "shape": "box",
+              "half_extents": [
+                0.747,
+                1.065,
+                0.601
+              ],
+              "offset": [
+                -0.134,
+                0.085,
+                0.058
+              ]
             }
           }
         ]
@@ -13591,13 +13626,16 @@
             "type": "garnet.collider3d",
             "version": 2,
             "values": {
-              "shape": "cylinder",
-              "radius": 2.75,
-              "height": 3.602,
+              "shape": "box",
+              "half_extents": [
+                0.838,
+                0.817,
+                0.585
+              ],
               "offset": [
-                0.0,
-                -0.051,
-                0.0
+                0.118,
+                0.129,
+                0.075
               ]
             }
           }
@@ -13633,13 +13671,16 @@
             "type": "garnet.collider3d",
             "version": 2,
             "values": {
-              "shape": "cylinder",
-              "radius": 1.87,
-              "height": 3.778,
+              "shape": "box",
+              "half_extents": [
+                0.617,
+                0.849,
+                0.41
+              ],
               "offset": [
-                0.0,
-                0.769,
-                0.0
+                0.017,
+                0.574,
+                0.058
               ]
             }
           }
@@ -13675,13 +13716,16 @@
             "type": "garnet.collider3d",
             "version": 2,
             "values": {
-              "shape": "cylinder",
-              "radius": 1.925,
-              "height": 3.286,
+              "shape": "box",
+              "half_extents": [
+                0.666,
+                0.973,
+                0.48
+              ],
               "offset": [
-                0.0,
-                0.453,
-                0.0
+                0.353,
+                0.364,
+                0.198
               ]
             }
           }
