@@ -182,13 +182,9 @@ module Garnet::Examples::Tideweave
         end
       end
 
-      private def load_tile_uncached(full_abs : String, stub_abs : String?, is_prop : Bool) : B::TileAsset
-        # Modular piece GLBs share externalized textures via @textures;
-        # interior prop GLBs are already deduplicated 1:1 by full_abs path.
-        tex_cache = is_prop ? nil : @textures
-        tex_lock = is_prop ? nil : @texture_lock
-        full_draws = load_glb_draws(full_abs, tex_cache, tex_lock)
-        stub_draws = stub_abs.try { |stub_path| File.file?(stub_path) ? load_glb_draws(stub_path, tex_cache, tex_lock) : nil }
+      private def load_tile_uncached(full_abs : String, stub_abs : String?, _is_prop : Bool) : B::TileAsset
+        full_draws = load_glb_draws(full_abs, @textures, @texture_lock)
+        stub_draws = stub_abs.try { |stub_path| File.file?(stub_path) ? load_glb_draws(stub_path, @textures, @texture_lock) : nil }
         B::TileAsset.new(full_draws, stub_draws)
       end
 
