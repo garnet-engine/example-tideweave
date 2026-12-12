@@ -102,15 +102,18 @@ module Garnet::Examples::Tideweave
     # GPU `Texture`s across every enterable building and shared interior prop.
     class BlueprintCache
       @@shared = {} of String => BlueprintCache
+      @@shared_lock = Mutex.new
 
       def self.shared(project_dir : String = __DIR__) : BlueprintCache
-        @@shared[project_dir] ||= new(project_dir)
+        @@shared_lock.synchronize { @@shared[project_dir] ||= new(project_dir) }
       end
 
       getter textures = {} of String => G::Texture
       getter tiles = {} of String => B::TileAsset
       getter blueprints = {} of String => B::Blueprint
       @decoder : G::ImageDecoder = G::STBDecoder.new
+      @lock = Mutex.new
+      @texture_lock = Mutex.new
 
       def initialize(@project_dir : String = __DIR__)
       end
@@ -123,7 +126,11 @@ module Garnet::Examples::Tideweave
       def fetch_blueprint(rel : String) : Tuple(B::Blueprint, String)?
         path = resolve_path(rel)
         return nil unless File.file?(path)
-        bp = @blueprints[path] ||= B::Blueprint.from_json(File.read(path))
+        if cached = @lock.synchronize { @blueprints[path]? }
+          return {cached, File.dirname(path)}
+        end
+        parsed = B::Blueprint.from_json(File.read(path))
+        bp = @lock.synchronize { @blueprints[path] ||= parsed }
         {bp, File.dirname(path)}
       end
 
@@ -131,17 +138,65 @@ module Garnet::Examples::Tideweave
         full_abs = File.expand_path(defn.glb, bp_dir)
         stub_abs = defn.stub_glb.try { |srel| File.expand_path(srel, bp_dir) }
         key = "#{full_abs}|#{stub_abs || ""}"
-        @tiles[key] ||= begin
-          # Modular piece GLBs share externalized textures via @textures;
-          # interior prop GLBs are already deduplicated 1:1 by full_abs path.
-          tex_cache = defn.role.prop? ? nil : @textures
-          full_draws = load_glb_draws(full_abs, tex_cache)
-          stub_draws = stub_abs.try { |stub_path| File.file?(stub_path) ? load_glb_draws(stub_path, tex_cache) : nil }
-          B::TileAsset.new(full_draws, stub_draws)
+        if cached = @lock.synchronize { @tiles[key]? }
+          return cached
+        end
+        loaded = load_tile_uncached(full_abs, stub_abs, defn.role.prop?)
+        @lock.synchronize { @tiles[key] ||= loaded }
+      end
+
+      # Preloads all unique uncached tiles across *blueprint_rels* in parallel on
+      # *jobs*, preserving cross-building external texture deduplication.
+      def preload_blueprints(blueprint_rels : Enumerable(String), jobs : Garnet::Jobs) : Nil
+        missing = [] of Tuple(String, String, String?, Bool)
+        seen = Set(String).new
+
+        blueprint_rels.each do |rel|
+          fetched = fetch_blueprint(rel) || next
+          bp, bp_dir = fetched
+          bp.palette.each_value do |defn|
+            full_abs = File.expand_path(defn.glb, bp_dir)
+            stub_abs = defn.stub_glb.try { |srel| File.expand_path(srel, bp_dir) }
+            key = "#{full_abs}|#{stub_abs || ""}"
+            next unless seen.add?(key)
+            next if @lock.synchronize { @tiles.has_key?(key) }
+            missing << {key, full_abs, stub_abs, defn.role.prop?}
+          end
+        end
+        return if missing.empty?
+
+        results = Array(B::TileAsset?).new(missing.size, nil)
+        jobs.parallel_for(missing.size, chunk_size: 1) do |range, _|
+          range.each do |idx|
+            _, full_abs, stub_abs, is_prop = missing[idx]
+            results[idx] = load_tile_uncached(full_abs, stub_abs, is_prop)
+          end
+        end
+
+        @lock.synchronize do
+          missing.each_with_index do |(key, _, _, _), idx|
+            if tile = results[idx]
+              @tiles[key] ||= tile
+            end
+          end
         end
       end
 
-      private def load_glb_draws(abs_path : String, tex_cache : Hash(String, G::Texture)?) : Array(G::Draw3D)
+      private def load_tile_uncached(full_abs : String, stub_abs : String?, is_prop : Bool) : B::TileAsset
+        # Modular piece GLBs share externalized textures via @textures;
+        # interior prop GLBs are already deduplicated 1:1 by full_abs path.
+        tex_cache = is_prop ? nil : @textures
+        tex_lock = is_prop ? nil : @texture_lock
+        full_draws = load_glb_draws(full_abs, tex_cache, tex_lock)
+        stub_draws = stub_abs.try { |stub_path| File.file?(stub_path) ? load_glb_draws(stub_path, tex_cache, tex_lock) : nil }
+        B::TileAsset.new(full_draws, stub_draws)
+      end
+
+      private def load_glb_draws(
+        abs_path : String,
+        tex_cache : Hash(String, G::Texture)?,
+        tex_lock : Mutex? = nil,
+      ) : Array(G::Draw3D)
         return [] of G::Draw3D unless File.file?(abs_path)
         dir = File.dirname(abs_path)
         resolve = ->(uri : String) : Garnet::Content::Source do
@@ -154,6 +209,7 @@ module Garnet::Examples::Tideweave
           mipmaps: true,
           generate_lods: false,
           texture_cache: tex_cache,
+          texture_cache_lock: tex_lock,
         )
         asset.pose.draws(gpu_skinning: false)
       end
@@ -586,13 +642,20 @@ module Garnet::Examples::Tideweave
         end
       end
 
+      private record PreloadBatch,
+        entries : Array(Tuple(Garnet::Entity, EnterableBuilding)),
+        future : Garnet::Jobs::Future(Nil)
+
       @camera_zoom = {} of UInt64 => CameraZoomState
+      @preload_batches = [] of PreloadBatch
+      @in_flight = Set(UInt64).new
 
       def initialize(
         *,
         @indoor_offset_scale : Float32 = INDOOR_OFFSET_SCALE,
         @indoor_pitch_delta : Float32 = INDOOR_PITCH_DELTA,
         @zoom_speed : Float32 = INDOOR_ZOOM_SPEED,
+        @async : Bool = true,
       )
       end
 
@@ -605,6 +668,7 @@ module Garnet::Examples::Tideweave
 
         world.schedule.add(:update, order: 4, name: "tideweave.enterable_buildings") do |ecs, _|
           tag_cutaway_targets(ecs)
+          attach_preloaded_enterables(ecs, bp_cache)
           spawn_pending_enterables(ecs, bp_cache)
           update_proximity_doors_and_lights(ecs)
         end
@@ -631,6 +695,8 @@ module Garnet::Examples::Tideweave
 
       def close(world : Garnet::World) : Nil
         @camera_zoom.clear
+        @preload_batches.clear
+        @in_flight.clear
       end
 
       private def tag_cutaway_targets(world : Garnet::World) : Nil
@@ -642,13 +708,36 @@ module Garnet::Examples::Tideweave
         to_tag.each { |entity| entity << B::Components::CutawayTarget.new }
       end
 
+      private def attach_preloaded_enterables(world : Garnet::World, cache : BlueprintCache) : Nil
+        return if @preload_batches.empty?
+        @preload_batches.reject! do |batch|
+          next false unless batch.future.done?
+          batch.future.wait
+          batch.entries.each do |entity, cfg|
+            @in_flight.delete(entity.id)
+            next if entity.dead? || entity[SpawnedEnterableTag]?
+            spawn_enterable_entity(world, entity, cfg, cache)
+          end
+          true
+        end
+      end
+
       private def spawn_pending_enterables(world : Garnet::World, cache : BlueprintCache) : Nil
         pending = [] of Tuple(Garnet::Entity, EnterableBuilding)
         world.query(EnterableBuilding, S::Transform3D) do |entity, cfg, _|
-          next if entity[SpawnedEnterableTag]?
+          next if entity[SpawnedEnterableTag]? || @in_flight.includes?(entity.id)
           pending << {entity, cfg}
         end
         return if pending.empty?
+
+        jobs = world.jobs
+        if @async && jobs.worker_count > 0
+          rels = pending.map(&.[1].blueprint).uniq!
+          pending.each { |(entity, _)| @in_flight << entity.id }
+          future = jobs.submit { cache.preload_blueprints(rels, jobs) }
+          @preload_batches << PreloadBatch.new(pending, future)
+          return
+        end
 
         pending.each do |entity, cfg|
           next if entity.dead?

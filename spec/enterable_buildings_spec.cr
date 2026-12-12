@@ -7,6 +7,18 @@ private alias B = Garnet::Building
 private alias S = Garnet::Scene::Components
 private alias M = Garnet::Math
 
+private def wait_for_enterable(world : Garnet::World, host : Garnet::Entity, timeout : Time::Span = 15.seconds) : TW::Buildings::SpawnedEnterableTag
+  deadline = Time.instant + timeout
+  loop do
+    world.frame(0.05_f32)
+    if tag = host[TW::Buildings::SpawnedEnterableTag]?
+      return tag
+    end
+    raise "Timed out waiting for enterable building to spawn" if Time.instant >= deadline
+    sleep 5.milliseconds
+  end
+end
+
 describe "Tideweave Enterable Modular Buildings" do
   {% if flag?(:execution_context) %}
     around_each do |example|
@@ -84,10 +96,10 @@ describe "Tideweave Enterable Modular Buildings" do
       ),
     )
 
-    2.times { world.frame(0.1_f32) }
+    tag = wait_for_enterable(world, host)
+    world.frame(0.1_f32)
 
     koa[B::Components::CutawayTarget]?.should_not be_nil
-    tag = host[TW::Buildings::SpawnedEnterableTag]? || fail("Expected SpawnedEnterableTag")
     bcomp = tag.building_entity[B::Components::Building]? || fail("Expected Building component")
     roof_ent = bcomp.roof_entity || fail("Expected roof entity")
     door_ent = bcomp.door?("F0_Front_0") || fail("Expected front door F0_Front_0")
@@ -153,8 +165,8 @@ describe "Tideweave Enterable Modular Buildings" do
       ),
     )
 
-    3.times { world.frame(0.1_f32) }
-    tag = host[TW::Buildings::SpawnedEnterableTag]? || fail("Expected SpawnedEnterableTag")
+    tag = wait_for_enterable(world, host)
+    2.times { world.frame(0.1_f32) }
     bcomp = tag.building_entity[B::Components::Building]? || fail("Expected Building component")
     bcomp.floor_entities.size.should eq(2)
     bcomp.active_floor.should eq(0)
@@ -191,7 +203,7 @@ describe "Tideweave Enterable Modular Buildings" do
       S::CharacterController3D.new,
       S::Transform3D.new(position: M::Vec3.new(0_f32, 0_f32, 12_f32)),
     )
-    world.spawn(
+    host = world.spawn(
       S::Transform3D.new(position: M::Vec3.zero),
       TW::Buildings::EnterableBuilding.new(
         blueprint: "assets/buildings/baloa_composed_v1/arch_kora_cottage/building_blueprint.json",
@@ -199,6 +211,8 @@ describe "Tideweave Enterable Modular Buildings" do
       ),
     )
 
+    # Wait for async preload & spawn while Koa is outside
+    wait_for_enterable(world, host)
     # Outdoors: camera stays at its exact baseline offset, pitch, and DoF focus
     3.times { world.frame(0.05_f32) }
     cam[S::CameraFollow3D].offset.should eq(base_offset)
