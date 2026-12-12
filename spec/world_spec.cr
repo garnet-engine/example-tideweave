@@ -39,6 +39,20 @@ private def settle(world : Garnet::World) : Nil
 end
 
 describe "Tideweave Engine-Driven Scenes & Composable Plugins" do
+  {% if flag?(:execution_context) %}
+    around_each do |example|
+      err : Exception? = nil
+      Fiber::ExecutionContext::Isolated.new("world-spec") do
+        example.run
+      rescue ex
+        err = ex
+      end.wait
+      if failure = err
+        raise failure
+      end
+    end
+  {% end %}
+
   it "loads Baloa Cove and Solis-Vela through DefaultPlugins with models, terrain, colliders, water, foliage, and behaviors" do
     world = boot_world("tideweave.baloa_cove")
 
@@ -62,8 +76,16 @@ describe "Tideweave Engine-Driven Scenes & Composable Plugins" do
     loaded_models.should be > 40
 
     # Verify foliage, water, particles, and flipbook sprites produced drawables
+    # (Foliage3DPlugin scatters asynchronously on worker jobs; allow it to attach).
+    deadline = Time.instant + 5.seconds
     foliage_draws = 0
-    world.query(S::FoliageField3D, S::Drawables3D) { |_e, _f, d| foliage_draws += d.size }
+    loop do
+      foliage_draws = 0
+      world.query(S::FoliageField3D, S::Drawables3D) { |_e, _f, d| foliage_draws += d.size }
+      break if foliage_draws > 0 || Time.instant > deadline
+      sleep 5.milliseconds
+      world.frame(0.016_f32)
+    end
     foliage_draws.should be > 0
 
     water_draws = 0

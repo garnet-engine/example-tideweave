@@ -1,0 +1,1230 @@
+{
+  "version": "garnet-building-v1",
+  "id": "arch_weaving_longhouse",
+  "tile_size": 1.0,
+  "palette": {
+    "Floor_0_Slab": {
+      "id": "Floor_0_Slab",
+      "role": "FloorSlab",
+      "glb": "pieces/Floor_0_Slab.glb",
+      "stub_glb": null,
+      "width": 14.4,
+      "height": 3.461,
+      "depth": 17.656,
+      "walkable": true,
+      "pass_through": false
+    },
+    "Floor_0_Wall_Front": {
+      "id": "Floor_0_Wall_Front",
+      "role": "Wall",
+      "glb": "pieces/Floor_0_Wall_Front.glb",
+      "stub_glb": "pieces/Floor_0_Wall_Front_stub.glb",
+      "width": 9.42,
+      "height": 3.85,
+      "depth": 0.42,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_0_Wall_Back": {
+      "id": "Floor_0_Wall_Back",
+      "role": "Wall",
+      "glb": "pieces/Floor_0_Wall_Back.glb",
+      "stub_glb": "pieces/Floor_0_Wall_Back_stub.glb",
+      "width": 9.42,
+      "height": 3.85,
+      "depth": 0.42,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_0_Wall_Left": {
+      "id": "Floor_0_Wall_Left",
+      "role": "Wall",
+      "glb": "pieces/Floor_0_Wall_Left.glb",
+      "stub_glb": "pieces/Floor_0_Wall_Left_stub.glb",
+      "width": 0.38,
+      "height": 3.85,
+      "depth": 6.75,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_0_Wall_Right": {
+      "id": "Floor_0_Wall_Right",
+      "role": "Wall",
+      "glb": "pieces/Floor_0_Wall_Right.glb",
+      "stub_glb": "pieces/Floor_0_Wall_Right_stub.glb",
+      "width": 0.38,
+      "height": 3.85,
+      "depth": 6.75,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Roof_Main": {
+      "id": "Roof_Main",
+      "role": "Roof",
+      "glb": "pieces/Roof_Main.glb",
+      "stub_glb": null,
+      "width": 18.714,
+      "height": 11.62,
+      "depth": 15.555,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Door_F0_Front_0": {
+      "id": "Door_F0_Front_0",
+      "role": "DoorLeaf",
+      "glb": "pieces/Door_F0_Front_0.glb",
+      "stub_glb": null,
+      "width": 1.2,
+      "height": 2.42,
+      "depth": 0.08,
+      "walkable": false,
+      "pass_through": true
+    },
+    "Door_F0_Front_1": {
+      "id": "Door_F0_Front_1",
+      "role": "DoorLeaf",
+      "glb": "pieces/Door_F0_Front_1.glb",
+      "stub_glb": null,
+      "width": 1.2,
+      "height": 2.42,
+      "depth": 0.08,
+      "walkable": false,
+      "pass_through": true
+    },
+    "Prop_prop_baloa_shrine_altar": {
+      "id": "Prop_prop_baloa_shrine_altar",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_shrine_altar.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_offering_tray": {
+      "id": "Prop_prop_baloa_offering_tray",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_offering_tray.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_weaving_loom": {
+      "id": "Prop_prop_baloa_weaving_loom",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_weaving_loom.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_dye_vat_rack": {
+      "id": "Prop_prop_baloa_dye_vat_rack",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_dye_vat_rack.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_cloth_bolts": {
+      "id": "Prop_prop_baloa_cloth_bolts",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_cloth_bolts.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_tapestry_rack": {
+      "id": "Prop_prop_baloa_tapestry_rack",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_tapestry_rack.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_mask_drum_set": {
+      "id": "Prop_prop_baloa_mask_drum_set",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_mask_drum_set.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_low_dining_table": {
+      "id": "Prop_prop_baloa_low_dining_table",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_low_dining_table.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_trade_ledger_stand": {
+      "id": "Prop_prop_baloa_trade_ledger_stand",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_trade_ledger_stand.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_water_cistern": {
+      "id": "Prop_prop_baloa_water_cistern",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_water_cistern.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_coconut_barrel": {
+      "id": "Prop_prop_baloa_coconut_barrel",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_coconut_barrel.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_rattan_sofa": {
+      "id": "Prop_prop_baloa_rattan_sofa",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_rattan_sofa.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_driftwood_lantern": {
+      "id": "Prop_prop_baloa_driftwood_lantern",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_driftwood_lantern.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_baloa_potted_palm": {
+      "id": "Prop_prop_baloa_potted_palm",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_baloa_potted_palm.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    }
+  },
+  "floors": [
+    {
+      "index": 0,
+      "name": "Floor_0",
+      "elevation_y": 0.0,
+      "height": 6.25,
+      "cell_size": 1.0,
+      "origin_x": 0.0,
+      "origin_z": 0.0,
+      "cells": [
+        {
+          "gx": -5,
+          "gy": -4,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -5,
+          "gy": -3,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -5,
+          "gy": -2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -5,
+          "gy": -1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -5,
+          "gy": 0,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -5,
+          "gy": 1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -5,
+          "gy": 2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": -4,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": -3,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": -2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": -1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": 0,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": 1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": 2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": -4,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": -3,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": -2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": -1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": 0,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": 1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": 2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -4,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -3,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 0,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -4,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -3,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 0,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -4,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -3,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 0,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -4,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -3,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 0,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -4,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -3,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 0,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": -4,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": -3,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": -2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": -1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": 0,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": 1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": 2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 4,
+          "gy": -4,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 4,
+          "gy": -3,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 4,
+          "gy": -2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 4,
+          "gy": -1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 4,
+          "gy": 0,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 4,
+          "gy": 1,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 4,
+          "gy": 2,
+          "room_id": "main_room",
+          "walkable": true,
+          "stairwell": false
+        }
+      ],
+      "interior_boxes": [
+        {
+          "min": [
+            -4.22,
+            2.3,
+            -3.695
+          ],
+          "max": [
+            4.22,
+            6.25,
+            2.495
+          ],
+          "room_id": "main_room"
+        }
+      ],
+      "tiles": [
+        {
+          "id": "Floor_0_Slab",
+          "tile_id": "Floor_0_Slab",
+          "role": "FloorSlab",
+          "position": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": null,
+          "wall_height": null,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Wall_Front",
+          "tile_id": "Floor_0_Wall_Front",
+          "role": "Wall",
+          "position": [
+            0.0,
+            0.0,
+            2.775
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "wall_height": 3.85,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Wall_Back",
+          "tile_id": "Floor_0_Wall_Back",
+          "role": "Wall",
+          "position": [
+            0.0,
+            0.0,
+            -3.975
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "wall_height": 3.85,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Wall_Left",
+          "tile_id": "Floor_0_Wall_Left",
+          "role": "Wall",
+          "position": [
+            -4.5,
+            0.0,
+            -0.6
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "wall_height": 3.85,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Wall_Right",
+          "tile_id": "Floor_0_Wall_Right",
+          "role": "Wall",
+          "position": [
+            4.5,
+            0.0,
+            -0.6
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "wall_height": 3.85,
+          "interior": false
+        },
+        {
+          "id": "Door_F0_Front_0",
+          "tile_id": "Door_F0_Front_0",
+          "role": "DoorLeaf",
+          "position": [
+            -1.725,
+            2.56,
+            2.775
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "interior": false,
+          "door": {
+            "id": "F0_Front_0",
+            "hinge_offset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "open_angle_deg": 95.0,
+            "clear_width": 1.2,
+            "clear_height": 2.42,
+            "swing_inward": true,
+            "locked": false
+          }
+        },
+        {
+          "id": "Door_F0_Front_1",
+          "tile_id": "Door_F0_Front_1",
+          "role": "DoorLeaf",
+          "position": [
+            0.525,
+            2.56,
+            2.775
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "interior": false,
+          "door": {
+            "id": "F0_Front_1",
+            "hinge_offset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "open_angle_deg": 95.0,
+            "clear_width": 1.2,
+            "clear_height": 2.42,
+            "swing_inward": true,
+            "locked": false
+          }
+        },
+        {
+          "id": "shrine_0",
+          "tile_id": "Prop_prop_baloa_shrine_altar",
+          "role": "Prop",
+          "position": [
+            0.0,
+            2.432,
+            -3.05
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.08,
+            1.08,
+            1.08
+          ],
+          "interior": true
+        },
+        {
+          "id": "offering_1",
+          "tile_id": "Prop_prop_baloa_offering_tray",
+          "role": "Prop",
+          "position": [
+            0.0,
+            2.432,
+            -1.8
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            0.96,
+            0.96,
+            0.96
+          ],
+          "interior": true
+        },
+        {
+          "id": "loom_l_2",
+          "tile_id": "Prop_prop_baloa_weaving_loom",
+          "role": "Prop",
+          "position": [
+            -2.95,
+            2.432,
+            -2.35
+          ],
+          "yaw_deg": 30.0,
+          "scale": [
+            1.04,
+            1.04,
+            1.04
+          ],
+          "interior": true
+        },
+        {
+          "id": "loom_r_3",
+          "tile_id": "Prop_prop_baloa_weaving_loom",
+          "role": "Prop",
+          "position": [
+            2.95,
+            2.432,
+            -2.35
+          ],
+          "yaw_deg": -30.0,
+          "scale": [
+            1.04,
+            1.04,
+            1.04
+          ],
+          "interior": true
+        },
+        {
+          "id": "dye_vats_4",
+          "tile_id": "Prop_prop_baloa_dye_vat_rack",
+          "role": "Prop",
+          "position": [
+            -3.25,
+            2.432,
+            -0.25
+          ],
+          "yaw_deg": 90.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "interior": true
+        },
+        {
+          "id": "bolts_5",
+          "tile_id": "Prop_prop_baloa_cloth_bolts",
+          "role": "Prop",
+          "position": [
+            3.35,
+            2.432,
+            -0.25
+          ],
+          "yaw_deg": -90.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "interior": true
+        },
+        {
+          "id": "tapestry_6",
+          "tile_id": "Prop_prop_baloa_tapestry_rack",
+          "role": "Prop",
+          "position": [
+            -1.65,
+            2.432,
+            -3.05
+          ],
+          "yaw_deg": 15.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "interior": true
+        },
+        {
+          "id": "masks_7",
+          "tile_id": "Prop_prop_baloa_mask_drum_set",
+          "role": "Prop",
+          "position": [
+            1.65,
+            2.432,
+            -3.05
+          ],
+          "yaw_deg": -15.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "interior": true
+        },
+        {
+          "id": "feast_8",
+          "tile_id": "Prop_prop_baloa_low_dining_table",
+          "role": "Prop",
+          "position": [
+            0.0,
+            2.432,
+            -0.05
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.05,
+            1.05,
+            1.05
+          ],
+          "interior": true
+        },
+        {
+          "id": "ledger_9",
+          "tile_id": "Prop_prop_baloa_trade_ledger_stand",
+          "role": "Prop",
+          "position": [
+            -1.85,
+            2.432,
+            1.55
+          ],
+          "yaw_deg": 25.0,
+          "scale": [
+            0.98,
+            0.98,
+            0.98
+          ],
+          "interior": true
+        },
+        {
+          "id": "cistern_10",
+          "tile_id": "Prop_prop_baloa_water_cistern",
+          "role": "Prop",
+          "position": [
+            -3.35,
+            2.432,
+            1.55
+          ],
+          "yaw_deg": 45.0,
+          "scale": [
+            0.96,
+            0.96,
+            0.96
+          ],
+          "interior": true
+        },
+        {
+          "id": "coconuts_11",
+          "tile_id": "Prop_prop_baloa_coconut_barrel",
+          "role": "Prop",
+          "position": [
+            3.35,
+            2.432,
+            1.55
+          ],
+          "yaw_deg": -45.0,
+          "scale": [
+            0.96,
+            0.96,
+            0.96
+          ],
+          "interior": true
+        },
+        {
+          "id": "sofa_12",
+          "tile_id": "Prop_prop_baloa_rattan_sofa",
+          "role": "Prop",
+          "position": [
+            1.95,
+            2.432,
+            1.6
+          ],
+          "yaw_deg": -25.0,
+          "scale": [
+            0.98,
+            0.98,
+            0.98
+          ],
+          "interior": true
+        },
+        {
+          "id": "lantern_l_13",
+          "tile_id": "Prop_prop_baloa_driftwood_lantern",
+          "role": "Prop",
+          "position": [
+            -3.65,
+            2.432,
+            -3.15
+          ],
+          "yaw_deg": 30.0,
+          "scale": [
+            0.98,
+            0.98,
+            0.98
+          ],
+          "interior": true
+        },
+        {
+          "id": "palm_r_14",
+          "tile_id": "Prop_prop_baloa_potted_palm",
+          "role": "Prop",
+          "position": [
+            3.65,
+            2.432,
+            -3.15
+          ],
+          "yaw_deg": -30.0,
+          "scale": [
+            0.98,
+            0.98,
+            0.98
+          ],
+          "interior": true
+        }
+      ]
+    }
+  ],
+  "roof": {
+    "name": "Roof",
+    "elevation_y": 6.25,
+    "tiles": [
+      {
+        "id": "Roof_Main",
+        "tile_id": "Roof_Main",
+        "role": "Roof",
+        "position": [
+          0.0,
+          6.25,
+          -0.0
+        ],
+        "yaw_deg": 0.0,
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "outward_normal": null,
+        "wall_height": null,
+        "interior": false
+      }
+    ]
+  }
+}

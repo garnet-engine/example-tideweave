@@ -8787,7 +8787,7 @@
       },
       {
         "id": "villa_sw",
-        "name": "Mediterranean Villa",
+        "name": "Mediterranean Townhouse",
         "components": [
           {
             "type": "garnet.transform3d",
@@ -8805,31 +8805,23 @@
             }
           },
           {
-            "type": "garnet.model3d",
+            "type": "tideweave.enterable_building",
             "version": 1,
             "values": {
-              "asset": "models/arch_med_townhouse.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 2,
-            "values": {
-              "shape": "box",
-              "half_extents": [
-                5.4719999999999995,
-                4.0,
-                4.224
-              ],
-              "radius": 4.5,
-              "height": 8.0
+              "blueprint": "assets/buildings/solis_composed_v1/arch_med_townhouse/building_blueprint.json",
+              "cutaway_mode": "complete",
+              "fade_speed": 6.0,
+              "min_opacity": 0.0,
+              "auto_open_doors": true,
+              "door_trigger_radius": 2.8,
+              "interior_light": true
             }
           }
         ]
       },
       {
         "id": "villa_mid_w",
-        "name": "Tall Villa",
+        "name": "Four-Story Townhouse",
         "components": [
           {
             "type": "garnet.transform3d",
@@ -8847,38 +8839,30 @@
             }
           },
           {
-            "type": "garnet.model3d",
+            "type": "tideweave.enterable_building",
             "version": 1,
             "values": {
-              "asset": "models/arch_med_townhouse_3s.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 2,
-            "values": {
-              "shape": "box",
-              "half_extents": [
-                5.279999999999999,
-                5.5,
-                4.704
-              ],
-              "radius": 4.5,
-              "height": 11.0
+              "blueprint": "assets/buildings/solis_composed_v1/arch_med_townhouse_3s/building_blueprint.json",
+              "cutaway_mode": "complete",
+              "fade_speed": 6.0,
+              "min_opacity": 0.0,
+              "auto_open_doors": true,
+              "door_trigger_radius": 2.8,
+              "interior_light": true
             }
           }
         ]
       },
       {
         "id": "villa_far_w",
-        "name": "Teal Villa",
+        "name": "Solis Coastal Villa",
         "components": [
           {
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
               "x": -48.0,
-              "y": 3.471,
+              "y": 3.72,
               "z": -29.0,
               "rx": 0.0,
               "ry": 0.12,
@@ -8889,24 +8873,16 @@
             }
           },
           {
-            "type": "garnet.model3d",
+            "type": "tideweave.enterable_building",
             "version": 1,
             "values": {
-              "asset": "models/arch_med_townhouse_2s_teal.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 2,
-            "values": {
-              "shape": "box",
-              "half_extents": [
-                5.952,
-                4.0,
-                4.32
-              ],
-              "radius": 4.5,
-              "height": 8.0
+              "blueprint": "assets/buildings/solis_composed_v1/arch_solis_villa/building_blueprint.json",
+              "cutaway_mode": "complete",
+              "fade_speed": 6.0,
+              "min_opacity": 0.0,
+              "auto_open_doors": true,
+              "door_trigger_radius": 2.8,
+              "interior_light": true
             }
           }
         ]
@@ -8931,31 +8907,23 @@
             }
           },
           {
-            "type": "garnet.model3d",
+            "type": "tideweave.enterable_building",
             "version": 1,
             "values": {
-              "asset": "models/arch_med_townhouse_1s.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 2,
-            "values": {
-              "shape": "box",
-              "half_extents": [
-                4.896,
-                2.5,
-                3.7439999999999998
-              ],
-              "radius": 4.284,
-              "height": 5.0
+              "blueprint": "assets/buildings/solis_composed_v1/arch_med_townhouse_1s/building_blueprint.json",
+              "cutaway_mode": "complete",
+              "fade_speed": 6.0,
+              "min_opacity": 0.0,
+              "auto_open_doors": true,
+              "door_trigger_radius": 2.8,
+              "interior_light": true
             }
           }
         ]
       },
       {
         "id": "villa_mid_e",
-        "name": "Tall East Villa",
+        "name": "Tower Townhouse",
         "components": [
           {
             "type": "garnet.transform3d",
@@ -8973,24 +8941,16 @@
             }
           },
           {
-            "type": "garnet.model3d",
+            "type": "tideweave.enterable_building",
             "version": 1,
             "values": {
-              "asset": "models/arch_med_townhouse_3s_tower.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 2,
-            "values": {
-              "shape": "box",
-              "half_extents": [
-                5.4719999999999995,
-                5.5,
-                4.608
-              ],
-              "radius": 4.5,
-              "height": 11.0
+              "blueprint": "assets/buildings/solis_composed_v1/arch_med_townhouse_3s_tower/building_blueprint.json",
+              "cutaway_mode": "complete",
+              "fade_speed": 6.0,
+              "min_opacity": 0.0,
+              "auto_open_doors": true,
+              "door_trigger_radius": 2.8,
+              "interior_light": true
             }
           }
         ]
@@ -10106,7 +10066,7 @@
       },
       {
         "id": "villa_plaza_w",
-        "name": "Plaza Villa",
+        "name": "Plaza Shopfront",
         "components": [
           {
             "type": "garnet.transform3d",
@@ -10124,24 +10084,16 @@
             }
           },
           {
-            "type": "garnet.model3d",
+            "type": "tideweave.enterable_building",
             "version": 1,
             "values": {
-              "asset": "models/arch_med_townhouse_plaza.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 2,
-            "values": {
-              "shape": "box",
-              "half_extents": [
-                5.568,
-                4.0,
-                4.224
-              ],
-              "radius": 4.5,
-              "height": 8.0
+              "blueprint": "assets/buildings/solis_composed_v1/arch_med_townhouse_plaza/building_blueprint.json",
+              "cutaway_mode": "complete",
+              "fade_speed": 6.0,
+              "min_opacity": 0.0,
+              "auto_open_doors": true,
+              "door_trigger_radius": 2.8,
+              "interior_light": true
             }
           }
         ]
@@ -10759,24 +10711,16 @@
             }
           },
           {
-            "type": "garnet.model3d",
+            "type": "tideweave.enterable_building",
             "version": 1,
             "values": {
-              "asset": "models/arch_med_townhouse_miller.glb"
-            }
-          },
-          {
-            "type": "garnet.collider3d",
-            "version": 2,
-            "values": {
-              "shape": "box",
-              "half_extents": [
-                4.704,
-                2.5,
-                3.6479999999999997
-              ],
-              "radius": 4.1160000000000005,
-              "height": 5.0
+              "blueprint": "assets/buildings/solis_composed_v1/arch_med_townhouse_miller/building_blueprint.json",
+              "cutaway_mode": "complete",
+              "fade_speed": 6.0,
+              "min_opacity": 0.0,
+              "auto_open_doors": true,
+              "door_trigger_radius": 2.8,
+              "interior_light": true
             }
           }
         ]
@@ -10985,9 +10929,9 @@
             "type": "garnet.transform3d",
             "version": 1,
             "values": {
-              "x": 91.2,
+              "x": 89.2,
               "y": 5.948,
-              "z": -28.5,
+              "z": -27.5,
               "rx": 0.0,
               "ry": -0.35,
               "rz": 0.0,

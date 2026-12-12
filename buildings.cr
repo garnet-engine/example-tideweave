@@ -1,26 +1,193 @@
 require "garnet-building"
 require "garnet-graphics-stb"
+require "garnet-model-gltf"
+require "garnet-physics3d-scene"
 require "garnet-scene-data/runtime"
 require "garnet-scene/world3d"
 
 module Garnet::Examples::Tideweave
   # Runtime integration of `garnet-building` for Tideweave's coastal districts.
   #
-  # Entities carrying `tideweave.dynamic_building` compile their `.building.json`
-  # + `.btheme.json` once on scene load using live `TerrainSampler` heights and
-  # ocean water elevation, emitting:
-  #   - Batched `Drawables3D` (`wall`, `roof`, `floor`) shaded by
-  #     `Garnet::Graphics::Materials3D.building_splat` (4-layer height-lerped PBR).
-  #   - Child `Model3D` entities for every socket-snapped ultra-HD micro-prop
-  #     (doors, shuttered windows, carved railings, awnings, finials, lanterns,
-  #     pillars, banners) inheriting the building's `Transform3D` and automatic LODs.
+  # Supports two authored building components:
+  # 1. `tideweave.enterable_building` — spawns a `garnet-building-v1` tile-composed
+  #    enterable building (`building_blueprint.json` + modular `pieces/*.glb` +
+  #    shared full-PBR `interior_props/ready_glb/*.glb`) with:
+  #      - Content-deduplicated GPU textures & cached `TileAsset`s across all
+  #        12 buildings and 77 shared interior props.
+  #      - Automatic roof, upper-floor, and camera-facing wall cutaway driven by
+  #        `Garnet::Building::Plugin` as Koa enters and climbs stories.
+  #      - Proximity-driven hinged doors (`BuildingDoor`).
+  #      - Walkable elevated decks & sloped stair ramps (`WalkSurface3D`).
+  #      - Door-gapped perimeter exterior wall colliders (`Physics3D::Scene::Collider`).
+  # 2. `tideweave.dynamic_building` — compiles legacy Wang-corner `.building.json`
+  #    + `.btheme.json` splat meshes and socketed micro-props.
   module Buildings
     alias B = Garnet::Building
     alias G = Garnet::Graphics
     alias M = Garnet::Math
     alias S = Garnet::Scene::Components
+    alias P = Garnet::Physics3D::Scene
 
     BALOA_WATER_Y = -0.32_f32
+
+    @[Garnet::SceneData::Component(
+      id: "tideweave.enterable_building",
+      version: 1,
+      label: "Enterable Building",
+      category: "Architecture",
+      description: "Spawns a modular enterable garnet-building-v1 blueprint with floor-hiding cutaway, hinged doors, walkable floors/stairs, and door-gapped wall colliders",
+    )]
+    struct EnterableBuilding < Garnet::Component
+      include Garnet::SceneData::Authored
+
+      @[Garnet::SceneData::Property(label: "Blueprint Path")]
+      getter blueprint : String = ""
+
+      @[Garnet::SceneData::Property(label: "Cutaway Mode")]
+      getter cutaway_mode : String = "complete"
+
+      @[Garnet::SceneData::Property(label: "Fade Speed")]
+      getter fade_speed : Float32 = 6.0_f32
+
+      @[Garnet::SceneData::Property(label: "Min Opacity")]
+      getter min_opacity : Float32 = 0.0_f32
+
+      @[Garnet::SceneData::Property(label: "Auto-Open Doors")]
+      getter? auto_open_doors : Bool = true
+
+      @[Garnet::SceneData::Property(label: "Door Trigger Radius")]
+      getter door_trigger_radius : Float32 = 2.8_f32
+
+      @[Garnet::SceneData::Property(label: "Interior Light")]
+      getter? interior_light : Bool = true
+
+      def initialize(
+        @blueprint : String = "",
+        @cutaway_mode : String = "complete",
+        @fade_speed : Float32 = 6.0_f32,
+        @min_opacity : Float32 = 0.0_f32,
+        @auto_open_doors : Bool = true,
+        @door_trigger_radius : Float32 = 2.8_f32,
+        @interior_light : Bool = true,
+      )
+      end
+
+      def cutaway_config : B::Components::BuildingCutaway
+        mode = @cutaway_mode == "partial" ? B::CutawayMode::Partial : B::CutawayMode::CompleteFade
+        B::Components::BuildingCutaway.new(
+          wall_mode: mode,
+          fade_speed: @fade_speed,
+          min_opacity: @min_opacity,
+        )
+      end
+    end
+
+    # Tag attached once an `EnterableBuilding` entity has been spawned.
+    struct SpawnedEnterableTag < Garnet::Component
+      getter building_entity : Garnet::Entity
+      getter? auto_open_doors : Bool
+      getter door_trigger_radius : Float32
+      getter light_entities : Array(Garnet::Entity)
+
+      def initialize(
+        @building_entity : Garnet::Entity,
+        @auto_open_doors : Bool = true,
+        @door_trigger_radius : Float32 = 2.8_f32,
+        @light_entities : Array(Garnet::Entity) = [] of Garnet::Entity,
+      )
+      end
+    end
+
+    # Shared cache of parsed `Blueprint`s, loaded GLB `TileAsset`s, and deduplicated
+    # GPU `Texture`s across every enterable building and shared interior prop.
+    class BlueprintCache
+      @@shared = {} of String => BlueprintCache
+
+      def self.shared(project_dir : String = __DIR__) : BlueprintCache
+        @@shared[project_dir] ||= new(project_dir)
+      end
+
+      getter textures = {} of String => G::Texture
+      getter tiles = {} of String => B::TileAsset
+      getter blueprints = {} of String => B::Blueprint
+      @decoder : G::ImageDecoder = G::STBDecoder.new
+
+      def initialize(@project_dir : String = __DIR__)
+      end
+
+      def resolve_path(rel : String) : String
+        return rel if Path[rel].absolute?
+        File.join(@project_dir, rel)
+      end
+
+      def fetch_blueprint(rel : String) : Tuple(B::Blueprint, String)?
+        path = resolve_path(rel)
+        return nil unless File.file?(path)
+        bp = @blueprints[path] ||= B::Blueprint.from_json(File.read(path))
+        {bp, File.dirname(path)}
+      end
+
+      def fetch_tile(bp_dir : String, defn : B::TileDefinition) : B::TileAsset
+        full_abs = File.expand_path(defn.glb, bp_dir)
+        stub_abs = defn.stub_glb.try { |srel| File.expand_path(srel, bp_dir) }
+        key = "#{full_abs}|#{stub_abs || ""}"
+        @tiles[key] ||= begin
+          # Modular piece GLBs share externalized textures via @textures;
+          # interior prop GLBs are already deduplicated 1:1 by full_abs path.
+          tex_cache = defn.role.prop? ? nil : @textures
+          full_draws = load_glb_draws(full_abs, tex_cache)
+          stub_draws = stub_abs.try { |stub_path| File.file?(stub_path) ? load_glb_draws(stub_path, tex_cache) : nil }
+          B::TileAsset.new(full_draws, stub_draws)
+        end
+      end
+
+      private def load_glb_draws(abs_path : String, tex_cache : Hash(String, G::Texture)?) : Array(G::Draw3D)
+        return [] of G::Draw3D unless File.file?(abs_path)
+        dir = File.dirname(abs_path)
+        resolve = ->(uri : String) : Garnet::Content::Source do
+          Garnet::Content::FileSource.new(File.expand_path(URI.decode(uri), dir))
+        end
+        asset = Garnet::GLTF.load(
+          Garnet::Content::FileSource.new(abs_path),
+          resolve: resolve,
+          decoder: @decoder,
+          mipmaps: true,
+          generate_lods: false,
+          texture_cache: tex_cache,
+        )
+        asset.pose.draws(gpu_skinning: false)
+      end
+    end
+
+    # Computes axis-aligned bounds across *draws* in local tile space.
+    def self.draws_bounds(draws : Array(G::Draw3D)) : Tuple(M::Vec3, M::Vec3)?
+      return nil if draws.empty?
+      mn_x = Float32::INFINITY
+      mn_y = Float32::INFINITY
+      mn_z = Float32::INFINITY
+      mx_x = -Float32::INFINITY
+      mx_y = -Float32::INFINITY
+      mx_z = -Float32::INFINITY
+      found = false
+
+      draws.each do |draw|
+        pts = draw.mesh.positions.to_a
+        i = 0
+        while i + 2 < pts.size
+          wx, wy, wz, _ = draw.transform.transform(pts[i], pts[i + 1], pts[i + 2])
+          mn_x = wx if wx < mn_x
+          mx_x = wx if wx > mx_x
+          mn_y = wy if wy < mn_y
+          mx_y = wy if wy > mx_y
+          mn_z = wz if wz < mn_z
+          mx_z = wz if wz > mx_z
+          found = true
+          i += 3
+        end
+      end
+
+      found ? {M::Vec3.new(mn_x, mn_y, mn_z), M::Vec3.new(mx_x, mx_y, mx_z)} : nil
+    end
 
     @[Garnet::SceneData::Component(
       id: "tideweave.dynamic_building",
@@ -123,12 +290,284 @@ module Garnet::Examples::Tideweave
       end
     end
 
-    # ECS plugin compiling `DynamicBuilding` entities once terrain is ready.
+    # Builds walkable floor decks, entry/interior stair ramps, and door-gapped
+    # perimeter wall colliders for an enterable `Blueprint`.
+    module NavigationBuilder
+      DOOR_MARGIN    = 0.16_f32
+      WALL_THICKNESS = 0.44_f32
+      MIN_SEG_LEN    = 0.35_f32
+
+      def self.attach(
+        world : Garnet::World,
+        root : Garnet::Entity,
+        blueprint : B::Blueprint,
+        tile_assets : Hash(String, B::TileAsset),
+      ) : Nil
+        spawn_walk_surfaces(world, root, blueprint, tile_assets)
+        spawn_perimeter_colliders(world, root, blueprint, tile_assets)
+      end
+
+      def self.floor_deck_y(floor : B::FloorPlan) : Float32
+        if door = floor.tiles.find(&.role.door_leaf?)
+          return door.position[1]
+        end
+        if box = floor.interior_boxes.first?
+          return box.min[1] > 0.5_f32 ? box.min[1] + 0.26_f32 : floor.elevation_y + 0.10_f32
+        end
+        floor.elevation_y + 0.10_f32
+      end
+
+      private def self.spawn_walk_surfaces(
+        world : Garnet::World,
+        root : Garnet::Entity,
+        blueprint : B::Blueprint,
+        tile_assets : Hash(String, B::TileAsset),
+      ) : Nil
+        blueprint.floors.each_with_index do |floor, idx|
+          deck_y = floor_deck_y(floor)
+          floor.interior_boxes.each do |box|
+            cx = (box.min[0] + box.max[0]) * 0.5_f32
+            cz = (box.min[2] + box.max[2]) * 0.5_f32
+            w = (box.max[0] - box.min[0]) + 0.7_f32
+            d = (box.max[2] - box.min[2]) + 0.7_f32
+            world.spawn(
+              S::Transform3D.new(position: M::Vec3.new(cx, 0_f32, cz)),
+              S::WalkSurface3D.new(width: w, depth: d, surface_y: deck_y, slope_z: 0_f32, step_height: 1.4_f32),
+              parent: root,
+            )
+          end
+
+          if idx == 0 && deck_y > 0.5_f32
+            spawn_elevated_entry_ramp(world, root, floor, deck_y, tile_assets)
+          end
+
+          if next_floor = blueprint.floors[idx + 1]?
+            next_y = floor_deck_y(next_floor)
+            spawn_interior_stairs(world, root, floor, deck_y, next_y, tile_assets)
+          end
+        end
+      end
+
+      # Adds front porch deck and front entry stair ramp for elevated Baloa stilt/plinth cottages.
+      private def self.spawn_elevated_entry_ramp(
+        world : Garnet::World,
+        root : Garnet::Entity,
+        floor : B::FloorPlan,
+        deck_y : Float32,
+        tile_assets : Hash(String, B::TileAsset),
+      ) : Nil
+        slab = floor.tiles.find(&.role.floor_slab?) || return
+        asset = tile_assets[slab.tile_id]? || return
+        bounds = Buildings.draws_bounds(asset.full) || return
+        _, mx = bounds
+        box = floor.interior_boxes.first? || return
+
+        front_wall_z = box.max[2]
+        stair_foot_z = mx.z
+        return unless stair_foot_z > front_wall_z + 0.8_f32
+
+        porch_edge_z = front_wall_z + (stair_foot_z - front_wall_z) * 0.44_f32
+        porch_depth = (porch_edge_z - front_wall_z) + 0.5_f32
+        porch_width = box.max[0] - box.min[0] + 0.4_f32
+        world.spawn(
+          S::Transform3D.new(position: M::Vec3.new((box.min[0] + box.max[0]) * 0.5_f32, 0_f32, (front_wall_z + porch_edge_z) * 0.5_f32)),
+          S::WalkSurface3D.new(width: porch_width, depth: porch_depth, surface_y: deck_y, slope_z: 0_f32, step_height: 1.4_f32),
+          parent: root,
+        )
+
+        ramp_depth = (stair_foot_z - porch_edge_z) + 0.35_f32
+        ramp_z = (porch_edge_z + stair_foot_z) * 0.5_f32
+        slope_z = -deck_y / {stair_foot_z - porch_edge_z, 0.5_f32}.max
+        door_x = floor.tiles.find(&.role.door_leaf?).try { |door_tile| door_tile.position[0] + 0.6_f32 } || 0_f32
+        world.spawn(
+          S::Transform3D.new(position: M::Vec3.new(door_x, 0_f32, ramp_z)),
+          S::WalkSurface3D.new(width: 4.2_f32, depth: ramp_depth, surface_y: deck_y * 0.5_f32, slope_z: slope_z, step_height: 1.4_f32),
+          parent: root,
+        )
+      end
+
+      private def self.spawn_interior_stairs(
+        world : Garnet::World,
+        root : Garnet::Entity,
+        floor : B::FloorPlan,
+        from_y : Float32,
+        to_y : Float32,
+        tile_assets : Hash(String, B::TileAsset),
+      ) : Nil
+        floor.tiles.each do |tile|
+          next unless tile.role.stairs?
+          asset = tile_assets[tile.tile_id]? || next
+          bounds = Buildings.draws_bounds(asset.full) || next
+          mn, mx = bounds
+          cx = tile.position[0] + (mn.x + mx.x) * 0.5_f32
+          cz = tile.position[2] + (mn.z + mx.z) * 0.5_f32
+          w = (mx.x - mn.x) + 0.35_f32
+          span_z = {mx.z - mn.z, 0.5_f32}.max
+          slope_z = -(to_y - from_y) / span_z
+          world.spawn(
+            S::Transform3D.new(position: M::Vec3.new(cx, 0_f32, cz)),
+            S::WalkSurface3D.new(
+              width: w,
+              depth: span_z + 0.45_f32,
+              surface_y: (from_y + to_y) * 0.5_f32,
+              slope_z: slope_z,
+              step_height: 1.5_f32,
+            ),
+            parent: root,
+          )
+        end
+      end
+
+      # Emits thin exterior wall box colliders for Floor 0 with gaps carved out
+      # for every exterior doorway so Koa can walk inside while walls stay solid.
+      private def self.spawn_perimeter_colliders(
+        world : Garnet::World,
+        root : Garnet::Entity,
+        blueprint : B::Blueprint,
+        tile_assets : Hash(String, B::TileAsset),
+      ) : Nil
+        floor = blueprint.floors.first? || return
+        deck_y = floor_deck_y(floor)
+        building_top = blueprint.floors.max_of { |floor_plan| floor_plan.elevation_y + floor_plan.height }
+        foundation_skirt = 2.5_f32
+        col_height = {deck_y + floor.height, building_top, 3.0_f32}.max + foundation_skirt
+        half_h = col_height * 0.5_f32
+        center_y = half_h - foundation_skirt
+
+        doors = floor.tiles.select { |tile| tile.role.door_leaf? && !tile.interior? }
+        floor.tiles.each do |wall|
+          next if !wall.role.wall? || wall.interior?
+          normal = wall.local_normal || next
+          defn = blueprint.palette[wall.tile_id]? || next
+          wx, wz = wall.position[0], wall.position[2]
+
+          if normal.z.abs >= normal.x.abs
+            spawn_x_wall_segments(world, root, wx, wz, defn.width, center_y, half_h, normal.z, doors, tile_assets)
+          else
+            spawn_z_wall_segments(world, root, wx, wz, defn.depth, center_y, half_h, normal.x, doors, tile_assets)
+          end
+        end
+      end
+
+      private def self.spawn_x_wall_segments(
+        world : Garnet::World,
+        root : Garnet::Entity,
+        wx : Float32,
+        wz : Float32,
+        wall_w : Float32,
+        center_y : Float32,
+        half_h : Float32,
+        normal_z : Float32,
+        doors : Array(B::TilePlacement),
+        tile_assets : Hash(String, B::TileAsset),
+      ) : Nil
+        min_x = wx - wall_w * 0.5_f32
+        max_x = wx + wall_w * 0.5_f32
+        gaps = [] of Tuple(Float32, Float32)
+
+        doors.each do |door|
+          dn = door.local_normal
+          next unless dn && (dn.z * normal_z) > 0.5_f32
+          g0, g1 = door_span_x(door, tile_assets)
+          gaps << {g0 - DOOR_MARGIN, g1 + DOOR_MARGIN}
+        end
+
+        carve_intervals(min_x, max_x, gaps).each do |(s0, s1)|
+          len = s1 - s0
+          next if len < MIN_SEG_LEN
+          cx = (s0 + s1) * 0.5_f32
+          world.spawn(
+            S::Transform3D.new(position: M::Vec3.new(cx, center_y, wz)),
+            P::Collider.box(len * 0.5_f32, half_h, WALL_THICKNESS * 0.5_f32),
+            parent: root,
+          )
+        end
+      end
+
+      private def self.spawn_z_wall_segments(
+        world : Garnet::World,
+        root : Garnet::Entity,
+        wx : Float32,
+        wz : Float32,
+        wall_d : Float32,
+        center_y : Float32,
+        half_h : Float32,
+        normal_x : Float32,
+        doors : Array(B::TilePlacement),
+        tile_assets : Hash(String, B::TileAsset),
+      ) : Nil
+        min_z = wz - wall_d * 0.5_f32
+        max_z = wz + wall_d * 0.5_f32
+        gaps = [] of Tuple(Float32, Float32)
+
+        doors.each do |door|
+          dn = door.local_normal
+          next unless dn && (dn.x * normal_x) > 0.5_f32
+          width = door.door.try(&.clear_width) || 1.2_f32
+          dz = door.position[2]
+          gaps << {dz - width * 0.5_f32 - DOOR_MARGIN, dz + width * 0.5_f32 + DOOR_MARGIN}
+        end
+
+        carve_intervals(min_z, max_z, gaps).each do |(s0, s1)|
+          len = s1 - s0
+          next if len < MIN_SEG_LEN
+          cz = (s0 + s1) * 0.5_f32
+          world.spawn(
+            S::Transform3D.new(position: M::Vec3.new(wx, center_y, cz)),
+            P::Collider.box(WALL_THICKNESS * 0.5_f32, half_h, len * 0.5_f32),
+            parent: root,
+          )
+        end
+      end
+
+      private def self.door_span_x(
+        door : B::TilePlacement,
+        tile_assets : Hash(String, B::TileAsset),
+      ) : Tuple(Float32, Float32)
+        dx = door.position[0]
+        if (asset = tile_assets[door.tile_id]?) && (bounds = Buildings.draws_bounds(asset.full))
+          mn, mx = bounds
+          return {dx + mn.x, dx + mx.x}
+        end
+        width = door.door.try(&.clear_width) || 1.2_f32
+        {dx, dx + width}
+      end
+
+      def self.carve_intervals(
+        lo : Float32,
+        hi : Float32,
+        gaps : Array(Tuple(Float32, Float32)),
+      ) : Array(Tuple(Float32, Float32))
+        return [{lo, hi}] if gaps.empty?
+        sorted = gaps.sort_by(&.[0])
+        segments = [] of Tuple(Float32, Float32)
+        cursor = lo
+        sorted.each do |(g0, g1)|
+          clamped0 = g0.clamp(lo, hi)
+          clamped1 = g1.clamp(lo, hi)
+          segments << {cursor, clamped0} if clamped0 > cursor
+          cursor = clamped1 if clamped1 > cursor
+        end
+        segments << {cursor, hi} if hi > cursor
+        segments
+      end
+    end
+
+    # ECS plugin handling both `EnterableBuilding` (`garnet-building-v1`) and
+    # legacy `DynamicBuilding` (Wang-corner) entities.
     class Plugin
       include Garnet::Plugin
 
       def build(world : Garnet::World) : Nil
-        cache = world.resource(ThemeCache) { ThemeCache.new(__DIR__) }
+        world.require_plugin(B::Plugin)
+        theme_cache = world.resource(ThemeCache) { ThemeCache.new(__DIR__) }
+        bp_cache = world.resource(BlueprintCache) { BlueprintCache.shared(__DIR__) }
+
+        world.schedule.add(:update, order: 4, name: "tideweave.enterable_buildings") do |ecs, _|
+          tag_cutaway_targets(ecs)
+          spawn_pending_enterables(ecs, bp_cache)
+          update_proximity_doors_and_lights(ecs)
+        end
 
         world.schedule.add(:update, order: 5, name: "tideweave.dynamic_buildings") do |ecs, _|
           pending = [] of Tuple(Garnet::Entity, DynamicBuilding, S::Transform3D)
@@ -141,9 +580,189 @@ module Garnet::Examples::Tideweave
           terrain = ecs.resource?(Garnet::Scene::TerrainSampler)
           pending.each do |entity, cfg, transform|
             next if entity.dead?
-            build_entity(ecs, entity, cfg, transform, cache, terrain)
+            build_entity(ecs, entity, cfg, transform, theme_cache, terrain)
           end
         end
+      end
+
+      private def tag_cutaway_targets(world : Garnet::World) : Nil
+        to_tag = [] of Garnet::Entity
+        world.query(S::CharacterController3D) do |entity, _|
+          next if entity[B::Components::CutawayTarget]?
+          to_tag << entity
+        end
+        to_tag.each { |entity| entity << B::Components::CutawayTarget.new }
+      end
+
+      private def spawn_pending_enterables(world : Garnet::World, cache : BlueprintCache) : Nil
+        pending = [] of Tuple(Garnet::Entity, EnterableBuilding)
+        world.query(EnterableBuilding, S::Transform3D) do |entity, cfg, _|
+          next if entity[SpawnedEnterableTag]?
+          pending << {entity, cfg}
+        end
+        return if pending.empty?
+
+        pending.each do |entity, cfg|
+          next if entity.dead?
+          spawn_enterable_entity(world, entity, cfg, cache)
+        end
+      end
+
+      private def spawn_enterable_entity(
+        world : Garnet::World,
+        entity : Garnet::Entity,
+        cfg : EnterableBuilding,
+        cache : BlueprintCache,
+      ) : Nil
+        fetched = cache.fetch_blueprint(cfg.blueprint)
+        unless fetched
+          entity << SpawnedEnterableTag.new(entity, auto_open_doors: false)
+          return
+        end
+        bp, bp_dir = fetched
+
+        loaded_tiles = {} of String => B::TileAsset
+        building_ent = B.spawn(
+          world,
+          bp,
+          transform: S::Transform3D.new,
+          cutaway: cfg.cutaway_config,
+          parent: entity,
+        ) do |defn|
+          tile_asset = cache.fetch_tile(bp_dir, defn)
+          loaded_tiles[defn.id] = tile_asset
+          tile_asset
+        end
+
+        NavigationBuilder.attach(world, building_ent, bp, loaded_tiles)
+
+        lights = cfg.interior_light? ? spawn_interior_lights(world, building_ent, bp) : [] of Garnet::Entity
+        entity << SpawnedEnterableTag.new(
+          building_ent,
+          auto_open_doors: cfg.auto_open_doors?,
+          door_trigger_radius: cfg.door_trigger_radius,
+          light_entities: lights,
+        )
+      end
+
+      private def spawn_interior_lights(
+        world : Garnet::World,
+        building_ent : Garnet::Entity,
+        bp : B::Blueprint,
+      ) : Array(Garnet::Entity)
+        lights = [] of Garnet::Entity
+        bp.floors.each do |floor|
+          box = floor.interior_boxes.first? || next
+          lx = (box.min[0] + box.max[0]) * 0.5_f32
+          ly = box.min[1] + (box.max[1] - box.min[1]) * 0.65_f32
+          lz = (box.min[2] + box.max[2]) * 0.5_f32
+          light_ent = world.spawn(
+            S::Transform3D.new(position: M::Vec3.new(lx, ly, lz)),
+            S::Visibility.new(false),
+            S::Light3D.new(
+              G::Light3D.point(
+                M::Vec3.zero,
+                8.5_f32,
+                color: Garnet::Color.new(1.0_f32, 0.86_f32, 0.62_f32, 1.0_f32),
+                intensity: 1.75_f32,
+              )
+            ),
+            parent: building_ent,
+          )
+          lights << light_ent
+        end
+        lights
+      end
+
+      private def update_proximity_doors_and_lights(world : Garnet::World) : Nil
+        targets = collect_cutaway_targets(world)
+        light_updates = [] of Tuple(Garnet::Entity, Bool)
+        door_opens = [] of Garnet::Entity
+        door_closes = [] of Garnet::Entity
+
+        world.query(SpawnedEnterableTag) do |_ent, tag|
+          b_ent = tag.building_entity
+          next if b_ent.dead?
+          bcomp = b_ent[B::Components::Building]?
+          next unless bcomp
+
+          collect_light_updates(tag, bcomp.occupied?, light_updates)
+          next if !tag.auto_open_doors? || targets.empty?
+          collect_door_updates(bcomp, tag.door_trigger_radius, targets, door_opens, door_closes)
+        end
+
+        light_updates.each { |(light_ent, vis)| light_ent << S::Visibility.new(vis) unless light_ent.dead? }
+        door_opens.each { |door_ent| B::Components::BuildingDoor.open!(door_ent) unless door_ent.dead? }
+        door_closes.each { |door_ent| B::Components::BuildingDoor.close!(door_ent) unless door_ent.dead? }
+      end
+
+      private def collect_cutaway_targets(world : Garnet::World) : Array(M::Vec3)
+        targets = [] of M::Vec3
+        world.query(B::Components::CutawayTarget) do |ent, _|
+          targets << world_position_3d(ent)
+        end
+        targets
+      end
+
+      private def collect_light_updates(
+        tag : SpawnedEnterableTag,
+        occupied : Bool,
+        light_updates : Array(Tuple(Garnet::Entity, Bool)),
+      ) : Nil
+        tag.light_entities.each do |light_ent|
+          next if light_ent.dead?
+          vis = light_ent[S::Visibility]?
+          light_updates << {light_ent, occupied} if vis.nil? || vis.visible? != occupied
+        end
+      end
+
+      private def collect_door_updates(
+        bcomp : B::Components::Building,
+        trigger_radius : Float32,
+        targets : Array(M::Vec3),
+        door_opens : Array(Garnet::Entity),
+        door_closes : Array(Garnet::Entity),
+      ) : Nil
+        open_r2 = trigger_radius * trigger_radius
+        close_r = trigger_radius + 1.2_f32
+        close_r2 = close_r * close_r
+
+        bcomp.door_entities.each_value do |door_ent|
+          next if door_ent.dead?
+          door = door_ent[B::Components::BuildingDoor]?
+          next if door.nil? || door.locked?
+
+          min_d2 = nearest_target_dist2(world_position_3d(door_ent), targets)
+          if min_d2 <= open_r2 && !door.open?
+            door_opens << door_ent
+          elsif min_d2 >= close_r2 && door.open?
+            door_closes << door_ent
+          end
+        end
+      end
+
+      private def nearest_target_dist2(door_pos : M::Vec3, targets : Array(M::Vec3)) : Float32
+        min_d2 = Float32::INFINITY
+        targets.each do |target_pos|
+          next if (target_pos.y - door_pos.y).abs > 2.4_f32
+          dx = target_pos.x - door_pos.x
+          dz = target_pos.z - door_pos.z
+          d2 = dx * dx + dz * dz
+          min_d2 = d2 if d2 < min_d2
+        end
+        min_d2
+      end
+
+      private def world_position_3d(entity : Garnet::Entity) : M::Vec3
+        chain = [] of Garnet::Entity
+        cur : Garnet::Entity? = entity
+        while node = cur
+          chain << node
+          cur = node.parent
+        end
+        mat = M::Mat4.identity
+        chain.reverse_each { |anc| mat = mat * Garnet::Scene.local_frame_3d(anc) }
+        M::Vec3.new(mat[0, 3], mat[1, 3], mat[2, 3])
       end
 
       private def build_entity(
