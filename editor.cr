@@ -1,3 +1,8 @@
+{% if file_exists?("#{__DIR__}/.garnet/prismatic/agent.cr") %}
+  require "./.garnet/prismatic/agent"
+{% elsif flag?(:prismatic) %}
+  require "prismatic/agent"
+{% end %}
 require "garnet-graphics-stb"
 require "garnet-model-gltf"
 require "garnet-spine-scene"
