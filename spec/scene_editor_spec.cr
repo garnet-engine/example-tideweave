@@ -12,22 +12,45 @@ private alias D = Garnet::SceneData
 private alias E = Garnet::Editor
 private alias V = Garnet::Math::Vec3
 
-describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
-  it "validates both districts, prop templates, instance unpacking, and auto-discovered GLB placeables" do
-    project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
-    reg_factory = ->(_proj : E::Project) do
-      reg = D::Registry.new
-      D::Standard3D.register(reg)
-      D::World3D.register(reg)
-      Garnet::Physics3D::Scene.register(reg)
-      D::UIActions.register(reg)
-      D::RuntimeActions.register(reg)
-      Garnet::Behaviors.register(reg)
-      reg.register_all(TW)
-      reg
-    end
+private def editor_startup_session
+  project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
+  reg_factory = ->(_proj : E::Project) do
+    reg = D::Registry.new
+    D::Standard3D.register(reg)
+    D::World3D.register(reg)
+    Garnet::Physics3D::Scene.register(reg)
+    D::UIActions.register(reg)
+    D::RuntimeActions.register(reg)
+    Garnet::Behaviors.register(reg)
+    reg.register_all(TW)
+    reg
+  end
 
-    session = E::ProjectSession.new(project, reg_factory)
+  E::ProjectSession.new(project, reg_factory)
+end
+
+describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
+  it "streams the starting scene in Workshop without a running voyage" do
+    session = editor_startup_session
+    root = session.active.document.preview.root
+    world = Garnet::World.new
+    world.adopt(root)
+    world.add_resource(session.registry)
+    world.add_plugin(TW::Buildings::Plugin.new)
+    world.add_plugin(TW::Archipelago::Plugin.new(simulate: false))
+    3.times { world.frame(0.001_f32) }
+    state = world.resource(TW::Archipelago::State)
+    state.active?.should be_true
+    state.regions.has_key?(TW::Archipelago::BALOA.id).should be_true
+    world.resource?(TW::Ocean::SailingState).should be_nil
+    world.resource?(TW::Ocean::SwimState).should be_nil
+    world.resource?(TW::Archipelago::SeaLife).should be_nil
+  ensure
+    world.try &.close
+  end
+
+  it "validates both districts, prop templates, instance unpacking, and auto-discovered GLB placeables" do
+    session = editor_startup_session
     session.active_id.should eq(TW::Archipelago::ID)
     session.active.document.preview.root[TW::Archipelago::Overworld].horizon.should be >= 2
     session.active.document.preview["koa"].has_component?(Garnet::Scene::Components::CharacterController3D).should be_true
@@ -39,7 +62,7 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
     baloa_doc.preview["camera"][Garnet::Scene::Components::PostProcess3D]?.should_not be_nil
 
     # Auto-discovered .glb models populate the visual Prop Palette with zero bespoke code
-    placeables = E.discover_model_placeables(project)
+    placeables = E.discover_model_placeables(session.project)
     placeables.size.should be >= 40
     hibiscus = placeables.find!(&.id.==("model:prop_hibiscus"))
     baloa_doc.edit(record_undo: true) do |draft|

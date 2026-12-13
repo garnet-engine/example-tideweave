@@ -145,6 +145,10 @@ Low draws fewer rain streaks and skips the local wake simulation.
 
 ## Authoring and verification
 
+Open the project with `scripts/garnet edit --project example-tideweave`.
+Scenes streams the islands around Koa while you edit. Use Preview or Play
+to run the voyage, including the sailing camera, weather and sea life.
+
 * `scenes/archipelago.json` owns Koa, the camera, ocean and environment.
   Its `tideweave.archipelago` component sets the maximum terrain radius.
   Edit the harbors in `scenes/baloa_cove.json` and `scenes/solis_vela.json`.
