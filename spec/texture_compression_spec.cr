@@ -32,7 +32,7 @@ end
 # loading meshes or guessing the role from pixel colors.
 private def building_data_maps
   data = Set(String).new
-  Dir.glob(File.join(ROOT, "assets/buildings/**/*.glb")) do |path|
+  Dir.glob(Path[ROOT, "assets/buildings/**/*.glb"]) do |path|
     glb = File.open(path) do |io|
       io.seek(12)
       size = io.read_bytes(UInt32, IO::ByteFormat::LittleEndian)

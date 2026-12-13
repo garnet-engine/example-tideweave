@@ -140,7 +140,7 @@ module Garnet::Examples::Tideweave
       def initialize(root : String, target : String = TARGET)
         folder = File.expand_path("assets/buildings", root)
         {target, "geometry"}.each do |group|
-          Dir.glob(File.join(folder, "stream", group, "*.pak")).sort!.each do |file|
+          Dir.glob(Path[folder, "stream", group, "*.pak"]).sort!.each do |file|
             archive = Garnet::Content::Pak.open(file)
             archive.entries.each do |entry|
               if group == "geometry"

@@ -37,7 +37,7 @@ describe "Tideweave Enterable Modular Buildings" do
 
   it "uses cooked maps on both graphics targets and leaves new art alone" do
     root = File.expand_path("..", __DIR__)
-    shared = Dir.glob(File.join(root, "assets/buildings/shared_textures/*.png")).sort.first
+    shared = Dir.glob(Path[root, "assets/buildings/shared_textures/*.png"]).sort.first
     original = Garnet::Content::FileSource.new(shared)
     changed = Garnet::Content::MemorySource.new("replacement art".to_slice)
     %w[metal desktop].each do |target|
@@ -58,11 +58,17 @@ describe "Tideweave Enterable Modular Buildings" do
     player = File.tempname("tideweave-packs")
     folder = File.join(player, "assets/buildings")
     Dir.mkdir_p(folder)
-    File.symlink(File.join(base, "stream"), File.join(folder, "stream"))
+    # Exercise a real package layout without requiring permission to
+    # create directory symlinks on Windows.
+    {% if flag?(:win32) %}
+      FileUtils.cp_r(File.join(base, "stream"), File.join(folder, "stream"))
+    {% else %}
+      File.symlink(File.join(base, "stream"), File.join(folder, "stream"))
+    {% end %}
     cache = TW::Buildings::BlueprintCache.new(player)
     source = TW::Buildings::BlueprintCache.new
     {"interior_props/**/*.glb", "baloa_composed_v1/**/*.glb", "solis_composed_v1/**/*.glb"}.each do |pattern|
-      file = Dir.glob(File.join(base, pattern)).sort!.first
+      file = Dir.glob(Path[base, pattern]).sort!.first
       relative = Path.new(file).relative_to(base).to_posix.to_s
       tile = B::TileDefinition.new("piece", :prop, relative)
       packed = cache.fetch_tile(folder, tile)

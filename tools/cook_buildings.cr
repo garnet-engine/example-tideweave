@@ -94,7 +94,7 @@ targets = ARGV.empty? ? %w[metal desktop] : ARGV
 abort "Expected metal or desktop" unless targets.all? { |target| %w[metal desktop].includes?(target) }
 sources = {} of String => MapSource
 seen = {} of Tuple(String, Symbol) => String
-files = Dir.glob(File.join(ASSETS, "**/*.glb")).sort!.map do |file|
+files = Dir.glob(Path[ASSETS, "**/*.glb"]).sort!.map do |file|
   Path.new(file).relative_to(ASSETS).to_posix.to_s
 end
 # Both GPU targets use the same meshes and image keys. Partition by

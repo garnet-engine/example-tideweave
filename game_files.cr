@@ -13,7 +13,7 @@ module Garnet::Examples::Tideweave::GameFiles
   def self.catalog(root : String = ROOT)
     assets = [] of Garnet::Content::Asset
     %w[scenes materials data].each do |folder|
-      Dir.glob(File.join(root, folder, "**", "*.garnet.json")).sort!.each do |file|
+      Dir.glob(Path[root, folder, "**", "*.garnet.json"]).sort!.each do |file|
         metadata = JSON.parse(File.read(file))
         guid = metadata["guid"].as_s
         id = metadata["id"]?.try(&.as_s) || guid
@@ -22,7 +22,7 @@ module Garnet::Examples::Tideweave::GameFiles
       end
     end
     media = File.join(root, "assets")
-    Dir.glob(File.join(media, "**", "*")).sort!.each do |file|
+    Dir.glob(Path[media, "**", "*"]).sort!.each do |file|
       rel = Path.new(file).relative_to(media).to_posix.to_s
       kind = case File.extname(rel).downcase
              when ".glb", ".gltf" then "model"
