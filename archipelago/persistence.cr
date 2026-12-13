@@ -1,0 +1,195 @@
+require "garnet-storage"
+require "./journal"
+
+module Garnet::Examples::Tideweave::Archipelago
+  # Serializable values only. Never retain a cell, entity, asset handle
+  # or physics identifier in the logbook.
+  class Voyage
+    include JSON::Serializable
+
+    property player : Tuple(Float32, Float32, Float32)
+    property hull : Tuple(Float32, Float32, Float32)
+    property yaw : Float32
+    property mode : String
+    property destination : String
+    property quality : String
+    property discovered : Array(String)
+    property knots : Array(String)
+    property pin : String?
+    property tide_time : Float64 = 0.0
+    property? following : Bool = false
+    property? tied : Bool = false
+
+    def initialize
+      @player = {-2_f32, 0.325_f32, 8.5_f32}
+      @hull = {BALOA.berth.x, SEA, BALOA.berth.z}
+      @yaw = Course.outward(BALOA)
+      @mode = "land"
+      @destination = SOLIS.id
+      @quality = "High"
+      @discovered = [] of String
+      @knots = [] of String
+    end
+
+    def valid? : Bool
+      {player, hull}.all? { |point| point.all? { |value| value.finite? && value.abs < 1_000_000 } } &&
+        yaw.finite? && tide_time.finite? && (0.0...Ocean::Tide::PERIOD).includes?(tide_time) &&
+        %w[land sailing swimming].includes?(mode) &&
+        ISLANDS.any? { |island| island.id == destination } && !!Ocean::QualityPreset.parse?(quality)
+    end
+
+    def apply(world, koa, book) : Nil
+      book.discovered.concat(discovered)
+      book.knots.concat(knots)
+      book.restore_pin(pin)
+      ocean = world.resource(Ocean::Simulation)
+      ocean.apply_preset(Ocean::QualityPreset.parse(quality))
+      ocean.restore_tide(tide_time)
+      point = V.new(*player)
+      koa << S::Transform3D.new(position: point)
+      world.resource(State).landing = point if mode == "land"
+      ocean.set_focus(point.x, point.z)
+      Ocean::SwimmingPlugin.enter_water_at(world, koa, point) if mode == "swimming"
+    end
+
+    def launch(helm) : V
+      point = V.new(*hull)
+      helm.destination = ISLANDS.find! { |island| island.id == destination }
+      helm.heading = helm.launch_yaw = yaw
+      helm.boarded = mode == "sailing"
+      helm.anchor = point if !helm.boarded? || tied?
+      helm.course = Course.join(point, helm.destination) if helm.boarded? && following?
+      point
+    end
+
+    def self.capture(world, book) : Voyage?
+      helm = world.resource(Ocean::SailingState)
+      boat = helm.boat || return
+      return if boat.dead?
+      koa = world.first?(S::CharacterController3D).try(&.first) || return
+      plugin = world.plugin(Garnet::Physics3D::Scene::Plugin)
+      body = plugin.body?(boat) || return
+      hull = plugin.physics(boat).pose(body).position
+      swim = world.resource(Ocean::SwimState)
+      point = koa[S::Transform3D].position
+      # Return to a stable endpoint if the player quit mid-mantle or jump.
+      point = swim.jump_from if swim.jumping?
+      point = swim.climb_from if swim.climbing?
+      mode = helm.boarded? ? "sailing" : (swim.swimming? || swim.climbing?) ? "swimming" : "land"
+      record = new
+      record.player = {point.x, point.y, point.z}
+      record.hull = {hull.x, hull.y, hull.z}
+      record.mode = mode
+      record.yaw = helm.heading
+      record.tied = !helm.anchor.nil?
+      record.following = !helm.course.nil?
+      record.destination = helm.destination.id
+      record.quality = world.resource(Ocean::Simulation).settings.preset.to_s
+      record.tide_time = world.resource(Ocean::Simulation).tide.seconds
+      record.discovered = book.discovered.to_a.sort!
+      record.knots = book.knots.to_a.sort!
+      record.pin = book.pin.try(&.site.id)
+      record
+    end
+  end
+
+  class Logbook
+    getter error : String?
+    @slots : Garnet::Storage::Saves(Voyage)
+
+    def initialize(storage : Garnet::Storage)
+      @slots = storage.saves(Voyage, version: 1)
+    end
+
+    def restore : Voyage?
+      voyage = @slots.load?("voyage")
+      if voyage && !voyage.valid?
+        @error = "Unrecognized voyage data"
+        return
+      end
+      voyage
+    rescue ex : Garnet::Storage::Error | OverflowError
+      @error = ex.message || "Failed to load voyage"
+      nil
+    end
+
+    def write(voyage : Voyage) : Nil
+      return if @error || !voyage.valid?
+      @slots.save("voyage", voyage)
+    rescue ex : Garnet::Storage::Error
+      @error = ex.message || "Failed to save voyage"
+    end
+  end
+
+  # Desktop opts into disk persistence. Preview, editing and unattended
+  # captures don't touch a player's slot. One outstanding write at a time
+  # preserves ordering and keeps atomic file flushes off the frame thread.
+  class Persistence
+    include Garnet::Plugin
+
+    getter resume : Voyage?
+    @log : Logbook
+    @started = false
+    @elapsed = 0_f32
+    @pending : Garnet::Jobs::Future(Nil)?
+    @previous : String?
+
+    def initialize(storage : Garnet::Storage)
+      @log = Logbook.new(storage)
+      @resume = @log.restore
+    end
+
+    def build(world : Garnet::World) : Nil
+      book = world.resource(Journal)
+      report_error(book)
+      world.schedule.add(:update, order: -60, name: "tideweave.voyage.restore") do |ecs, _|
+        next if @started || !ecs.first?(Overworld)
+        if koa = ecs.first?(S::CharacterController3D).try(&.first)
+          @resume.try &.apply(ecs, koa, book)
+          @started = true
+        end
+      end
+      world.schedule.add(:post_update, order: 110, name: "tideweave.voyage.save") do |ecs, seconds|
+        next if book.read_only?
+        next unless @started && ecs.resource(State).ready?
+        @elapsed += seconds
+        if pending = @pending
+          next unless pending.done?
+          pending.wait
+          @pending = nil
+          report_error(book)
+        end
+        next if @elapsed < 12 && !book.dirty?
+        @elapsed = 0_f32
+        book.dirty = false
+        if record = snapshot(ecs, book)
+          @pending = ecs.jobs.submit { @log.write(record) }
+        end
+      end
+    end
+
+    def close(world : Garnet::World) : Nil
+      @pending.try &.wait
+      book = world.resource(Journal)
+      return unless @started && world.resource(State).ready?
+      snapshot(world, book).try { |record| @log.write(record) }
+      report_error(book)
+    end
+
+    private def snapshot(world, book)
+      return if book.read_only? || world.resource(Encounter::TurnRibbon).active?
+      record = Voyage.capture(world, book) || return
+      json = record.to_json
+      return if @previous == json
+      @previous = json
+      record
+    end
+
+    private def report_error(book)
+      if error = @log.error
+        STDERR.puts "Tideweave could not use the voyage slot. #{error}" unless book.read_only?
+        book.read_only = true
+      end
+    end
+  end
+end

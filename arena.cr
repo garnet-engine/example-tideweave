@@ -1,3 +1,4 @@
+require "./game_files"
 require "garnet-spine-scene"
 require "garnet-graphics-stb"
 require "garnet-text-harfbuzz"
@@ -123,7 +124,7 @@ module Garnet::Examples::Tideweave
     class Plugin
       include Garnet::Plugin
 
-      def initialize(@assets_dir : String = File.join(__DIR__, "assets", "spine"))
+      def initialize(@assets_dir : String = File.join(GameFiles::ROOT, "assets", "spine"))
       end
 
       def build(world : Garnet::World) : Nil

@@ -1,9 +1,11 @@
+require "./game_files"
 require "garnet-building"
 require "garnet-graphics-stb"
 require "garnet-model-gltf"
 require "garnet-physics3d-scene"
 require "garnet-scene-data/runtime"
 require "garnet-scene/world3d"
+require "digest/sha256"
 
 module Garnet::Examples::Tideweave
   # Runtime integration of `garnet-building` for Tideweave's coastal districts.
@@ -127,16 +129,50 @@ module Garnet::Examples::Tideweave
       end
     end
 
+    # The archive index is small. Its KTX2 payloads are read on demand by
+    # the renderer, with hardware-ready mip levels for each target. Resolve
+    # by content so an edited PNG or embedded GLB image never goes stale.
+    class BuildingPacks
+      TARGET = {% if flag?(:garnet_metal) || flag?(:garnet_backend_metal) %} "metal" {% else %} "desktop" {% end %}
+      @images = {} of String => Garnet::Content::PakSource
+      @geometry = {} of String => Garnet::Content::PakSource
+
+      def initialize(root : String, target : String = TARGET)
+        folder = File.expand_path("assets/buildings", root)
+        {target, "geometry"}.each do |group|
+          Dir.glob(File.join(folder, "stream", group, "*.pak")).sort!.each do |file|
+            archive = Garnet::Content::Pak.open(file)
+            archive.entries.each do |entry|
+              if group == "geometry"
+                @geometry[File.join(folder, entry.path)] = archive.source(entry.path)
+              else
+                @images[entry.path] = archive.source(entry.path)
+              end
+            end
+          end
+        end
+      end
+
+      def model?(path : String) : Garnet::Content::Source?
+        # An author can edit the original model without having to rebuild
+        # the player. The package omits those source files altogether.
+        File.file?(path) ? Garnet::Content::FileSource.new(path) : @geometry[path]?
+      end
+
+      def image(key : String) : Garnet::Content::Source
+        @images[key]? || raise "Missing building texture #{key} in player archives"
+      end
+
+      def resolve(source : Garnet::Content::Source) : Garnet::Content::Source
+        return source if @images.empty?
+        key = source.open { |io| Digest::SHA256.hexdigest(io) } + ".ktx2"
+        @images[key]? || source
+      end
+    end
+
     # Shared cache of parsed `Blueprint`s, loaded GLB `TileAsset`s, and deduplicated
     # GPU `Texture`s across every enterable building and shared interior prop.
     class BlueprintCache
-      @@shared = {} of String => BlueprintCache
-      @@shared_lock = Mutex.new
-
-      def self.shared(project_dir : String = __DIR__) : BlueprintCache
-        @@shared_lock.synchronize { @@shared[project_dir] ||= new(project_dir) }
-      end
-
       getter textures = {} of String => G::Texture
       getter tiles = {} of String => B::TileAsset
       getter blueprints = {} of String => B::Blueprint
@@ -145,7 +181,66 @@ module Garnet::Examples::Tideweave
       @lock = Mutex.new
       @texture_lock = Mutex.new
 
-      def initialize(@project_dir : String = __DIR__)
+      def initialize(@project_dir : String = GameFiles::ROOT)
+        @packs = BuildingPacks.new(@project_dir)
+      end
+
+      # Called only at a cell boundary after both preload queues have
+      # finished. Keep shared props, cutaway stubs and texture handles if
+      # any remaining house or dock still refers to them.
+      def retain_resident(world : Garnet::World) : Nil
+        houses = Set(String).new
+        docks = Set(String).new
+        furnished = Set(String).new
+        world.query(EnterableBuilding) do |host, cfg|
+          path = resolve_path(cfg.blueprint)
+          houses << path
+          root = host[SpawnedEnterableTag]?.try(&.building_entity)
+          furnished << path if root.try(&.[B::Components::Building]?).try(&.furnished?)
+        end
+        world.query(TiledDock) { |_, cfg| docks << resolve_path(cfg.document) }
+        @blueprints.reject! { |path, _| !houses.includes?(path) }
+        @docks.reject! { |path, _| !docks.includes?(path) }
+        keys = Set(String).new
+        @blueprints.each { |path, plan| keep_tiles(keys, plan, File.dirname(path), furnished.includes?(path)) }
+        @docks.each { |path, pair| keep_tiles(keys, pair[1], File.dirname(path)) }
+        @tiles.reject! { |key, _| !keys.includes?(key) }
+        images = Set(UInt64).new
+        @tiles.each_value do |tile|
+          keep_textures(images, tile.full)
+          tile.stub.try { |stub| keep_textures(images, stub) }
+        end
+        @textures.reject! { |_, texture| !images.includes?(texture.resource.object_id) }
+      end
+
+      private def keep_tiles(keys, plan, directory, furnished = true)
+        each_piece(plan, furnished) do |piece|
+          full = File.expand_path(piece.glb, directory)
+          stub = piece.stub_glb.try { |rel| File.expand_path(rel, directory) }
+          keys << "#{full}|#{stub}"
+        end
+      end
+
+      # A tile can occur in several rooms, and also on an outdoor terrace.
+      # Choose the load set by placement rather than its palette entry.
+      private def each_piece(plan, furnished, & : B::TileDefinition ->) : Nil
+        ids = Set(String).new
+        plan.floors.each do |floor|
+          floor.tiles.each do |placement|
+            next if !furnished && placement.furniture?
+            ids << placement.tile_id
+          end
+        end
+        plan.roof.try &.tiles.each { |tile| ids << tile.tile_id }
+        ids.each { |id| yield plan.palette[id] }
+      end
+
+      private def keep_textures(images, draws)
+        draws.each do |draw|
+          material = draw.material
+          material.texture.try { |texture| images << texture.resource.object_id }
+          material.physical_maps.each { |binding| images << binding.texture.resource.object_id if binding }
+        end
       end
 
       def resolve_path(rel : String) : String
@@ -155,7 +250,7 @@ module Garnet::Examples::Tideweave
 
       def fetch_blueprint(rel : String) : Tuple(B::Blueprint, String)?
         path = resolve_path(rel)
-        return nil unless File.file?(path)
+        return unless File.file?(path)
         if cached = @lock.synchronize { @blueprints[path]? }
           return {cached, File.dirname(path)}
         end
@@ -166,7 +261,7 @@ module Garnet::Examples::Tideweave
 
       def fetch_dock(rel : String) : Tuple(B::DockDocument, B::Blueprint, String)?
         path = resolve_path(rel)
-        return nil unless File.file?(path)
+        return unless File.file?(path)
         if cached = @lock.synchronize { @docks[path]? }
           return {cached[0], cached[1], File.dirname(path)}
         end
@@ -177,37 +272,10 @@ module Garnet::Examples::Tideweave
       end
 
       def preload_docks(dock_rels : Enumerable(String), jobs : Garnet::Jobs) : Nil
-        missing = [] of Tuple(String, String, String?, Bool)
-        seen = Set(String).new
-
-        dock_rels.each do |rel|
-          fetched = fetch_dock(rel) || next
-          _, bp, bp_dir = fetched
-          bp.palette.each_value do |defn|
-            full_abs = File.expand_path(defn.glb, bp_dir)
-            key = "#{full_abs}|"
-            next unless seen.add?(key)
-            next if @lock.synchronize { @tiles.has_key?(key) }
-            missing << {key, full_abs, nil, false}
-          end
+        plans = dock_rels.compact_map do |rel|
+          fetch_dock(rel).try { |entry| {entry[1], entry[2]} }
         end
-        return if missing.empty?
-
-        results = Array(B::TileAsset?).new(missing.size, nil)
-        jobs.parallel_for(missing.size, chunk_size: 1) do |range, _|
-          range.each do |idx|
-            _, full_abs, stub_abs, is_prop = missing[idx]
-            results[idx] = load_tile_uncached(full_abs, stub_abs, is_prop)
-          end
-        end
-
-        @lock.synchronize do
-          missing.each_with_index do |(key, _, _, _), idx|
-            if tile = results[idx]
-              @tiles[key] ||= tile
-            end
-          end
-        end
+        preload_tiles(plans, jobs, true)
       end
 
       def fetch_tile(bp_dir : String, defn : B::TileDefinition) : B::TileAsset
@@ -221,16 +289,18 @@ module Garnet::Examples::Tideweave
         @lock.synchronize { @tiles[key] ||= loaded }
       end
 
-      # Preloads all unique uncached tiles across *blueprint_rels* in parallel on
-      # *jobs*, preserving cross-building external texture deduplication.
-      def preload_blueprints(blueprint_rels : Enumerable(String), jobs : Garnet::Jobs) : Nil
+      # Each job loads one unique tile. Simultaneous houses can share its
+      # mesh and the textures used by other parts of their facades.
+      def preload_blueprints(blueprint_rels : Enumerable(String), jobs : Garnet::Jobs, *, furnished : Bool = true) : Nil
+        preload_tiles(blueprint_rels.compact_map { |rel| fetch_blueprint(rel) }, jobs, furnished)
+      end
+
+      private def preload_tiles(plans, jobs, furnished) : Nil
         missing = [] of Tuple(String, String, String?, Bool)
         seen = Set(String).new
 
-        blueprint_rels.each do |rel|
-          fetched = fetch_blueprint(rel) || next
-          bp, bp_dir = fetched
-          bp.palette.each_value do |defn|
+        plans.each do |plan, bp_dir|
+          each_piece(plan, furnished) do |defn|
             full_abs = File.expand_path(defn.glb, bp_dir)
             stub_abs = defn.stub_glb.try { |srel| File.expand_path(srel, bp_dir) }
             key = "#{full_abs}|#{stub_abs || ""}"
@@ -260,7 +330,10 @@ module Garnet::Examples::Tideweave
 
       private def load_tile_uncached(full_abs : String, stub_abs : String?, _is_prop : Bool) : B::TileAsset
         full_draws = load_glb_draws(full_abs, @textures, @texture_lock)
-        stub_draws = stub_abs.try { |stub_path| File.file?(stub_path) ? load_glb_draws(stub_path, @textures, @texture_lock) : nil }
+        stub_draws = stub_abs.try do |stub_path|
+          draws = load_glb_draws(stub_path, @textures, @texture_lock)
+          draws unless draws.empty?
+        end
         B::TileAsset.new(full_draws, stub_draws)
       end
 
@@ -269,19 +342,24 @@ module Garnet::Examples::Tideweave
         tex_cache : Hash(String, G::Texture)?,
         tex_lock : Mutex? = nil,
       ) : Array(G::Draw3D)
-        return [] of G::Draw3D unless File.file?(abs_path)
+        source = @packs.model?(abs_path) || return [] of G::Draw3D
+        archived = source.is_a?(Garnet::Content::PakSource)
         dir = File.dirname(abs_path)
         resolve = ->(uri : String) : Garnet::Content::Source do
-          Garnet::Content::FileSource.new(File.expand_path(URI.decode(uri), dir))
+          archived ? @packs.image(uri) : Garnet::Content::FileSource.new(File.expand_path(URI.decode(uri), dir))
         end
         asset = Garnet::GLTF.load(
-          Garnet::Content::FileSource.new(abs_path),
+          source,
           resolve: resolve,
           decoder: @decoder,
           mipmaps: true,
+          # The player sees a whole street at once. Keep the original
+          # source art while bounding each decoded building texture.
+          max_texture_size: 1024,
           generate_lods: false,
           texture_cache: tex_cache,
           texture_cache_lock: tex_lock,
+          texture_source: archived ? nil : ->(image : Garnet::Content::Source) { @packs.resolve(image) },
         )
         asset.pose.draws(gpu_skinning: false).map do |draw|
           Garnet::Scene::Model3DLoaderPlugin.stylized(draw)
@@ -291,7 +369,7 @@ module Garnet::Examples::Tideweave
 
     # Computes axis-aligned bounds across *draws* in local tile space.
     def self.draws_bounds(draws : Array(G::Draw3D)) : Tuple(M::Vec3, M::Vec3)?
-      return nil if draws.empty?
+      return if draws.empty?
       mn_x = Float32::INFINITY
       mn_y = Float32::INFINITY
       mn_z = Float32::INFINITY
@@ -364,7 +442,7 @@ module Garnet::Examples::Tideweave
       @srgb_decoder = G::STBDecoder.new(color_space: G::ColorSpace::SRGB)
       @linear_decoder = G::STBDecoder.new(color_space: G::ColorSpace::Linear)
 
-      def initialize(@project_dir : String = __DIR__)
+      def initialize(@project_dir : String = GameFiles::ROOT)
       end
 
       def fetch(theme_rel : String, water_y : Float32) : CompiledTheme
@@ -404,9 +482,9 @@ module Garnet::Examples::Tideweave
       end
 
       private def load_texture(rel : String, *, linear : Bool) : G::Texture?
-        return nil if rel.empty?
+        return if rel.empty?
         path = resolve_path(rel)
-        return nil unless File.file?(path)
+        return unless File.file?(path)
         cache_key = "#{path}|#{linear ? "lin" : "srgb"}"
         @textures[cache_key] ||= begin
           decoder = linear ? @linear_decoder : @srgb_decoder
@@ -850,9 +928,11 @@ module Garnet::Examples::Tideweave
 
       @camera_zoom = {} of UInt64 => CameraZoomState
       @preload_batches = [] of PreloadBatch
+      @furnishing : PreloadBatch?
       @dock_preload_batches = [] of DockPreloadBatch
       @in_flight = Set(UInt64).new
       @dock_in_flight = Set(UInt64).new
+      @evict = false
 
       def initialize(
         *,
@@ -865,8 +945,10 @@ module Garnet::Examples::Tideweave
 
       def build(world : Garnet::World) : Nil
         world.require_plugin(B::Plugin)
-        theme_cache = world.resource(ThemeCache) { ThemeCache.new(__DIR__) }
-        bp_cache = world.resource(BlueprintCache) { BlueprintCache.shared(__DIR__) }
+        theme_cache = world.resource(ThemeCache) { ThemeCache.new(GameFiles::ROOT) }
+        bp_cache = world.resource(BlueprintCache) { BlueprintCache.new(GameFiles::ROOT) }
+        world.on_remove(EnterableBuilding) { |_, _| @evict = true }
+        world.on_remove(TiledDock) { |_, _| @evict = true }
 
         world.on_remove(S::CameraFollow3D) { |entity, _| @camera_zoom.delete(entity.id) }
 
@@ -876,6 +958,11 @@ module Garnet::Examples::Tideweave
           spawn_pending_enterables(ecs, bp_cache)
           attach_preloaded_docks(ecs, bp_cache)
           spawn_pending_docks(ecs, bp_cache)
+          stream_furniture(ecs, bp_cache)
+          if @evict && !@furnishing && @preload_batches.empty? && @dock_preload_batches.empty?
+            bp_cache.retain_resident(ecs)
+            @evict = false
+          end
           update_proximity_doors_and_lights(ecs)
         end
 
@@ -901,6 +988,7 @@ module Garnet::Examples::Tideweave
 
       def close(world : Garnet::World) : Nil
         @camera_zoom.clear
+        @furnishing = nil
         @preload_batches.clear
         @dock_preload_batches.clear
         @in_flight.clear
@@ -931,6 +1019,9 @@ module Garnet::Examples::Tideweave
       end
 
       private def spawn_pending_enterables(world : Garnet::World, cache : BlueprintCache) : Nil
+        # Adjacent cells often refer to the same uncached palette. Wait
+        # for its parallel load to finish before collecting the next batch.
+        return unless @preload_batches.empty?
         pending = [] of Tuple(Garnet::Entity, EnterableBuilding)
         world.query(EnterableBuilding, S::Transform3D) do |entity, cfg, _|
           next if entity[SpawnedEnterableTag]? || @in_flight.includes?(entity.id)
@@ -942,7 +1033,7 @@ module Garnet::Examples::Tideweave
         if @async && jobs.worker_count > 0
           rels = pending.map(&.[1].blueprint).uniq!
           pending.each { |(entity, _)| @in_flight << entity.id }
-          future = jobs.submit { cache.preload_blueprints(rels, jobs) }
+          future = jobs.submit { cache.preload_blueprints(rels, jobs, furnished: false) }
           @preload_batches << PreloadBatch.new(pending, future)
           return
         end
@@ -972,6 +1063,7 @@ module Garnet::Examples::Tideweave
           bp,
           transform: S::Transform3D.new,
           cutaway: cfg.cutaway_config,
+          defer_interior_props: true,
           parent: entity,
         ) do |defn|
           tile_asset = cache.fetch_tile(bp_dir, defn)
@@ -990,6 +1082,62 @@ module Garnet::Examples::Tideweave
         )
       end
 
+      # Let the player see and collide with the waterfront well before
+      # loading a single chair. Use a wider exit ring so pacing at a
+      # doorway never thrashes the cache. An unfocused editor shows all.
+      ROOM_ENTER = 18_f32
+      ROOM_LEAVE = 26_f32
+
+      private def stream_furniture(world, cache) : Nil
+        focus = world.first?(S::CharacterController3D).try { |pair| world_position_3d(pair[0]) }
+        if batch = @furnishing
+          return unless batch.future.done?
+          batch.future.wait
+          @furnishing = nil
+          batch.entries.each do |host, cfg|
+            if host.dead? || room_distance(host, focus) > ROOM_LEAVE ** 2
+              @evict = true
+            else
+              furnish(world, cache, host, cfg)
+            end
+          end
+        end
+        pending = [] of Tuple(Garnet::Entity, EnterableBuilding)
+        world.query(SpawnedEnterableTag, EnterableBuilding) do |host, tag, cfg|
+          root = tag.building_entity
+          house = root[B::Components::Building]? || next
+          distance = room_distance(host, focus)
+          if house.furnished?
+            next unless distance > ROOM_LEAVE ** 2
+            B.unfurnish(world, root)
+            @evict = true
+          elsif distance <= ROOM_ENTER ** 2
+            pending << {host, cfg}
+          end
+        end
+        return if pending.empty?
+        jobs = world.jobs
+        if @async && jobs.worker_count > 0
+          rels = pending.map(&.[1].blueprint).uniq!
+          @furnishing = PreloadBatch.new(pending, jobs.submit { cache.preload_blueprints(rels, jobs) })
+        else
+          pending.each { |host, cfg| furnish(world, cache, host, cfg) }
+        end
+      end
+
+      private def room_distance(host, focus)
+        return 0_f32 unless focus
+        delta = world_position_3d(host) - focus
+        delta.x * delta.x + delta.z * delta.z
+      end
+
+      private def furnish(world, cache, host, cfg) : Nil
+        root = host[SpawnedEnterableTag]?.try(&.building_entity) || return
+        return unless root.has_component?(B::Components::Building)
+        directory = File.dirname(cache.resolve_path(cfg.blueprint))
+        B.furnish(world, root) { |piece| cache.fetch_tile(directory, piece) }
+      end
+
       private def attach_preloaded_docks(world : Garnet::World, cache : BlueprintCache) : Nil
         return if @dock_preload_batches.empty?
         @dock_preload_batches.reject! do |batch|
@@ -1005,6 +1153,7 @@ module Garnet::Examples::Tideweave
       end
 
       private def spawn_pending_docks(world : Garnet::World, cache : BlueprintCache) : Nil
+        return unless @dock_preload_batches.empty?
         pending = [] of Tuple(Garnet::Entity, TiledDock)
         world.query(TiledDock, S::Transform3D) do |entity, cfg, _|
           next if entity[SpawnedDockTag]? || @dock_in_flight.includes?(entity.id)

@@ -6,6 +6,8 @@ require "./ocean"
 require "./sailing"
 require "./swimming"
 require "./buildings"
+require "./archipelago/streaming"
+require "./archipelago/persistence"
 
 module Garnet::Examples::Tideweave
   # Thin resource capturing dialogue lines triggered by `tideweave.dialogue` actions.
@@ -117,6 +119,7 @@ module Garnet::Examples::Tideweave
       world.require_plugin(Ocean::BuoyancyAndSailingPlugin)
       world.require_plugin(Ocean::SwimmingPlugin)
       world.require_plugin(Buildings::Plugin)
+      world.require_plugin(Archipelago::Plugin)
       {% if Garnet::Examples::Tideweave.has_constant?(:Arena) %}
         world.require_plugin(Arena::Plugin)
       {% end %}
@@ -129,7 +132,7 @@ module Garnet::Examples::Tideweave
       battle_stage = world.resource(BattleStageState) { BattleStageState.new }
       if manager = world.resource?(Garnet::SceneData::SceneManager)
         manager.on_load do |_instance, _document, id|
-          next if Plugin.battle_scene?(id)
+          next if Plugin.battle_scene?(id) || id == Archipelago::ID
           other = Plugin.other_district(id)
           manager.preload(other) unless manager.preloaded?(other)
         end
@@ -153,11 +156,23 @@ module Garnet::Examples::Tideweave
 
         if devices = w.resource?(Garnet::Input::Devices)
           kb = devices.keyboard
-          if kb.pressed?(Garnet::Input::Key::Escape)
+          map_open = !!w.first?(Archipelago::Overworld)
+          journal = w.resource(Archipelago::Journal)
+          if map_open && !in_battle && kb.pressed?(Garnet::Input::Key::M)
+            journal.chart_open = !journal.chart_open?
+          elsif journal.chart_open? && kb.pressed?(Garnet::Input::Key::Escape)
+            journal.chart_open = false
+          elsif journal.chart_open?
+            unless w.resource(Ocean::SailingState).boarded?
+              journal.select(-1) if kb.pressed?(Garnet::Input::Key::Left) || kb.pressed?(Garnet::Input::Key::A)
+              journal.select(1) if kb.pressed?(Garnet::Input::Key::Right) || kb.pressed?(Garnet::Input::Key::D)
+              journal.toggle_pin if kb.pressed?(Garnet::Input::Key::Enter)
+            end
+          elsif kb.pressed?(Garnet::Input::Key::Escape)
             in_battle ? w.emit(Encounter::ExitEncounterEvent.new) : w.exit
           elsif kb.pressed?(Garnet::Input::Key::L)
             w.resource?(Garnet::Scene::AtmosphereController).try &.cycle_mood(w)
-          elsif kb.pressed?(Garnet::Input::Key::V) && !in_battle
+          elsif kb.pressed?(Garnet::Input::Key::V) && !in_battle && !map_open
             mgr = w.resource?(Garnet::SceneData::SceneManager)
             is_solis = (mgr.try(&.active_id) || "").includes?("solis")
             list = is_solis ? solis_vistas : baloa_vistas
@@ -169,7 +184,7 @@ module Garnet::Examples::Tideweave
             w.query(Garnet::Scene::Components::CharacterController3D) do |e, _|
               e << Garnet::Scene::Components::Transform3D.new(position: pos)
             end
-          elsif kb.pressed?(Garnet::Input::Key::M)
+          elsif !map_open && kb.pressed?(Garnet::Input::Key::M)
             w.emit(Encounter::ExitEncounterEvent.new) if in_battle
             vista_index = 0
             if mgr = w.resource?(Garnet::SceneData::SceneManager)
@@ -199,7 +214,8 @@ module Garnet::Examples::Tideweave
         # hide overworld Koa only during battle.
         in_world = !in_battle
         swimming = w.resource?(Ocean::SwimState).try(&.in_water_mode?) || false
-        on_foot = in_world && !w.resource(Ocean::SailingState).boarded? && !swimming
+        chart = w.resource(Archipelago::State)
+        on_foot = (!chart.active? || (chart.ready? && !w.resource(Archipelago::Journal).chart_open?)) && in_world && !w.resource(Ocean::SailingState).boarded? && !swimming
         w.query(Garnet::Scene::Components::CharacterController3D) do |e, ctrl|
           if ctrl.input_enabled? != on_foot
             e << ctrl.copy_with(input_enabled: on_foot)
@@ -220,7 +236,8 @@ module Garnet::Examples::Tideweave
             if active_scene = mgr.active
               ow_id = active_scene.id
               unless Plugin.battle_scene?(ow_id)
-                battle_id = Plugin.battle_scene_for(ow_id)
+                map = w.resource(Archipelago::State)
+                battle_id = Plugin.battle_scene_for(map.active? ? map.island.district : ow_id)
                 ow_root = active_scene.instance.root
                 battle_stage.overworld_root = ow_root
                 ow_root << Garnet::Scene::Components::Visibility.new(false) unless ow_root.dead?

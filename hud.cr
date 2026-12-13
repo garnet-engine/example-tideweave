@@ -1,3 +1,4 @@
+require "./game_files"
 require "garnet-ui/plugin"
 require "garnet-graphics-stb"
 require "garnet-text-harfbuzz"
@@ -49,7 +50,7 @@ module Garnet::Examples::Tideweave
     end
 
     def self.load_portraits : Hash(String, G::Texture)
-      assets = File.join(__DIR__, "assets")
+      assets = File.join(GameFiles::ROOT, "assets")
       decoder = G::STBDecoder.new
       res = {} of String => G::Texture
       %w[koa nerea bram reef_snapper].each do |id|

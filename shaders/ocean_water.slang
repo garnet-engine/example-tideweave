@@ -1,7 +1,7 @@
 // Hybrid Ocean + Interactive Shallow-Water Equations shader for Tideweave.
 //
 // Combines:
-//   1. Vertex-displaced 6-wave directional Gerstner ocean swell (exact match
+//   1. Vertex-displaced coastal waves and long-period offshore swell (match
 //      with Crystal CPU `Ocean::WaveField` for zero-latency Rapier buoyancy)
 //      with smooth coastal attenuation in shallow coves.
 //   2. Sliding local 2D Shallow-Water Equations (SWE) map bound on `normalMap`
@@ -26,6 +26,9 @@ struct OceanWaterParameters {
     float4 swellParams;
     // xy = cove shelter center XZ, z = calm inner radius, w = open-sea outer radius.
     float4 shoreFocus;
+    // xy = shelf center, z = radius, w = X scale (zero when omitted).
+    float4 shelf;
+    float4 otherShelf;
     // xy = wind direction XZ (unit), z = wind strength, w = synchronized simulation time.
     float4 windAndTime;
     // Active boat inverse world transform rows (world -> boat local space) for pixel-exact
@@ -40,28 +43,40 @@ struct OceanWaterParameters {
 [[vk::binding(9, 0)]] ConstantBuffer<OceanWaterParameters> parameters;
 
 // Coastal swell factor: calmer inside the sheltered cove, full ocean swell offshore.
-float oceanSwellMask(float2 xz) {
+float shelfDistance(float2 xz, float4 coast) {
+    return length((xz - coast.xy) * float2(coast.w, 1.0)) - coast.z;
+}
+
+float oceanSwellMask(float2 xz, out float exposure) {
+    float distance = parameters.shelf.w > 0.0 ? shelfDistance(xz, parameters.shelf) : 0.0;
+    if (parameters.otherShelf.w > 0.0) {
+        distance = min(distance, shelfDistance(xz, parameters.otherShelf));
+    }
+    exposure = smoothstep(22.0, 322.0, distance);
     float calmR = max(parameters.shoreFocus.z, 1.0);
     float openR = max(parameters.shoreFocus.w, calmR + 1.0);
     float d = length(xz - parameters.shoreFocus.xy);
     float t = clamp((d - calmR) / (openR - calmR), 0.0, 1.0);
     // Keep 28% gentle harbor swell near the pier, ramping up to 100% open ocean swell.
-    return lerp(0.28, 1.0, t * t * (3.0 - 2.0 * t));
+    float harbor = lerp(0.28, 1.0, t * t * (3.0 - 2.0 * t));
+    float inland = lerp(0.27, 1.0, smoothstep(-40.0, 0.0, distance));
+    return min(harbor, inland);
 }
 
-// Evaluates 6 directional Gerstner wave trains matching `Ocean::WaveField` on CPU.
+// Evaluates 6 coastal trains and the longer swell from Ocean::WaveField.
 // Returns float4(dx, dy, dz, crestFactor) and writes surface normal into `outNormal`.
-float4 evaluateGerstner(float2 xz, float time, float ampScale, float choppiness, out float3 outNormal) {
-    // 6 wave trains: (dirX, dirZ, wavelength, amplitude)
-    const float4 waves[6] = {
+float4 evaluateGerstner(float2 xz, float time, float ampScale, float choppiness, float exposure, out float3 outNormal) {
+    // Wave trains: (dirX, dirZ, wavelength, amplitude)
+    const float4 waves[7] = {
         float4( 0.848,  0.530, 34.0, 0.34),
         float4( 0.423,  0.906, 22.5, 0.24),
         float4(-0.545,  0.839, 15.0, 0.16),
         float4( 0.940, -0.342, 10.5, 0.10),
         float4(-0.866,  0.500,  7.2, 0.06),
-        float4( 0.259, -0.966,  4.8, 0.035)
+        float4( 0.259, -0.966,  4.8, 0.035),
+        float4( 0.600, -0.800, 57.0, 0.33)
     };
-    const float phases[6] = { 0.4, 1.9, 3.3, 0.8, 2.5, 4.7 };
+    const float phases[7] = { 0.4, 1.9, 3.3, 0.8, 2.5, 4.7, 2.1 };
 
     float3 disp = float3(0.0, 0.0, 0.0);
     float3 tangentX = float3(1.0, 0.0, 0.0);
@@ -69,12 +84,12 @@ float4 evaluateGerstner(float2 xz, float time, float ampScale, float choppiness,
     float crest = 0.0;
     float g = 9.81;
 
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < 7; i++) {
         float2 dir = waves[i].xy;
         float wl = waves[i].z;
         float k = 6.2831853 / wl;
         float c = sqrt(g / k) * max(parameters.swellParams.y, 0.1);
-        float amp = waves[i].w * ampScale;
+        float amp = waves[i].w * ampScale * (i == 6 ? exposure : 1.0);
         float q = clamp(choppiness * 0.24, 0.0, 0.42);
         float f = k * dot(dir, xz) - k * c * time + phases[i];
         float s = sin(f);
@@ -106,11 +121,13 @@ float4 evaluateGerstner(float2 xz, float time, float ampScale, float choppiness,
 Varyings oceanWaterVertex(VertexInput input, uint instance : SV_VulkanInstanceID, uint vertexId : SV_VulkanVertexID) {
     Varyings output = meshVertex(input, instance, vertexId);
     float t = parameters.windAndTime.w;
-    float swellAmp = max(parameters.swellParams.x, 0.0) * max(parameters.waveScale, 0.2) * oceanSwellMask(output.worldPosition.xz);
+    float exposure;
+    float shelter = oceanSwellMask(output.worldPosition.xz, exposure);
+    float swellAmp = max(parameters.swellParams.x, 0.0) * max(parameters.waveScale, 0.2) * shelter * (1.0 + 0.92 * exposure);
     float chop = clamp(parameters.swellParams.w, 0.0, 1.5);
 
     float3 waveNormal;
-    float4 gerstner = evaluateGerstner(output.worldPosition.xz, t, swellAmp, chop, waveNormal);
+    float4 gerstner = evaluateGerstner(output.worldPosition.xz, t, swellAmp, chop, exposure, waveNormal);
 
     output.worldPosition += gerstner.xyz;
     float sweDisp = 0.0;
@@ -175,7 +192,7 @@ Varyings oceanWaterVertex(VertexInput input, uint instance : SV_VulkanInstanceID
 
     output.worldNormal = waveNormal;
     // Pass Gerstner crest intensity through vertexColor (do not double-count SWE height here).
-    output.vertexColor = float4(clamp(gerstner.w + hullCrestBoost * 0.35, 0.0, 1.0), swellAmp, 0.0, 1.0);
+    output.vertexColor = float4(clamp(gerstner.w + hullCrestBoost * 0.35, 0.0, 1.0), shelter, exposure, 1.0);
 
     float4 clip = mul(draw.viewProjection, float4(output.worldPosition, 1.0));
     output.currClip = clip;
@@ -261,7 +278,16 @@ float4 oceanWaterFragment(Varyings input) : SV_Target {
 
     float3 shallowCol = draw.tint.rgb;
     float3 deepCol = length(draw.emission.rgb) > 0.001 ? draw.emission.rgb : draw.tint.rgb * 0.20;
-    float3 waterCol = lerp(deepCol, shallowCol, beer);
+    // Wind streaks tint the swell in deep water. Keep sheltered shallows
+    // and localized shoals under the same depth-dependent absorption.
+    // Scene depth can end on a fish, swimmer or hull. Outside the shelf
+    // those short rays still pass through offshore water. Fade out the
+    // sand tint and surf before wildlife can enter the wake.
+    float openWater = smoothstep(0.01, 0.11, input.vertexColor.b);
+    float offshore = max(openWater, smoothstep(0.32, 0.95, input.vertexColor.g) * absorb);
+    float streak = g3Noise2D(wp * 0.066 - windDir * (t * 0.08));
+    deepCol *= lerp(float3(1.0), float3(0.36, 0.53, 0.81) * (0.72 + streak * 0.51), offshore);
+    float3 waterCol = lerp(deepCol, shallowCol, beer * (1.0 - 0.84 * openWater));
 
     // 4. Refracted caustics: GPU/SWE photon-splatted caustics inside SWE window (High/Ultra),
     //    blending smoothly with procedural shallow caustics outside or on Low/Medium tiers.
@@ -276,7 +302,8 @@ float4 oceanWaterFragment(Varyings input) : SV_Target {
         float photonWeb = max(photon - 0.65, 0.0);
         causticVal = lerp(procCaustic, photonWeb * 0.95 + procCaustic * 0.25, sweFade);
     }
-    waterCol += (shallowCol * 0.85 + float3(0.25, 0.48, 0.52)) * causticVal * (1.0 - absorb) * 1.15;
+    waterCol += (shallowCol * 0.85 + float3(0.25, 0.48, 0.52)) * causticVal *
+        (1.0 - absorb) * (1.0 - 0.88 * openWater) * 1.15;
 
     // 5. Primary sun lighting + cascaded PCSS shadows.
     float3 sunDir = normalize(float3(0.4, 0.8, 0.4));
@@ -304,12 +331,19 @@ float4 oceanWaterFragment(Varyings input) : SV_Target {
     float fresnel = 0.025 + 0.975 * pow(1.0 - ndv, 4.5);
     float2 reflUV = clamp(input.position.xy * draw.sceneDepthParams.xy + N.xz * 0.042, float2(0.002), float2(0.998));
     float4 planarRefl = base.Sample(reflUV);
-    float reflAlpha = clamp(planarRefl.a, 0.0, 1.0);
-    float3 skyFallback = lerp(garnetAmbient() * 1.9 + float3(0.14, 0.28, 0.44), shallowCol * 0.85 + sunRad * 0.42, 0.52);
+    float reflAlpha = parameters.reflectionStrength > 0.0 ? clamp(planarRefl.a, 0.0, 1.0) : 0.0;
+    float3 skyFallback = garnetAmbient() * float3(0.26, 0.62, 0.96) + sunRad * float3(0.028, 0.094, 0.15);
     float3 reflRgb = reflAlpha > 0.005 ? (planarRefl.rgb / reflAlpha) : skyFallback;
-    float3 envCol = lerp(skyFallback, reflRgb, reflAlpha);
+    // Broad chop scatters reflections of distant cliffs. Keep the local
+    // detail at docks and use the original coverage when unpremultiplying.
+    float reflected = reflAlpha * lerp(1.0, 0.22, offshore);
+    float3 envCol = lerp(skyFallback, reflRgb, reflected);
+    // Rough seas break up the sky reflection. Preserve the specular
+    // glints and the high Fresnel reflectance at grazing incidence.
+    float roughSea = offshore * (1.0 - smoothstep(0.66, 1.0, fresnel));
+    envCol *= lerp(float3(1.0), float3(0.24, 0.65, 0.94), roughSea);
     float reflMix = clamp(
-        (lerp(0.05, 0.26, reflAlpha) + fresnel * parameters.reflectionStrength) * smoothstep(0.03, 0.32, depth),
+        (lerp(0.034, 0.13, reflected) + fresnel * max(0.32, parameters.reflectionStrength)) * smoothstep(0.03, 0.32, depth),
         0.0,
         0.84
     );
@@ -327,9 +361,9 @@ float4 oceanWaterFragment(Varyings input) : SV_Target {
     float foamNoise2 = g3Noise2D(wp * 5.2 - windDir * (t * 0.45));
     float foamLace = foamNoise1 * (0.45 + 0.75 * foamNoise2);
 
-    float shoreFoam = (1.0 - smoothstep(0.0, foamDist * 0.85, depth)) *
+    float shoreFoam = (1.0 - openWater) * (1.0 - smoothstep(0.0, foamDist * 0.85, depth)) *
         smoothstep(0.30, 0.70, foamNoise1 + (1.0 - depth / max(foamDist * 0.85, 0.05)) * 0.45) * 0.80;
-    float whitecap = smoothstep(0.72, 1.02, crest + foamLace * 0.22) * 0.38;
+    float whitecap = smoothstep(0.72 - 0.31 * input.vertexColor.b, 1.02 - 0.26 * input.vertexColor.b, crest + foamLace * 0.22) * 0.52;
     float wakeFoam = smoothstep(0.16, 0.74, sweFoam * (0.55 + 0.95 * foamLace)) * 0.68;
     float hullFoam = hullContactFoam * smoothstep(0.24, 0.68, foamLace + 0.26) * 0.48;
     float totalFoam = clamp(max(max(shoreFoam, hullFoam), max(wakeFoam, whitecap)), 0.0, 0.88);
@@ -337,7 +371,8 @@ float4 oceanWaterFragment(Varyings input) : SV_Target {
     float3 foamCol = float3(0.95, 0.98, 1.0) * (garnetAmbient() + sunRad * (0.68 + 0.24 * ndl) * vis);
     lit = lerp(lit, foamCol, totalFoam);
 
-    float alpha = clamp(lerp(0.36, 0.97, absorb) + totalFoam * 0.68 + fresnel * 0.28, 0.0, 1.0);
+    float surfaceAlpha = lerp(0.36, 0.14, openWater);
+    float alpha = clamp(lerp(surfaceAlpha, 0.97, absorb) + totalFoam * 0.68 + fresnel * 0.28, 0.0, 1.0);
     lit = garnetFog(lit, worldPosition);
     return float4(lit * alpha, alpha);
 }

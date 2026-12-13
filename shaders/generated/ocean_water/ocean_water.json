@@ -336,7 +336,7 @@
   "blocks": [
     {
       "name": "OceanWaterParameters",
-      "size": 144,
+      "size": 176,
       "fields": [
         {
           "name": "waveScale",
@@ -417,33 +417,45 @@
           "size": 16
         },
         {
-          "name": "windAndTime",
+          "name": "shelf",
           "type": "float4",
           "offset": 64,
           "size": 16
         },
         {
-          "name": "boatInvRow0",
+          "name": "otherShelf",
           "type": "float4",
           "offset": 80,
           "size": 16
         },
         {
-          "name": "boatInvRow1",
+          "name": "windAndTime",
           "type": "float4",
           "offset": 96,
           "size": 16
         },
         {
-          "name": "boatInvRow2",
+          "name": "boatInvRow0",
           "type": "float4",
           "offset": 112,
           "size": 16
         },
         {
-          "name": "boatHull",
+          "name": "boatInvRow1",
           "type": "float4",
           "offset": 128,
+          "size": 16
+        },
+        {
+          "name": "boatInvRow2",
+          "type": "float4",
+          "offset": 144,
+          "size": 16
+        },
+        {
+          "name": "boatHull",
+          "type": "float4",
+          "offset": 160,
           "size": 16
         }
       ]

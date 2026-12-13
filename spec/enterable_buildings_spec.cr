@@ -1,4 +1,5 @@
 require "spec"
+require "file_utils"
 require "garnet-physics3d-scene"
 require "../buildings"
 
@@ -33,6 +34,78 @@ describe "Tideweave Enterable Modular Buildings" do
       end
     end
   {% end %}
+
+  it "uses cooked maps on both graphics targets and leaves new art alone" do
+    root = File.expand_path("..", __DIR__)
+    shared = Dir.glob(File.join(root, "assets/buildings/shared_textures/*.png")).sort.first
+    original = Garnet::Content::FileSource.new(shared)
+    changed = Garnet::Content::MemorySource.new("replacement art".to_slice)
+    %w[metal desktop].each do |target|
+      packs = TW::Buildings::BuildingPacks.new(root, target)
+      source = packs.resolve(original)
+      source.should be_a(Garnet::Content::PakSource)
+      cooked = source.open { |io| Garnet::Graphics::KTX2.read(io) }
+      cooked.width.should be <= 768
+      cooked.levels.size.should be > 1
+      cooked.format.astc?.should eq(target == "metal")
+      cooked.format.bc7?.should eq(target == "desktop")
+      packs.resolve(changed).should be(changed)
+    end
+  end
+
+  it "loads interior and street geometry from a player containing only building packs" do
+    base = File.expand_path("../assets/buildings", __DIR__)
+    player = File.tempname("tideweave-packs")
+    folder = File.join(player, "assets/buildings")
+    Dir.mkdir_p(folder)
+    File.symlink(File.join(base, "stream"), File.join(folder, "stream"))
+    cache = TW::Buildings::BlueprintCache.new(player)
+    source = TW::Buildings::BlueprintCache.new
+    {"interior_props/**/*.glb", "baloa_composed_v1/**/*.glb", "solis_composed_v1/**/*.glb"}.each do |pattern|
+      file = Dir.glob(File.join(base, pattern)).sort!.first
+      relative = Path.new(file).relative_to(base).to_posix.to_s
+      tile = B::TileDefinition.new("piece", :prop, relative)
+      packed = cache.fetch_tile(folder, tile)
+      original = source.fetch_tile(base, tile)
+      packed.full.should_not be_empty
+      packed.full.map(&.mesh.positions.to_a).should eq(original.full.map(&.mesh.positions.to_a))
+      packed.full.map(&.mesh.indices.to_a).should eq(original.full.map(&.mesh.indices.to_a))
+    end
+    cache.textures.should_not be_empty
+    cache.textures.keys.all?(&.starts_with?("sha256:")).should be_true
+  ensure
+    FileUtils.rm_rf(player) if player
+  end
+
+  it "keeps distant rooms unloaded and releases their assets without replacing the house" do
+    world = Garnet::World.new
+    world.resource(Garnet::Scene::CollisionWorld3D) { Garnet::Scene::CollisionWorld3D.new }
+    world.add_plugin(Garnet::Physics3D::Scene::Plugin.new)
+    world.add_plugin(TW::Buildings::Plugin.new(async: false))
+    koa = world.spawn(S::CharacterController3D.new, S::Transform3D.new(60, 0, 0))
+    host = world.spawn(S::Transform3D.new, TW::Buildings::EnterableBuilding.new(
+      blueprint: "assets/buildings/baloa_composed_v1/arch_kora_cottage/building_blueprint.json"))
+    root = wait_for_enterable(world, host).building_entity
+    cache = world.resource(TW::Buildings::BlueprintCache)
+    house = root[B::Components::Building]
+    house.furnished?.should be_false
+    count = cache.tiles.size
+    door = house.door?("F0_Front_0") || fail "expected the front door"
+    koa << S::Transform3D.new(0, 0, 8)
+    2.times { world.frame(0.05_f32) }
+    root[B::Components::Building].furnished?.should be_true
+    cache.tiles.size.should be > count
+    koa << S::Transform3D.new(0, 0, 23)
+    world.frame(0.05_f32)
+    root[B::Components::Building].furnished?.should be_true
+    koa << S::Transform3D.new(60, 0, 0)
+    2.times { world.frame(0.05_f32) }
+    root[B::Components::Building].furnished?.should be_false
+    root[B::Components::Building].door?("F0_Front_0").should be(door)
+    cache.tiles.size.should eq(count)
+  ensure
+    world.try &.close
+  end
 
   it "parses all 16 Baloa Cove & Port Solis blueprints with valid palettes and shared interior props" do
     root = File.expand_path("..", __DIR__)

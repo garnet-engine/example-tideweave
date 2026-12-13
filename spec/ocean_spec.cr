@@ -72,6 +72,50 @@ describe "Tideweave Hybrid Ocean Fluid Dynamics & Sailing" do
     n.length.should be_close(1.0_f32, 0.001_f32)
   end
 
+  it "moves the datum, water samples and bathymetry together over a saved tide cycle" do
+    ocean = Ocean::Simulation.new(Ocean::QualityPreset::Low)
+    ocean.configure_scene(TW::Archipelago::ID, TW::Archipelago::SEA)
+    ocean.waves.swell_amplitude = 0_f32
+    ocean.bathy_dirty = false
+    ocean.step(0.016_f32)
+    ocean.bathy_dirty?.should be_false
+    ocean.restore_tide(Ocean::Tide::PERIOD / 4)
+    high = ocean.sample_for_body(1_f32, 30_f32, 0.3_f32).height
+    high.should be_close(TW::Archipelago::SEA + Ocean::Tide::RANGE, 0.0001)
+    ocean.bathy_dirty?.should be_true
+    ocean.apply_preset(Ocean::QualityPreset::High)
+    ocean.waves.base_y.should eq(high)
+    ocean.restore_tide(Ocean::Tide::PERIOD * 0.75)
+    low = ocean.waves.base_y
+    (high - low).should be_close(0.64_f32, 0.001)
+    ocean.restore_tide(Ocean::Tide::PERIOD)
+    ocean.waves.base_y.should be_close(TW::Archipelago::SEA, 0.0001)
+    ocean.configure_scene("tideweave.battle_baloa_cove", 1.5_f32)
+    ocean.step(0.03_f32)
+    ocean.waves.base_y.should eq(1.5_f32)
+  end
+
+  it "builds longer, stronger swells in the channel and shelters both island shelves" do
+    waves = Ocean::WaveField.new
+    waves.shelf = TW::Archipelago::BALOA.shelf
+    waves.other_shelf = TW::Archipelago::SOLIS.shelf
+    waves.exposure(0_f32, 30_f32).should eq(0_f32)
+    waves.exposure(1792_f32, 30_f32).should eq(0_f32)
+    waves.exposure(900_f32, 112_f32).should eq(1_f32)
+    waves.exposure(150_f32, 100_f32).should be < waves.exposure(320_f32, 100_f32)
+    waves.exposure(1800_f32, -804_f32).should be < 0.01_f32
+    energy = ->(x : Float32, z : Float32) do
+      (0...600).sum do |i|
+        sample = waves.sample(x, z, i * 0.125_f32)
+        sample.normal.y.should be > 0.70_f32
+        (sample.height - waves.base_y) ** 2
+      end
+    end
+    mid = energy.call(900_f32, 112_f32)
+    mid.should be > energy.call(50_f32, 75_f32) * 2.8
+    mid.should be > energy.call(1792_f32, 30_f32) * 2.8
+  end
+
   it "propagates conservative 2D SWE wakes, focuses refracted photon caustics, and scrolls toroidally" do
     swe = Ocean::ShallowWaterGrid.new(grid_n: 48, world_size: 24.0_f32, caustic_n: 48, center_x: 0.0_f32, center_z: 0.0_f32)
     # Inject a boat/plunge impulse at center and verify ripples travel far across the bay!

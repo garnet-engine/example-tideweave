@@ -38,8 +38,8 @@ struct _Array_std140_vector_float_4_2
     float4 data[2];
 };
 
-static const float4 _1077[6] = { float4(0.847999989986419677734375f, 0.5299999713897705078125f, 34.0f, 0.3400000035762786865234375f), float4(0.4230000078678131103515625f, 0.90600001811981201171875f, 22.5f, 0.23999999463558197021484375f), float4(-0.545000016689300537109375f, 0.8389999866485595703125f, 15.0f, 0.1599999964237213134765625f), float4(0.939999997615814208984375f, -0.34200000762939453125f, 10.5f, 0.100000001490116119384765625f), float4(-0.865999996662139892578125f, 0.5f, 7.19999980926513671875f, 0.0599999986588954925537109375f), float4(0.259000003337860107421875f, -0.966000020503997802734375f, 4.80000019073486328125f, 0.0350000001490116119384765625f) };
-static const float _1133[6] = { 0.4000000059604644775390625f, 1.89999997615814208984375f, 3.2999999523162841796875f, 0.800000011920928955078125f, 2.5f, 4.69999980926513671875f };
+static const float4 _1143[7] = { float4(0.847999989986419677734375f, 0.5299999713897705078125f, 34.0f, 0.3400000035762786865234375f), float4(0.4230000078678131103515625f, 0.90600001811981201171875f, 22.5f, 0.23999999463558197021484375f), float4(-0.545000016689300537109375f, 0.8389999866485595703125f, 15.0f, 0.1599999964237213134765625f), float4(0.939999997615814208984375f, -0.34200000762939453125f, 10.5f, 0.100000001490116119384765625f), float4(-0.865999996662139892578125f, 0.5f, 7.19999980926513671875f, 0.0599999986588954925537109375f), float4(0.259000003337860107421875f, -0.966000020503997802734375f, 4.80000019073486328125f, 0.0350000001490116119384765625f), float4(0.60000002384185791015625f, -0.800000011920928955078125f, 57.0f, 0.3300000131130218505859375f) };
+static const float _1213[7] = { 0.4000000059604644775390625f, 1.89999997615814208984375f, 3.2999999523162841796875f, 0.800000011920928955078125f, 2.5f, 4.69999980926513671875f, 2.099999904632568359375f };
 
 cbuffer Draw3D_std140 : register(b2, space0)
 {
@@ -95,11 +95,13 @@ cbuffer OceanWaterParameters_std140 : register(b9, space0)
     float4 parameters_sweRegion : packoffset(c1);
     float4 parameters_swellParams : packoffset(c2);
     float4 parameters_shoreFocus : packoffset(c3);
-    float4 parameters_windAndTime : packoffset(c4);
-    float4 parameters_boatInvRow0 : packoffset(c5);
-    float4 parameters_boatInvRow1 : packoffset(c6);
-    float4 parameters_boatInvRow2 : packoffset(c7);
-    float4 parameters_boatHull : packoffset(c8);
+    float4 parameters_shelf : packoffset(c4);
+    float4 parameters_otherShelf : packoffset(c5);
+    float4 parameters_windAndTime : packoffset(c6);
+    float4 parameters_boatInvRow0 : packoffset(c7);
+    float4 parameters_boatInvRow1 : packoffset(c8);
+    float4 parameters_boatInvRow2 : packoffset(c9);
+    float4 parameters_boatHull : packoffset(c10);
 };
 
 Texture2D<float4> morphTargetsImage : register(t13, space0);
@@ -170,309 +172,334 @@ struct SPIRV_Cross_Output
 
 void vert_main()
 {
-    float2 _2400 = input_uv;
-    float4 _2402 = input_jointIndices;
-    float4 _2403 = input_jointWeights;
-    float2 _2405 = input_uv1;
-    float2 _2406 = input_uv2;
-    float2 _2407 = input_uv3;
-    float4 _2408 = input_tangent;
-    float4 _2409 = input_instanceCol0;
-    float4 _2410 = input_instanceCol1;
-    float4 _2411 = input_instanceCol2;
-    float4 _2412 = input_instanceCol3;
-    int _1566 = int(draw_morphParams.x + 0.5f);
-    float3 _1541;
-    if (_1566 > 0)
+    float2 _2536 = input_uv;
+    float4 _2538 = input_jointIndices;
+    float4 _2539 = input_jointWeights;
+    float2 _2541 = input_uv1;
+    float2 _2542 = input_uv2;
+    float2 _2543 = input_uv3;
+    float4 _2544 = input_tangent;
+    float4 _2545 = input_instanceCol0;
+    float4 _2546 = input_instanceCol1;
+    float4 _2547 = input_instanceCol2;
+    float4 _2548 = input_instanceCol3;
+    int _1648 = int(draw_morphParams.x + 0.5f);
+    float3 _1623;
+    if (_1648 > 0)
     {
-        int _1574 = max(int(draw_morphParams.y + 0.5f), 1);
-        int _1579 = max(int(draw_morphParams.z + 0.5f), 1);
-        int _1584 = max(int(draw_morphParams.w + 0.5f), 1);
-        int _1586 = gl_VertexIndex - _1574 * (gl_VertexIndex / _1574);
-        int _1587 = gl_VertexIndex / _1574;
-        bool _1591 = draw_clusterParams.w > 0.5f;
-        int _1544 = 0;
-        _1541 = input_position;
-        int _1545;
-        float _2031;
+        int _1656 = max(int(draw_morphParams.y + 0.5f), 1);
+        int _1661 = max(int(draw_morphParams.z + 0.5f), 1);
+        int _1666 = max(int(draw_morphParams.w + 0.5f), 1);
+        int _1668 = gl_VertexIndex - _1656 * (gl_VertexIndex / _1656);
+        int _1669 = gl_VertexIndex / _1656;
+        bool _1673 = draw_clusterParams.w > 0.5f;
+        int _1626 = 0;
+        _1623 = input_position;
+        int _1627;
+        float _2113;
         for (;;)
         {
-            bool _1594_ladder_break = false;
+            bool _1676_ladder_break = false;
             do
             {
-                if (!(_1544 < 8))
+                if (!(_1626 < 8))
                 {
-                    _1594_ladder_break = true;
+                    _1676_ladder_break = true;
                     break;
                 }
-                if (_1544 >= _1566)
+                if (_1626 >= _1648)
                 {
-                    _1594_ladder_break = true;
+                    _1676_ladder_break = true;
                     break;
                 }
                 do
                 {
-                    if (_1544 == 0)
+                    if (_1626 == 0)
                     {
-                        _2031 = draw_morphWeights.data[0].x;
+                        _2113 = draw_morphWeights.data[0].x;
                         break;
                     }
-                    if (_1544 == 1)
+                    if (_1626 == 1)
                     {
-                        _2031 = draw_morphWeights.data[0].y;
+                        _2113 = draw_morphWeights.data[0].y;
                         break;
                     }
-                    if (_1544 == 2)
+                    if (_1626 == 2)
                     {
-                        _2031 = draw_morphWeights.data[0].z;
+                        _2113 = draw_morphWeights.data[0].z;
                         break;
                     }
-                    if (_1544 == 3)
+                    if (_1626 == 3)
                     {
-                        _2031 = draw_morphWeights.data[0].w;
+                        _2113 = draw_morphWeights.data[0].w;
                         break;
                     }
-                    if (_1544 == 4)
+                    if (_1626 == 4)
                     {
-                        _2031 = draw_morphWeights.data[1].x;
+                        _2113 = draw_morphWeights.data[1].x;
                         break;
                     }
-                    if (_1544 == 5)
+                    if (_1626 == 5)
                     {
-                        _2031 = draw_morphWeights.data[1].y;
+                        _2113 = draw_morphWeights.data[1].y;
                         break;
                     }
-                    if (_1544 == 6)
+                    if (_1626 == 6)
                     {
-                        _2031 = draw_morphWeights.data[1].z;
+                        _2113 = draw_morphWeights.data[1].z;
                         break;
                     }
-                    _2031 = draw_morphWeights.data[1].w;
+                    _2113 = draw_morphWeights.data[1].w;
                     break;
                 } while(false);
-                if (abs(_2031) < 9.9999999747524270787835121154785e-07f)
+                if (abs(_2113) < 9.9999999747524270787835121154785e-07f)
                 {
                     break;
                 }
-                int _1614 = ((_1544 * 2) * _1579) + _1587;
-                if (_1591)
+                int _1696 = ((_1626 * 2) * _1661) + _1669;
+                if (_1673)
                 {
-                    _1545 = (_1584 - 1) - _1614;
+                    _1627 = (_1666 - 1) - _1696;
                 }
                 else
                 {
-                    _1545 = _1614;
+                    _1627 = _1696;
                 }
-                _1541 += (morphTargetsImage.Load(int3(int2(_1586, _1545), 0)).xyz * _2031);
+                _1623 += (morphTargetsImage.Load(int3(int2(_1668, _1627), 0)).xyz * _2113);
                 break;
             } while(false);
-            if (_1594_ladder_break)
+            if (_1676_ladder_break)
             {
                 break;
             }
-            _1544++;
+            _1626++;
             continue;
         }
     }
     else
     {
-        _1541 = input_position;
+        _1623 = input_position;
     }
-    float4x4 _1549;
+    float4x4 _1631;
     if (draw_instanceParams.x > 0.5f)
     {
-        _1549 = transpose(float4x4(_2409, _2410, _2411, _2412));
+        _1631 = transpose(float4x4(_2545, _2546, _2547, _2548));
     }
     else
     {
-        _1549 = draw_models.data[uint(gl_InstanceIndex)];
+        _1631 = draw_models.data[uint(gl_InstanceIndex)];
     }
     if (draw_attributes.w > 0.0f)
     {
-        int4 _1717 = int4(_2402);
-        int _1721 = _1717.x;
-        int _1735 = _1717.y;
-        int _1761 = _1717.z;
-        int _1787 = _1717.w;
-        _1549 = mul(_1549, float4x4((((draw_joints.data[_1721][0] * _2403.x) + (draw_joints.data[_1735][0] * _2403.y)) + (draw_joints.data[_1761][0] * _2403.z)) + (draw_joints.data[_1787][0] * _2403.w), (((draw_joints.data[_1721][1] * _2403.x) + (draw_joints.data[_1735][1] * _2403.y)) + (draw_joints.data[_1761][1] * _2403.z)) + (draw_joints.data[_1787][1] * _2403.w), (((draw_joints.data[_1721][2] * _2403.x) + (draw_joints.data[_1735][2] * _2403.y)) + (draw_joints.data[_1761][2] * _2403.z)) + (draw_joints.data[_1787][2] * _2403.w), (((draw_joints.data[_1721][3] * _2403.x) + (draw_joints.data[_1735][3] * _2403.y)) + (draw_joints.data[_1761][3] * _2403.z)) + (draw_joints.data[_1787][3] * _2403.w)));
+        int4 _1799 = int4(_2538);
+        int _1803 = _1799.x;
+        int _1817 = _1799.y;
+        int _1843 = _1799.z;
+        int _1869 = _1799.w;
+        _1631 = mul(_1631, float4x4((((draw_joints.data[_1803][0] * _2539.x) + (draw_joints.data[_1817][0] * _2539.y)) + (draw_joints.data[_1843][0] * _2539.z)) + (draw_joints.data[_1869][0] * _2539.w), (((draw_joints.data[_1803][1] * _2539.x) + (draw_joints.data[_1817][1] * _2539.y)) + (draw_joints.data[_1843][1] * _2539.z)) + (draw_joints.data[_1869][1] * _2539.w), (((draw_joints.data[_1803][2] * _2539.x) + (draw_joints.data[_1817][2] * _2539.y)) + (draw_joints.data[_1843][2] * _2539.z)) + (draw_joints.data[_1869][2] * _2539.w), (((draw_joints.data[_1803][3] * _2539.x) + (draw_joints.data[_1817][3] * _2539.y)) + (draw_joints.data[_1843][3] * _2539.z)) + (draw_joints.data[_1869][3] * _2539.w)));
     }
     else
     {
     }
-    float3 _2301 = mul(_1549, float4(_1541, 1.0f)).xyz;
-    float4 _2309;
+    float3 _2437 = mul(_1631, float4(_1623, 1.0f)).xyz;
+    float4 _2445;
     if (draw_probeGrid.w > 0.5f)
     {
-        _2309 = float4(mul(_1549, float4(_2408.xyz, 0.0f)).xyz, _2408.w);
+        _2445 = float4(mul(_1631, float4(_2544.xyz, 0.0f)).xyz, _2544.w);
     }
     else
     {
-        _2309 = float4(0.0f, 0.0f, 0.0f, 1.0f);
+        _2445 = float4(0.0f, 0.0f, 0.0f, 1.0f);
     }
-    float2 _1551;
+    float2 _1633;
     if (draw_attributes.x > 0.0f)
     {
-        _1551 = _2400;
+        _1633 = _2536;
     }
     else
     {
-        _1551 = 0.0f.xx;
+        _1633 = 0.0f.xx;
     }
-    float2 _2303 = _1551;
+    float2 _2439 = _1633;
     if (draw_attributes.x > 1.5f)
     {
-        _1551 = _2405;
+        _1633 = _2541;
     }
     else
     {
-        _1551 = _2303;
+        _1633 = _2439;
     }
-    float2 _2306 = _1551;
+    float2 _2442 = _1633;
     if (draw_attributes.x > 2.5f)
     {
-        _1551 = _2406;
+        _1633 = _2542;
     }
     else
     {
-        _1551 = _2303;
+        _1633 = _2439;
     }
-    float2 _2307 = _1551;
+    float2 _2443 = _1633;
     if (draw_attributes.x > 3.5f)
     {
-        _1551 = _2407;
+        _1633 = _2543;
     }
     else
     {
-        _1551 = _2303;
+        _1633 = _2439;
     }
-    float2 _2308 = _1551;
-    float3 _2305 = _1541;
-    float3 _2363 = _2301;
-    float2 _2365 = _2303;
-    float3 _2367 = _2305;
-    float2 _2368 = _2306;
-    float2 _2369 = _2307;
-    float2 _2370 = _2308;
-    float4 _2371 = _2309;
-    float _2181 = max(parameters_shoreFocus.z, 1.0f);
-    float _2193 = clamp((length(_2301.xz - parameters_shoreFocus.xy) - _2181) / (max(parameters_shoreFocus.w, _2181 + 1.0f) - _2181), 0.0f, 1.0f);
-    float swellAmp = (max(parameters_swellParams.x, 0.0f) * max(parameters_waveScale, 0.20000000298023223876953125f)) * lerp(0.2800000011920928955078125f, 1.0f, (_2193 * _2193) * (3.0f - (2.0f * _2193)));
-    float _1032 = clamp(parameters_swellParams.w, 0.0f, 1.5f);
-    float3 _2199 = 0.0f.xxx;
-    int _2200 = 0;
-    float3 _2201 = float3(1.0f, 0.0f, 0.0f);
-    float3 _2202 = float3(0.0f, 0.0f, 1.0f);
-    float _2203 = 0.0f;
+    float2 _2444 = _1633;
+    float3 _2441 = _1623;
+    float3 _2499 = _2437;
+    float2 _2501 = _2439;
+    float3 _2503 = _2441;
+    float2 _2504 = _2442;
+    float2 _2505 = _2443;
+    float2 _2506 = _2444;
+    float4 _2507 = _2445;
+    float _2258;
+    if (parameters_shelf.w > 0.0f)
+    {
+        _2258 = length((_2437.xz - parameters_shelf.xy) * float2(parameters_shelf.w, 1.0f)) - parameters_shelf.z;
+    }
+    else
+    {
+        _2258 = 0.0f;
+    }
+    if (parameters_otherShelf.w > 0.0f)
+    {
+        _2258 = min(_2258, length((_2437.xz - parameters_otherShelf.xy) * float2(parameters_otherShelf.w, 1.0f)) - parameters_otherShelf.z);
+    }
+    float _2281 = smoothstep(22.0f, 322.0f, _2258);
+    float exposure = _2281;
+    float _2285 = max(parameters_shoreFocus.z, 1.0f);
+    float _2297 = clamp((length(_2437.xz - parameters_shoreFocus.xy) - _2285) / (max(parameters_shoreFocus.w, _2285 + 1.0f) - _2285), 0.0f, 1.0f);
+    float _2306 = min(lerp(0.2800000011920928955078125f, 1.0f, (_2297 * _2297) * (3.0f - (2.0f * _2297))), lerp(0.2700000107288360595703125f, 1.0f, smoothstep(-40.0f, 0.0f, _2258)));
+    float swellAmp = ((max(parameters_swellParams.x, 0.0f) * max(parameters_waveScale, 0.20000000298023223876953125f)) * _2306) * (1.0f + (0.920000016689300537109375f * _2281));
+    float _1092 = clamp(parameters_swellParams.w, 0.0f, 1.5f);
+    float3 _2327 = 0.0f.xxx;
+    int _2328 = 0;
+    float3 _2329 = float3(1.0f, 0.0f, 0.0f);
+    float3 _2330 = float3(0.0f, 0.0f, 1.0f);
+    float _2331 = 0.0f;
+    float _2333;
     for (;;)
     {
-        if (!(_2200 < 6))
+        if (!(_2328 < 7))
         {
             break;
         }
-        int _2216 = _2200;
-        float _2221 = 6.283185482025146484375f / _1077[_2216].z;
-        float _2230 = _1077[_2216].w * swellAmp;
-        float _2232 = clamp(_1032 * 0.23999999463558197021484375f, 0.0f, 0.4199999868869781494140625f);
-        float _2241 = ((_2221 * dot(_1077[_2216].xy, _2301.xz)) - ((_2221 * (sqrt(1.5613100528717041015625f * _1077[_2216].z) * max(parameters_swellParams.y, 0.100000001490116119384765625f))) * parameters_windAndTime.w)) + _1133[_2216];
-        float _2242 = sin(_2241);
-        float _2243 = cos(_2241);
-        float _2247 = (_2232 * _2230) * _2243;
-        float3 _2446 = _2199;
-        _2446.x = _2446.x + (_1077[_2216].x * _2247);
-        _2446.y = _2446.y + (_2230 * _2242);
-        _2446.z = _2446.z + (_1077[_2216].y * _2247);
-        _2199 = _2446;
-        float _2260 = _2221 * _2230;
-        float _2261 = -_1077[_2216].x;
-        float _2264 = (_2232 * _2260) * _2242;
-        float _2266 = _2260 * _2243;
-        float _2269 = (_2261 * _1077[_2216].y) * _2264;
-        _2200++;
-        _2201 += float3((_2261 * _1077[_2216].x) * _2264, _1077[_2216].x * _2266, _2269);
-        _2202 += float3(_2269, _1077[_2216].y * _2266, ((-_1077[_2216].y) * _1077[_2216].y) * _2264);
-        _2203 += (max(_2242, 0.0f) * (_2230 * _2221));
+        int _2345 = _2328;
+        float _2350 = 6.283185482025146484375f / _1143[_2345].z;
+        if (_2345 == 6)
+        {
+            _2333 = _2281;
+        }
+        else
+        {
+            _2333 = 1.0f;
+        }
+        float _2366 = (_1143[_2345].w * swellAmp) * _2333;
+        float _2368 = clamp(_1092 * 0.23999999463558197021484375f, 0.0f, 0.4199999868869781494140625f);
+        float _2377 = ((_2350 * dot(_1143[_2345].xy, _2499.xz)) - ((_2350 * (sqrt(1.5613100528717041015625f * _1143[_2345].z) * max(parameters_swellParams.y, 0.100000001490116119384765625f))) * parameters_windAndTime.w)) + _1213[_2328];
+        float _2378 = sin(_2377);
+        float _2379 = cos(_2377);
+        float _2383 = (_2368 * _2366) * _2379;
+        float3 _2582 = _2327;
+        _2582.x = _2582.x + (_1143[_2345].x * _2383);
+        _2582.y = _2582.y + (_2366 * _2378);
+        _2582.z = _2582.z + (_1143[_2345].y * _2383);
+        _2327 = _2582;
+        float _2396 = _2350 * _2366;
+        float _2397 = -_1143[_2345].x;
+        float _2400 = (_2368 * _2396) * _2378;
+        float _2402 = _2396 * _2379;
+        float _2405 = (_2397 * _1143[_2345].y) * _2400;
+        _2328++;
+        _2329 += float3((_2397 * _1143[_2345].x) * _2400, _1143[_2345].x * _2402, _2405);
+        _2330 += float3(_2405, _1143[_2345].y * _2402, ((-_1143[_2345].y) * _1143[_2345].y) * _2400);
+        _2331 += (max(_2378, 0.0f) * (_2366 * _2350));
         continue;
     }
-    float3 waveNormal = normalize(cross(_2202, _2201));
-    float4 _2299 = float4(_2199, clamp(_2203 * 1.4500000476837158203125f, 0.0f, 1.0f));
-    _2363 += _2299.xyz;
-    bool _19;
+    float3 waveNormal = normalize(cross(_2330, _2329));
+    float4 _2435 = float4(_2327, clamp(_2331 * 1.4500000476837158203125f, 0.0f, 1.0f));
+    _2499 += _2435.xyz;
+    bool _21;
     if (parameters_sweRegion.w > 0.5f)
     {
-        _19 = parameters_sweRegion.z > 0.00999999977648258209228515625f;
+        _21 = parameters_sweRegion.z > 0.00999999977648258209228515625f;
     }
     else
     {
-        _19 = false;
+        _21 = false;
     }
-    if (_19)
+    if (_21)
     {
-        float2 sweUV = (_2363.xz - parameters_sweRegion.xy) / parameters_sweRegion.z.xx;
-        float2 _1241 = min(sweUV, 1.0f.xx - sweUV);
-        float _1245 = smoothstep(0.00999999977648258209228515625f, 0.14000000059604644775390625f, min(_1241.x, _1241.y));
-        if (_1245 > 0.001000000047497451305389404296875f)
+        float2 sweUV = (_2499.xz - parameters_sweRegion.xy) / parameters_sweRegion.z.xx;
+        float2 _1322 = min(sweUV, 1.0f.xx - sweUV);
+        float _1326 = smoothstep(0.00999999977648258209228515625f, 0.14000000059604644775390625f, min(_1322.x, _1322.y));
+        if (_1326 > 0.001000000047497451305389404296875f)
         {
-            float3 _2455 = _2363;
-            _2455.y = _2455.y + ((((normalMap.SampleLevel(_normalMap_sampler, clamp(sweUV, 0.00200000009499490261077880859375f.xx, 0.99800002574920654296875f.xx), 0.0f).x * 2.0f) - 1.0f) * 0.36000001430511474609375f) * _1245);
-            _2363 = _2455;
+            float3 _2591 = _2499;
+            _2591.y = _2591.y + ((((normalMap.SampleLevel(_normalMap_sampler, clamp(sweUV, 0.00200000009499490261077880859375f.xx, 0.99800002574920654296875f.xx), 0.0f).x * 2.0f) - 1.0f) * 0.36000001430511474609375f) * _1326);
+            _2499 = _2591;
         }
     }
     float sideSign;
     if (parameters_boatHull.w > 0.5f)
     {
-        float3 _1276 = _2363;
-        float4 wp4 = float4(_1276, 1.0f);
-        float _1280 = dot(parameters_boatInvRow0, wp4);
-        float _1283 = dot(parameters_boatInvRow1, wp4);
-        float _1286 = dot(parameters_boatInvRow2, wp4);
-        float _1289 = max(parameters_boatHull.x, 0.5f);
-        float _1292 = max(parameters_boatHull.y, 0.100000001490116119384765625f);
-        float _1295 = abs(_1286);
-        if (_1295 < (_1289 + 1.35000002384185791015625f))
+        float3 _1357 = _2499;
+        float4 wp4 = float4(_1357, 1.0f);
+        float _1361 = dot(parameters_boatInvRow0, wp4);
+        float _1364 = dot(parameters_boatInvRow1, wp4);
+        float _1367 = dot(parameters_boatInvRow2, wp4);
+        float _1370 = max(parameters_boatHull.x, 0.5f);
+        float _1373 = max(parameters_boatHull.y, 0.100000001490116119384765625f);
+        float _1376 = abs(_1367);
+        if (_1376 < (_1370 + 1.35000002384185791015625f))
         {
-            _19 = abs(_1280) < (_1292 + 1.64999997615814208984375f);
+            _21 = abs(_1361) < (_1373 + 1.64999997615814208984375f);
         }
         else
         {
-            _19 = false;
+            _21 = false;
         }
-        if (_19)
+        if (_21)
         {
-            _19 = _1283 > (-0.449999988079071044921875f);
-        }
-        else
-        {
-            _19 = false;
-        }
-        if (_19)
-        {
-            _19 = _1283 < (parameters_boatHull.z + 0.75f);
+            _21 = _1364 > (-0.449999988079071044921875f);
         }
         else
         {
-            _19 = false;
+            _21 = false;
         }
-        if (_19)
+        if (_21)
         {
-            float _1328 = clamp(_1295 / _1289, 0.0f, 1.0f);
-            float canoeW = _1292 * pow(max(1.0f - (_1328 * _1328), 0.0f), 0.4199999868869781494140625f);
-            float _1337 = abs(_1280);
-            float _1340 = _1289 * 0.85000002384185791015625f;
-            float insideMask = (1.0f - smoothstep(canoeW * 0.7200000286102294921875f, canoeW + 0.1599999964237213134765625f, _1337)) * (1.0f - smoothstep(_1340, _1289 + 0.1599999964237213134765625f, _1295));
+            _21 = _1364 < (parameters_boatHull.z + 0.75f);
+        }
+        else
+        {
+            _21 = false;
+        }
+        if (_21)
+        {
+            float _1409 = clamp(_1376 / _1370, 0.0f, 1.0f);
+            float canoeW = _1373 * pow(max(1.0f - (_1409 * _1409), 0.0f), 0.4199999868869781494140625f);
+            float _1418 = abs(_1361);
+            float _1421 = _1370 * 0.85000002384185791015625f;
+            float insideMask = (1.0f - smoothstep(canoeW * 0.7200000286102294921875f, canoeW + 0.1599999964237213134765625f, _1418)) * (1.0f - smoothstep(_1421, _1370 + 0.1599999964237213134765625f, _1376));
             if (insideMask > 0.001000000047497451305389404296875f)
             {
-                float3 _2461 = _2363;
-                _2461.y = _2461.y - (max(_1283 + 0.07999999821186065673828125f, 0.0f) * insideMask);
-                _2363 = _2461;
+                float3 _2597 = _2499;
+                _2597.y = _2597.y - (max(_1364 + 0.07999999821186065673828125f, 0.0f) * insideMask);
+                _2499 = _2597;
                 sideSign = 0.0f;
             }
             else
             {
-                float collar = exp(-pow(max(_1337 - canoeW, max(_1295 - _1289, 0.0f)) * 1.53846156597137451171875f, 2.0f)) * (1.0f - smoothstep(_1340, _1289 + 1.25f, _1295));
-                float3 _2458 = _2363;
-                _2458.y = _2458.y + (((0.04500000178813934326171875f * collar) * lerp(0.550000011920928955078125f, 1.25f, clamp((_1289 - _1286) / (2.0f * _1289), 0.0f, 1.0f))) * smoothstep(-0.3499999940395355224609375f, 0.1500000059604644775390625f, _1283));
-                _2363 = _2458;
-                if (_1280 >= 0.0f)
+                float collar = exp(-pow(max(_1418 - canoeW, max(_1376 - _1370, 0.0f)) * 1.53846156597137451171875f, 2.0f)) * (1.0f - smoothstep(_1421, _1370 + 1.25f, _1376));
+                float3 _2594 = _2499;
+                _2594.y = _2594.y + (((0.04500000178813934326171875f * collar) * lerp(0.550000011920928955078125f, 1.25f, clamp((_1370 - _1367) / (2.0f * _1370), 0.0f, 1.0f))) * smoothstep(-0.3499999940395355224609375f, 0.1500000059604644775390625f, _1364));
+                _2499 = _2594;
+                if (_1361 >= 0.0f)
                 {
                     sideSign = 1.0f;
                 }
@@ -489,55 +516,55 @@ void vert_main()
         {
             sideSign = 0.0f;
         }
-        float _1422 = abs(abs(_1280) - 2.2999999523162841796875f);
-        if (_1422 < 0.300000011920928955078125f)
+        float _1503 = abs(abs(_1361) - 2.2999999523162841796875f);
+        if (_1503 < 0.300000011920928955078125f)
         {
-            _19 = _1295 < 2.349999904632568359375f;
+            _21 = _1376 < 2.349999904632568359375f;
         }
         else
         {
-            _19 = false;
+            _21 = false;
         }
-        if (_19)
+        if (_21)
         {
-            _19 = _1283 > (-0.25f);
-        }
-        else
-        {
-            _19 = false;
-        }
-        if (_19)
-        {
-            _19 = _1283 < 0.550000011920928955078125f;
+            _21 = _1364 > (-0.25f);
         }
         else
         {
-            _19 = false;
+            _21 = false;
         }
-        if (_19)
+        if (_21)
         {
-            float3 _2464 = _2363;
-            _2464.y = _2464.y - ((max(_1283 + 0.0199999995529651641845703125f, 0.0f) * ((1.0f - smoothstep(0.100000001490116119384765625f, 0.2599999904632568359375f, _1422)) * (1.0f - smoothstep(1.9500000476837158203125f, 2.2999999523162841796875f, _1295)))) * 0.85000002384185791015625f);
-            _2363 = _2464;
+            _21 = _1364 < 0.550000011920928955078125f;
+        }
+        else
+        {
+            _21 = false;
+        }
+        if (_21)
+        {
+            float3 _2600 = _2499;
+            _2600.y = _2600.y - ((max(_1364 + 0.0199999995529651641845703125f, 0.0f) * ((1.0f - smoothstep(0.100000001490116119384765625f, 0.2599999904632568359375f, _1503)) * (1.0f - smoothstep(1.9500000476837158203125f, 2.2999999523162841796875f, _1376)))) * 0.85000002384185791015625f);
+            _2499 = _2600;
         }
     }
     else
     {
         sideSign = 0.0f;
     }
-    float4 _1485 = mul(draw_viewProjection, float4(_2363, 1.0f));
-    gl_Position = _1485;
-    entryPointParam_oceanWaterVertex_worldPosition = _2363;
+    float4 _1567 = mul(draw_viewProjection, float4(_2499, 1.0f));
+    gl_Position = _1567;
+    entryPointParam_oceanWaterVertex_worldPosition = _2499;
     entryPointParam_oceanWaterVertex_worldNormal = waveNormal;
-    entryPointParam_oceanWaterVertex_texcoord = _2365;
-    entryPointParam_oceanWaterVertex_vertexColor = float4(clamp(_2299.w + (sideSign * 0.3499999940395355224609375f), 0.0f, 1.0f), swellAmp, 0.0f, 1.0f);
-    entryPointParam_oceanWaterVertex_objectPosition = _2367;
-    entryPointParam_oceanWaterVertex_texcoord1 = _2368;
-    entryPointParam_oceanWaterVertex_texcoord2 = _2369;
-    entryPointParam_oceanWaterVertex_texcoord3 = _2370;
-    entryPointParam_oceanWaterVertex_worldTangent = _2371;
-    entryPointParam_oceanWaterVertex_currClip = _1485;
-    entryPointParam_oceanWaterVertex_prevClip = _1485;
+    entryPointParam_oceanWaterVertex_texcoord = _2501;
+    entryPointParam_oceanWaterVertex_vertexColor = float4(clamp(_2435.w + (sideSign * 0.3499999940395355224609375f), 0.0f, 1.0f), _2306, exposure, 1.0f);
+    entryPointParam_oceanWaterVertex_objectPosition = _2503;
+    entryPointParam_oceanWaterVertex_texcoord1 = _2504;
+    entryPointParam_oceanWaterVertex_texcoord2 = _2505;
+    entryPointParam_oceanWaterVertex_texcoord3 = _2506;
+    entryPointParam_oceanWaterVertex_worldTangent = _2507;
+    entryPointParam_oceanWaterVertex_currClip = _1567;
+    entryPointParam_oceanWaterVertex_prevClip = _1567;
 }
 
 SPIRV_Cross_Output main(SPIRV_Cross_Input stage_input)

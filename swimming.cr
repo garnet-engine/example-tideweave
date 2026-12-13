@@ -282,6 +282,7 @@ module Garnet::Examples::Tideweave
 
       private def step_swimming(world : Garnet::World, dt : Float32) : Nil
         return if dt <= 0.0_f32
+        return if (map = world.resource?(Archipelago::State)) && map.active? && !map.ready?
         swim = world.resource(SwimState)
         sailing = world.resource(SailingState)
         if world_pauses_swimming?(world, sailing)
@@ -290,6 +291,10 @@ module Garnet::Examples::Tideweave
         end
 
         koa = find_player(world) || return
+        advance_mode(world, koa, swim, sailing, dt)
+      end
+
+      private def advance_mode(world, koa, swim, sailing, dt)
         case swim.mode
         when .land?     then check_water_entry(world, koa, swim)
         when .swimming? then step_active_swim(world, koa, swim, sailing, dt)
@@ -400,6 +405,7 @@ module Garnet::Examples::Tideweave
       end
 
       private def space_pressed?(world : Garnet::World) : Bool
+        return false if world.resource?(Archipelago::Journal).try(&.chart_open?)
         devices = world.resource?(Garnet::Input::Devices) || return false
         devices.keyboard.pressed?(Garnet::Input::Key::Space)
       end
@@ -415,7 +421,7 @@ module Garnet::Examples::Tideweave
       ) : M::Vec3?
         horiz = M::Vec3.new(facing.x, 0.0_f32, facing.z)
         hlen = horiz.length
-        return nil if hlen <= 1e-4_f32
+        return if hlen <= 1e-4_f32
         dir = horiz / hlen
 
         edge_seen = false
@@ -498,7 +504,7 @@ module Garnet::Examples::Tideweave
         dx = x - ox; dz = z - oz
         lx = dx * ca - dz * sa
         lz = dx * sa + dz * ca
-        return nil unless lx.abs <= surf.width * 0.5_f32 + pad && lz.abs <= surf.depth * 0.5_f32 + pad
+        return unless lx.abs <= surf.width * 0.5_f32 + pad && lz.abs <= surf.depth * 0.5_f32 + pad
         oy + surf.surface_y + lz * surf.slope_z
       end
 
@@ -825,6 +831,7 @@ module Garnet::Examples::Tideweave
       end
 
       private def read_swim_input(world : Garnet::World) : Tuple(Float32, Float32, Bool, Bool)
+        return {0_f32, 0_f32, false, false} if world.resource?(Archipelago::Journal).try(&.chart_open?)
         devices = world.resource?(Garnet::Input::Devices) || return {0.0_f32, 0.0_f32, false, false}
         kb = devices.keyboard
         mx = axis_held(kb, Garnet::Input::Key::D, Garnet::Input::Key::Right) -

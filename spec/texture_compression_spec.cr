@@ -1,4 +1,5 @@
 require "spec"
+require "uri"
 require "random/secure"
 require "file_utils"
 require "garnet-graphics-stb"
@@ -26,6 +27,33 @@ private def psnr(expected : G::Image, actual : G::Image, weighted : Bool) : Floa
   mse.zero? ? 99.0 : 10 * Math.log10(255.0 ** 2 / mse)
 end
 
+# The building export names shared images by hash. Read the small glTF
+# JSON chunks to distinguish albedo from normal and ORM data without
+# loading meshes or guessing the role from pixel colors.
+private def building_data_maps
+  data = Set(String).new
+  Dir.glob(File.join(ROOT, "assets/buildings/**/*.glb")) do |path|
+    glb = File.open(path) do |io|
+      io.seek(12)
+      size = io.read_bytes(UInt32, IO::ByteFormat::LittleEndian)
+      io.skip(4)
+      JSON.parse(io.read_string(size))
+    end
+    glb["materials"]?.try &.as_a.each do |mat|
+      pbr = mat["pbrMetallicRoughness"]?
+      {mat["normalTexture"]?, mat["occlusionTexture"]?, pbr.try(&.["metallicRoughnessTexture"]?)}.each do |map|
+        next unless map
+        source = glb["textures"][map["index"].as_i]["source"].as_i
+        uri = glb["images"][source]["uri"]?.try(&.as_s)
+        next unless uri
+        next if uri.starts_with?("data:")
+        data << File.expand_path(URI.decode(uri), File.dirname(path))
+      end
+    end
+  end
+  data
+end
+
 describe "Tideweave's texture compression" do
   it "compresses every texture except color LUTs: BC7 on desktop, ASTC on Metal" do
     database = Garnet::Content::AssetDatabase.new(ROOT)
@@ -33,6 +61,8 @@ describe "Tideweave's texture compression" do
     database.scan
     textures = database.entries("texture").select(&.path.ends_with?(".png"))
     textures.size.should be > 240
+    linear_maps = building_data_maps
+    linear_maps.size.should be >= 78
     textures.each do |entry|
       settings = entry.settings
       desktop = G::TEXTURE_IMPORTER.complete_settings(Garnet::Content::Importer.resolve_settings(settings, ["desktop", "gl"]))
@@ -44,7 +74,9 @@ describe "Tideweave's texture compression" do
       end
       desktop["compression"].should eq(JSON::Any.new("bc7"))
       metal["compression"].as_s.starts_with?("astc_").should be_true
-      linear = entry.path.ends_with?("_normal.png")
+      linear = entry.path.ends_with?("_normal.png") || entry.path.ends_with?("_normal_height_atlas.png") ||
+               entry.path.ends_with?("_orm_atlas.png") || linear_maps.includes?(File.expand_path(entry.path, ROOT))
+      metal["color_space"].should eq(JSON::Any.new(linear ? "linear" : "srgb"))
       desktop["color_space"].should eq(JSON::Any.new(linear ? "linear" : "srgb"))
     end
   end

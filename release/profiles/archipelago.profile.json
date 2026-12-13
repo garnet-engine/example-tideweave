@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "label": "Tideweave for macOS",
+  "target": "desktop-metal",
+  "os": "macos",
+  "backend": "metal",
+  "scene": "tideweave.archipelago",
+  "configuration": "release",
+  "profiling": false,
+  "content": {
+    "include": ["assets/**", "data/**", "materials/**", "scenes/**"],
+    "exclude": [
+      "assets/buildings/stream/desktop/**",
+      "assets/buildings/shared_textures/**",
+      "assets/buildings/**/*.glb",
+      "assets/buildings/*.building.json",
+      "assets/buildings/*.btheme.json",
+      "assets/buildings/baloa_concept_proportions.json",
+      "assets/models/kit/**",
+      "assets/models/arch_weaving_longhouse.glb",
+      "assets/textures/buildings/**",
+      "assets/**/*.garnet.json",
+      "assets/*.garnet.json"
+    ],
+    "compression": "none"
+  },
+  "output": {"package": true, "directory": ".garnet/dist"}
+}

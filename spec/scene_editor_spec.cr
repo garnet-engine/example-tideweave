@@ -28,7 +28,10 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
     end
 
     session = E::ProjectSession.new(project, reg_factory)
-    baloa_doc = session.active.document
+    session.active_id.should eq(TW::Archipelago::ID)
+    session.active.document.preview.root[TW::Archipelago::Overworld].horizon.should be >= 2
+    session.active.document.preview["koa"].has_component?(Garnet::Scene::Components::CharacterController3D).should be_true
+    baloa_doc = session.scene("tideweave.baloa_cove").document
     baloa_doc.nodes.size.should be > 80
 
     # PostProcess3D belongs on the camera entity, never on the scene root
@@ -75,31 +78,31 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
     end
     session = E::ProjectSession.new(project, reg_factory)
     registry = session.registry
-    baloa = session.active.document
+    baloa = session.scene("tideweave.baloa_cove").document
     variant = session.scene("tideweave.props.street_lantern").document
     base = session.scene("tideweave.props.lantern_post").document
     light = "garnet.light3d"
 
     # Every lantern is the street lantern variant, which stores only its brighter glow
-    baloa.instance_asset("lantern_west_1").should eq("tideweave.props.street_lantern")
+    baloa.instance_asset("lantern_beach_east").should eq("tideweave.props.street_lantern")
     JSON.parse(variant.to_json)["root"]["instance"].should eq("tideweave.props.lantern_post")
-    baloa.values?("lantern_west_1/glow", light).try(&.["intensity"]).should eq(2.2)
-    baloa.values?("lantern_west_1", "garnet.collider3d").try(&.["radius"]).should eq(0.35)
+    baloa.values?("lantern_beach_east/glow", light).try(&.["intensity"]).should eq(2.2)
+    baloa.values?("lantern_beach_east", "garnet.collider3d").try(&.["radius"]).should eq(0.35)
 
     # An edit of the base prop reaches every placed lantern through the variant
     base.apply(D::Operation.set("lantern_post", "garnet.collider3d", "radius", JSON::Any.new(0.5)))
     registry.replace_scene_asset("tideweave.props.lantern_post", base.to_json)
     baloa.assets_stale?.should be_true
     baloa.refresh_assets
-    baloa.values?("lantern_pier", "garnet.collider3d").try(&.["radius"]).should eq(0.5)
-    baloa.values?("lantern_pier/glow", light).try(&.["intensity"]).should eq(2.2)
+    baloa.values?("lantern_switchback", "garnet.collider3d").try(&.["radius"]).should eq(0.5)
+    baloa.values?("lantern_switchback/glow", light).try(&.["intensity"]).should eq(2.2)
 
     # One lantern's override applies back to the variant, so every lantern takes it
-    baloa.apply(D::Operation.set("lantern_pier/glow", light, "range", JSON::Any.new(30.0)))
-    baloa.values?("lantern_west_1/glow", light).try(&.["range"]).should eq(20.0)
-    baloa.apply_to_source(variant, "lantern_pier/glow", light, "range").should eq("tideweave.props.street_lantern")
-    baloa.overridden?("lantern_pier/glow", light, "range").should be_false
-    baloa.values?("lantern_west_1/glow", light).try(&.["range"]).should eq(30.0)
+    baloa.apply(D::Operation.set("lantern_switchback/glow", light, "range", JSON::Any.new(30.0)))
+    baloa.values?("lantern_beach_east/glow", light).try(&.["range"]).should eq(20.0)
+    baloa.apply_to_source(variant, "lantern_switchback/glow", light, "range").should eq("tideweave.props.street_lantern")
+    baloa.overridden?("lantern_switchback/glow", light, "range").should be_false
+    baloa.values?("lantern_beach_east/glow", light).try(&.["range"]).should eq(30.0)
 
     # ... and from the variant on to the base prop
     variant.apply_to_source(base, "street_lantern/glow", light, "range").should eq("tideweave.props.lantern_post")
@@ -114,10 +117,10 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
     profiles.map(&.name).should eq(%w[level code])
     level = E::PluginSet.discover.restrict(profiles[0]).modes.map(&.id)
     code = E::PluginSet.discover.restrict(profiles[1]).modes.map(&.id)
-    level.should contain("data")
+    level.should contain("scenes")
     level.should_not contain("code")
     code.should contain("code")
-    code.should_not contain("data")
+    code.should contain("scenes")
   end
 
   it "shares wood materials across props and updates every user, instances included, as one is edited" do
@@ -133,7 +136,7 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
       reg.register_all(TW)
       reg
     end
-    session = E::ProjectSession.new(project, reg_factory)
+    session = E::ProjectSession.new(project, reg_factory, "tideweave.baloa_cove")
     face = Garnet::Text::HarfBuzzFont.new(Garnet::Content::FileSource.new(HarfBuzz::Testing::SANS))
     family = Garnet::Text::FontFamily.new([face.as(Garnet::Text::Font)])
     editor = E::Workspace.new(session.active.document.to_json, family, session.active.path, nil, project_session: session)
@@ -179,7 +182,7 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
       reg.register_all(TW)
       reg
     end
-    session = E::ProjectSession.new(project, reg_factory)
+    session = E::ProjectSession.new(project, reg_factory, "tideweave.baloa_cove")
     face = Garnet::Text::HarfBuzzFont.new(Garnet::Content::FileSource.new(HarfBuzz::Testing::SANS))
     family = Garnet::Text::FontFamily.new([face.as(Garnet::Text::Font)])
     placeables = E.discover_model_placeables(project)
@@ -232,7 +235,7 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
     loaded.resource.mip_levels.should be > 1
   end
 
-  it "edits the Perspectives table in the Data mode and loads the edits at runtime" do
+  it "edits the Perspectives table through an editor document and loads the edits at runtime" do
     project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
     reg_factory = ->(_proj : E::Project) do
       reg = D::Registry.new
@@ -247,32 +250,22 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
     end
     session = E::ProjectSession.new(project, reg_factory)
     session.data_assets.should contain("tideweave.perspectives")
-    face = Garnet::Text::HarfBuzzFont.new(Garnet::Content::FileSource.new(HarfBuzz::Testing::SANS))
-    family = Garnet::Text::FontFamily.new([face.as(Garnet::Text::Font)])
-    editor = E::Workspace.new(session.active.document.to_json, family, session.active.path, nil, project_session: session)
-    begin
-      editor.set_mode("data")
-      editor.open_data("tideweave.perspectives")
-      frame = editor.frame(1440_f32, 900_f32)
-      %w[shared_water echo_listening hearth_warmth].each { |id| frame.find(test_id: "data-row:#{id}").size.should eq(1) }
-      frame.find(label: "Shared Water").should_not be_empty
+    file = session.data("tideweave.perspectives")
+    session.document("tideweave.perspectives").should be(file)
+    document = file.document
+    %w[shared_water echo_listening hearth_warmth].each { |id| document.row_ids.count(id).should eq(1) }
+    document.values("shared_water")["name"].as_s.should eq("Shared Water")
+    document.apply(D::DataOperation.set("hearth_warmth", "composure_restore", JSON::Any.new(30)))
+    bad = expect_raises(D::Error) { document.apply(D::DataOperation.set("hearth_warmth", "poise_bonus", JSON::Any.new(500))) }
+    bad.path.should eq("rows.hearth_warmth.poise_bonus")
+    file.dirty?.should be_true
 
-      editor.select_data_row("hearth_warmth")
-      editor.apply_data([D::DataOperation.set("hearth_warmth", "composure_restore", JSON::Any.new(30))])
-      bad = expect_raises(D::Error) { editor.apply_data([D::DataOperation.set("hearth_warmth", "poise_bonus", JSON::Any.new(500))]) }
-      bad.path.should eq("rows.hearth_warmth.poise_bonus")
-      file = session.data("tideweave.perspectives")
-      file.dirty?.should be_true
-
-      # The game loads the table the editor would save.
-      edited = D::Registry.new.load_table(file.document.to_json, TW::Encounter::PerspectiveSkill)
-      edited["hearth_warmth"].composure_restore.should eq(30)
-      edited.ids.should eq(TW::Encounter::PERSPECTIVES.ids)
-      TW::Encounter::PERSPECTIVES["hearth_warmth"].composure_restore.should eq(24)
-      editor.data_history(true)
-      file.dirty?.should be_false
-    ensure
-      editor.close
-    end
+    # The game loads the table the editor would save.
+    edited = D::Registry.new.load_table(file.document.to_json, TW::Encounter::PerspectiveSkill)
+    edited["hearth_warmth"].composure_restore.should eq(30)
+    edited.ids.should eq(TW::Encounter::PERSPECTIVES.ids)
+    TW::Encounter::PERSPECTIVES["hearth_warmth"].composure_restore.should eq(24)
+    document.undo.should be_true
+    file.dirty?.should be_false
   end
 end

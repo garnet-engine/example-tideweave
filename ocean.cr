@@ -3,6 +3,7 @@ require "garnet-math"
 require "garnet-scene/world3d"
 require "./shaders_gen/ocean_water"
 require "./ocean_gpu"
+require "./sea_state"
 
 module Garnet::Examples::Tideweave
   # Realistic, hardware-scalable ocean fluid dynamics system for Tideweave,
@@ -10,7 +11,7 @@ module Garnet::Examples::Tideweave
   # `fluid3d` and adapted for open-ocean boat sailing with `Garnet::Physics3D`.
   #
   # Architecture:
-  #   1. `WaveField` — 6-wave directional Gerstner ocean swell evaluated
+  #   1. `WaveField` — directional Gerstner ocean swell evaluated
   #      identically on CPU (zero-latency Rapier buoyancy) and GPU (`oceanWaterVertex`).
   #   2. `ShallowWaterGrid` — Sliding local 2D conservative SWE grid (`h`, `ux`, `uz`, `foam`)
   #      following the boat/camera for real Kelvin wakes, hull ripples, dock reflections,
@@ -195,7 +196,7 @@ module Garnet::Examples::Tideweave
       end
     end
 
-    # Analytical 6-wave directional Gerstner swell matching `shaders/ocean_water.slang`.
+    # Six coastal trains and a longer offshore swell matching `shaders/ocean_water.slang`.
     # Evaluates identically on CPU (for zero-stall Rapier buoyancy) and GPU.
     class WaveField
       struct Train
@@ -204,8 +205,10 @@ module Garnet::Examples::Tideweave
         getter wavelength : Float32
         getter amplitude : Float32
         getter phase : Float32
+        getter? offshore : Bool
 
-        def initialize(@dir_x : Float32, @dir_z : Float32, @wavelength : Float32, @amplitude : Float32, @phase : Float32)
+        def initialize(@dir_x : Float32, @dir_z : Float32, @wavelength : Float32, @amplitude : Float32, @phase : Float32,
+                       @offshore : Bool = false)
         end
       end
 
@@ -217,6 +220,7 @@ module Garnet::Examples::Tideweave
         Train.new(0.940_f32, -0.342_f32, 10.5_f32, 0.10_f32, 0.8_f32),
         Train.new(-0.866_f32, 0.500_f32, 7.2_f32, 0.06_f32, 2.5_f32),
         Train.new(0.259_f32, -0.966_f32, 4.8_f32, 0.035_f32, 4.7_f32),
+        Train.new(0.600_f32, -0.800_f32, 57.0_f32, 0.33_f32, 2.1_f32, offshore: true),
       ]
 
       GRAVITY =      9.81_f32
@@ -234,6 +238,8 @@ module Garnet::Examples::Tideweave
       property wind_dir_x : Float32
       property wind_dir_z : Float32
       property wind_strength : Float32
+      property shelf : Shelf?
+      property other_shelf : Shelf?
 
       def initialize(
         @base_y = -0.32_f32,
@@ -257,22 +263,41 @@ module Garnet::Examples::Tideweave
         M::Vec3.new(@wind_dir_x / len, 0_f32, @wind_dir_z / len)
       end
 
-      # Coastal swell factor matching `oceanSwellMask` in `ocean_water.slang`.
-      def swell_mask(x : Float32, z : Float32) : Float32
+      def offshore_distance(x : Float32, z : Float32) : Float32
+        first = @shelf || return 0_f32
+        distance = first.distance(x, z)
+        second = @other_shelf || return distance
+        {distance, second.distance(x, z)}.min
+      end
+
+      private def smooth(t)
+        v = t.clamp(0_f32, 1_f32)
+        v * v * (3_f32 - 2_f32 * v)
+      end
+
+      def exposure(x : Float32, z : Float32) : Float32
+        smooth((offshore_distance(x, z) - 22_f32) / 300_f32)
+      end
+
+      # Coastal swell factor matching oceanSwellMask in ocean_water.slang.
+      def swell_mask(x : Float32, z : Float32, distance : Float32 = offshore_distance(x, z)) : Float32
         calm_r = {@calm_radius, 1.0_f32}.max
         open_r = {@open_sea_radius, calm_r + 1.0_f32}.max
         dx = x - @shore_center_x
         dz = z - @shore_center_z
         d = ::Math.sqrt((dx * dx + dz * dz).to_f64).to_f32
-        t = ((d - calm_r) / (open_r - calm_r)).clamp(0.0_f32, 1.0_f32)
-        smooth = t * t * (3.0_f32 - 2.0_f32 * t)
-        0.28_f32 + (1.0_f32 - 0.28_f32) * smooth
+        harbor = 0.28_f32 + 0.72_f32 * smooth((d - calm_r) / (open_r - calm_r))
+        inland = 0.27_f32 + 0.73_f32 * smooth((distance + 40_f32) / 40_f32)
+        {harbor, inland}.min
       end
 
       # Samples world-space height, surface gradient `(dh/dx, dh/dz)` and
       # horizontal orbital velocity `(vx, vz)` at `(x, z)` and simulation *time*.
       def sample(x : Float32, z : Float32, time : Float32) : WaterSample
-        amp_scale = {@swell_amplitude, 0.0_f32}.max * {@wave_scale, 0.2_f32}.max * swell_mask(x, z)
+        distance = offshore_distance(x, z)
+        open = smooth((distance - 22_f32) / 300_f32)
+        amp_scale = {@swell_amplitude, 0.0_f32}.max * {@wave_scale, 0.2_f32}.max *
+                    swell_mask(x, z, distance) * (1_f32 + 0.92_f32 * open)
         speed_scale = {@swell_speed, 0.1_f32}.max
         q = (@choppiness * 0.24_f32).clamp(0.0_f32, 0.42_f32)
 
@@ -284,9 +309,10 @@ module Garnet::Examples::Tideweave
           shift_x = 0.0_f32
           shift_z = 0.0_f32
           TRAINS.each do |train|
+            next if train.offshore? && open == 0
             k = TWO_PI / train.wavelength
             c = ::Math.sqrt((GRAVITY / k).to_f64).to_f32 * speed_scale
-            amp = train.amplitude * amp_scale
+            amp = train.amplitude * amp_scale * (train.offshore? ? open : 1_f32)
             f = k * (train.dir_x * x + train.dir_z * z) - k * c * time + train.phase
             cs = ::Math.cos(f.to_f64).to_f32
             shift_x += train.dir_x * (q * amp * cs)
@@ -303,10 +329,11 @@ module Garnet::Examples::Tideweave
         vz = 0.0_f32
 
         TRAINS.each do |train|
+          next if train.offshore? && open == 0
           k = TWO_PI / train.wavelength
           c = ::Math.sqrt((GRAVITY / k).to_f64).to_f32 * speed_scale
           omega = k * c
-          amp = train.amplitude * amp_scale
+          amp = train.amplitude * amp_scale * (train.offshore? ? open : 1_f32)
           f = k * (train.dir_x * eval_x + train.dir_z * eval_z) - omega * time + train.phase
           s = ::Math.sin(f.to_f64).to_f32
           cs = ::Math.cos(f.to_f64).to_f32
@@ -499,7 +526,7 @@ module Garnet::Examples::Tideweave
           max_gz = (((imp.z + max_dist - @origin_z) / cs).ceil.to_i).clamp(1, n - 2)
           next if min_gx > max_gx || min_gz > max_gz
 
-          spd = ::Math.sqrt((imp.vx * imp.vx + imp.vz * imp.vz).to_f64).to_f32 + imp.vy.abs
+          spd = ::Math.sqrt((imp.vx * imp.vx + imp.vz * imp.vz).to_f64).to_f32 + imp.vy.abs.to_f32
           (min_gz..max_gz).each do |grid_z|
             wz = @origin_z + (grid_z.to_f32 + 0.5_f32) * cs
             dz = wz - imp.z
@@ -612,7 +639,7 @@ module Garnet::Examples::Tideweave
         # Incident ray points from sun toward water (negative sun direction).
         slen = ::Math.sqrt((sun_dir.x * sun_dir.x + sun_dir.y * sun_dir.y + sun_dir.z * sun_dir.z).to_f64).to_f32
         ix = slen > 1e-4_f32 ? -sun_dir.x / slen : -0.5388_f32
-        iy = slen > 1e-4_f32 ? -sun_dir.y.abs / slen : -0.7837_f32
+        iy = slen > 1e-4_f32 ? -sun_dir.y.abs.to_f32 / slen : -0.7837_f32
         iz = slen > 1e-4_f32 ? -sun_dir.z / slen : 0.3135_f32
         eta = 0.75_f32
         ratio = cn.to_f32 / n.to_f32
@@ -687,7 +714,7 @@ module Garnet::Examples::Tideweave
       # Packs photon caustics into a reusable `StreamingTexture` for `ocean_water.slang`'s `occlusionMap`.
       def caustics_texture : G::Texture?
         stream = @caustics_stream
-        return nil unless stream
+        return unless stream
         if @dirty_caustics
           pack_caustics_bytes
           stream.update(@caustics_bytes)
@@ -799,9 +826,9 @@ module Garnet::Examples::Tideweave
             c = @reabsorb_dh[idx]
             nbr = (@reabsorb_dh[idx - n] + @reabsorb_dh[idx - 1] + @reabsorb_dh[idx + 1] + @reabsorb_dh[idx + n]) * 0.16_f32
             dh = (c * 0.36_f32 + nbr).clamp(-0.04_f32, 0.04_f32)
-            next if dh.abs < 1e-6_f32
+            next if dh.abs.to_f32 < 1e-6_f32
             @height[idx] = (@height[idx] + dh).clamp(-0.48_f32, 0.55_f32)
-            @foam[idx] = (@foam[idx] + (dh.abs * 5.0_f32).clamp(0.0_f32, 0.35_f32)).clamp(0.0_f32, 0.95_f32)
+            @foam[idx] = (@foam[idx] + (dh.abs.to_f32 * 5.0_f32).clamp(0.0_f32, 0.35_f32)).clamp(0.0_f32, 0.95_f32)
           end
         end
         @reabsorb_dh.fill(0.0_f32)
@@ -953,7 +980,7 @@ module Garnet::Examples::Tideweave
               idx, lx, lz, half_len, half_wid, submersion,
               local_vx, fwd_spd, h_spd, r00, r02, -r20, -r22
             )
-            next if dh.abs < 1e-6_f32 && fx.abs < 1e-6_f32 && fz.abs < 1e-6_f32 && foam_add < 1e-6_f32
+            next if dh.abs.to_f32 < 1e-6_f32 && fx.abs < 1e-6_f32 && fz.abs < 1e-6_f32 && foam_add < 1e-6_f32
             @height[idx] = (@height[idx] + dh.clamp(-0.055_f32, 0.055_f32) * dt_scale).clamp(-0.45_f32, 0.45_f32)
             @ux[idx] = (@ux[idx] + fx.clamp(-1.2_f32, 1.2_f32) * dt_scale).clamp(-2.6_f32, 2.6_f32)
             @uz[idx] = (@uz[idx] + fz.clamp(-1.2_f32, 1.2_f32) * dt_scale).clamp(-2.6_f32, 2.6_f32)
@@ -1425,7 +1452,7 @@ module Garnet::Examples::Tideweave
       # Batches all active 3D liquid droplets & bubbles into one translucent `Mesh3D`
       # of camera-facing spray billboards (runs on every backend without CPU framebuffer blits).
       def build_mesh(cam_right : M::Vec3, cam_up : M::Vec3) : G::Mesh3D?
-        return nil if @active_count == 0
+        return if @active_count == 0
         positions = Array(Float32).new(@active_count * 12)
         normals = Array(Float32).new(@active_count * 12)
         uvs = Array(Float32).new(@active_count * 8)
@@ -1441,7 +1468,7 @@ module Garnet::Examples::Tideweave
           fade = (particle.life / {particle.max_life, 0.01_f32}.max).clamp(0.0_f32, 1.0_f32)
           s = particle.size * 0.46_f32 * (0.50_f32 + 0.50_f32 * fade)
           # Stretch falling/rising liquid droplets slightly along velocity for crisp spray beads.
-          sy_scale = particle.kind == 1_u8 ? (1.0_f32 + (particle.vy.abs * 0.16_f32).clamp(0.0_f32, 0.85_f32)) : 1.0_f32
+          sy_scale = particle.kind == 1_u8 ? (1.0_f32 + (particle.vy.abs.to_f32 * 0.16_f32).clamp(0.0_f32, 0.85_f32)) : 1.0_f32
           sh = s * sy_scale
 
           x0 = particle.x - rx * s - ux * sh; y0 = particle.y - ry * s - uy * sh; z0 = particle.z - rz * s - uz * sh
@@ -1465,7 +1492,7 @@ module Garnet::Examples::Tideweave
           vbase += 4_u32
         end
 
-        return nil if indices.empty?
+        return if indices.empty?
         G::Mesh3D.new(
           G::Stream(Float32).new(positions),
           G::Stream(UInt32).new(indices),
@@ -1485,33 +1512,42 @@ module Garnet::Examples::Tideweave
     # center (around the sailing boat/camera) smoothly stretching out to cover
     # the full bay width/depth without wasting vertices on the distant horizon.
     module LodMeshBuilder
-      def self.build(width : Float32, depth : Float32, subdivisions : Int32) : G::Mesh3D
-        sub = subdivisions.clamp(16, 160)
-        cols = sub + 1
-        rows = sub + 1
-        positions = Array(Float32).new(cols * rows * 3)
-        normals = Array(Float32).new(cols * rows * 3)
-        uvs = Array(Float32).new(cols * rows * 2)
-        indices = Array(UInt32).new(sub * sub * 6)
-        half_w = width * 0.5_f32
-        half_d = depth * 0.5_f32
+      # A fixed central patch resolves the same waves regardless of camera
+      # range. Only the geometric skirt grows when the horizon moves out.
+      private def self.axis(width, core, rings)
+        half = width * 0.5_f32
+        inner = {72_f32, half * 0.75_f32}.min
+        Array(Float32).new(core + rings * 2 + 1) do |i|
+          offset = i - rings - core * 0.5_f32
+          beyond = offset.abs.to_f32 - core * 0.5_f32
+          if beyond > 0
+            limit = beyond == rings ? half : inner * (half / inner) ** (beyond / rings)
+            offset < 0 ? -limit : limit
+          else
+            t = offset * 2_f32 / core
+            t * (0.16_f32 + t * t * (0.50_f32 + 0.34_f32 * t * t)) * inner
+          end
+        end
+      end
 
-        rows.times do |row_z|
-          v = row_z.to_f32 / sub.to_f32
-          nz = v * 2.0_f32 - 1.0_f32
-          nz3 = nz * nz * nz
-          nz5 = nz3 * nz * nz
-          # Ultra-dense (~0.24m) inner core around the boat/camera, stretching smoothly to the horizon.
-          lz = (nz * 0.08_f32 + nz3 * 0.42_f32 + nz5 * 0.50_f32) * half_d
-          cols.times do |col_x|
-            u = col_x.to_f32 / sub.to_f32
-            nx = u * 2.0_f32 - 1.0_f32
-            nx3 = nx * nx * nx
-            nx5 = nx3 * nx * nx
-            lx = (nx * 0.08_f32 + nx3 * 0.42_f32 + nx5 * 0.50_f32) * half_w
-            positions << lx << 0.0_f32 << lz
+      def self.build(width : Float32, depth : Float32, subdivisions : Int32) : G::Mesh3D
+        core = subdivisions.clamp(16, 160)
+        rings = (core // 4).clamp(12, 32)
+        sub = core + 2 * rings
+        cols = sub + 1
+        positions = Array(Float32).new(cols * cols * 3)
+        normals = Array(Float32).new(cols * cols * 3)
+        uvs = Array(Float32).new(cols * cols * 2)
+        indices = Array(UInt32).new(sub * sub * 6)
+        xs = axis(width, core, rings)
+        zs = axis(depth, core, rings)
+
+        zs.each do |local_z|
+          v = local_z / depth + 0.5_f32
+          xs.each do |local_x|
+            positions << local_x << 0.0_f32 << local_z
             normals << 0.0_f32 << 1.0_f32 << 0.0_f32
-            uvs << u << v
+            uvs << (local_x / width + 0.5_f32) << v
           end
         end
 
@@ -1540,6 +1576,10 @@ module Garnet::Examples::Tideweave
     class Simulation
       getter settings : QualitySettings
       getter waves : WaveField
+      getter tide = Tide.new
+      getter? tidal = false
+      getter datum : Float32 = -0.32_f32
+      @sampled_datum : Float32 = -0.32_f32
       getter swe : ShallowWaterGrid?
       getter gpu_swe : GpuSweSolver? = nil
       getter splashes : SplashSystem
@@ -1611,7 +1651,7 @@ module Garnet::Examples::Tideweave
         if !enabled || !@settings.swe_enabled? || @settings.gpu_swe_grid_size <= 0
           @gpu_compute_active = false
           @gpu_swe = nil
-          return nil
+          return
         end
         @gpu_compute_active = true
         target_n = @settings.gpu_swe_grid_size
@@ -1679,6 +1719,10 @@ module Garnet::Examples::Tideweave
       def step(dt : Float32, sun_dir : M::Vec3 = M::Vec3.new(-0.84_f32, 0.46_f32, 0.28_f32)) : Nil
         return if dt <= 0.0_f32
         @sim_time += dt
+        if @tidal && !@battle_water_mode
+          @tide.advance(dt)
+          follow_tide
+        end
         swe = @gpu_compute_active ? nil : @swe
         step_splashes(dt, swe)
         step_swe_or_queue_gpu(dt, swe, sun_dir)
@@ -1705,8 +1749,26 @@ module Garnet::Examples::Tideweave
         end
       end
 
+      def restore_tide(seconds : Float64) : Nil
+        @tide.seek(seconds)
+        follow_tide if @tidal
+      end
+
+      private def follow_tide : Nil
+        @waves.base_y = @datum + @tide.height
+        # Keep the surface continuous. Re-sample the expensive depth grid
+        # in small increments without clearing wakes, foam or splashes.
+        if (@waves.base_y - @sampled_datum).abs >= 0.025_f32
+          @sampled_datum = @waves.base_y
+          @bathy_dirty = true
+        end
+      end
+
       def configure_scene(scene_id : String, water_y : Float32) : Nil
-        @waves.base_y = water_y
+        @datum = @sampled_datum = @waves.base_y = water_y
+        @waves.shelf = @waves.other_shelf = nil
+        @tidal = scene_id == Archipelago::ID
+        follow_tide if @tidal
         if scene_id.includes?("solis")
           @waves.shore_center_x = 0.0_f32
           @waves.shore_center_z = -18.0_f32
@@ -1818,16 +1880,31 @@ module Garnet::Examples::Tideweave
       end
 
       private def sync_scene_bounds(world : Garnet::World, sim : Simulation) : Nil
-        water_y = sim.waves.base_y
-        world.query(S::WaterPlane3D, S::Transform3D) do |entity, _, _|
-          next unless root_visible?(entity)
-          water_y = @scene.world_position_3d(entity).y
-          break
-        end
         scene_id = world.resource?(Garnet::SceneData::SceneManager).try(&.active_id) || "tideweave.baloa_cove"
-        if scene_id != @last_scene_id || (sim.waves.base_y - water_y).abs > 0.001_f32
+        # The archipelago water plane moves with the tide. Never use its
+        # previous world position as the next frame's mean sea level.
+        water_y = Archipelago::SEA
+        unless scene_id == Archipelago::ID
+          water_y = sim.datum
+          world.query(S::WaterPlane3D, S::Transform3D) do |entity, _, _|
+            next unless root_visible?(entity)
+            water_y = @scene.world_position_3d(entity).y
+            break
+          end
+        end
+        if scene_id != @last_scene_id || (sim.datum - water_y).abs > 0.001_f32
           @last_scene_id = scene_id
           sim.configure_scene(scene_id, water_y)
+        end
+        if (map = world.resource?(Archipelago::State)) && map.active? && !sim.battle_water_mode?
+          # Shift the calm water envelope while both ports are far beyond
+          # its open-sea radius. Preserve wave phase and the moving wake.
+          port = map.island
+          map.shelter(sim.waves)
+          sim.waves.shore_center_x = port.x.to_f32
+          sim.waves.shore_center_z = port.z + 9_f32
+          sim.waves.calm_radius = 28_f32
+          sim.waves.open_sea_radius = 79_f32
         end
       end
 
@@ -1863,17 +1940,35 @@ module Garnet::Examples::Tideweave
         sim.gpu_pending_dt = 0.0_f32
       end
 
+      # Resolve scene transforms once per recenter, then intersect the SWE
+      # window with the terrain. A seam can touch two or four patches.
+      def self.seabed_window(world : Garnet::World, terrain : Garnet::Scene::TerrainSampler,
+                             x : Float32, z : Float32, size : Float32) : Garnet::Scene::TerrainSnapshot
+        snapshot = terrain.snapshot(world)
+        snapshot.patches.select! do |patch|
+          half_w, half_d = patch.terrain.width / 2, patch.terrain.depth / 2
+          patch.origin.x + half_w >= x && patch.origin.x - half_w <= x + size &&
+            patch.origin.z + half_d >= z && patch.origin.z - half_d <= z + size
+        end
+        snapshot
+      end
+
       private def update_bathymetry_if_needed(world : Garnet::World, sim : Simulation) : Nil
         return unless sim.bathy_dirty?
         terrain = world.resource?(Garnet::Scene::TerrainSampler)
-        if terrain
-          if gpu = sim.gpu_swe
-            gpu.update_bathymetry(sim.waves.base_y) { |world_x, world_z| terrain.sample_height(world, world_x, world_z) }
-          elsif swe = sim.swe
-            swe.update_bathymetry(sim.waves.base_y) { |world_x, world_z| terrain.sample_height(world, world_x, world_z) }
-          end
+        if terrain && (grid = sim.gpu_swe || sim.swe)
+          bed = Plugin.seabed_window(world, terrain, grid.origin_x, grid.origin_z, grid.world_size)
+          grid.update_bathymetry(sim.waves.base_y) { |x, row_z| bed.sample_height(x, row_z) }
         end
         sim.bathy_dirty = false
+      end
+
+      private def sync_reflection_level(world, level)
+        root = world.resource?(Archipelago::State).try(&.root) || return
+        reflection = root[S::PlanarReflection3D]? || return
+        return if (reflection.plane.offset + level).abs <= 0.002_f32
+        root << S::PlanarReflection3D.new(G::ClipPlane3D.above_y(level),
+          reflection.width, reflection.height, reflection.clear)
       end
 
       private def sync_water_drawables(world : Garnet::World, sim : Simulation) : Nil
@@ -1882,13 +1977,16 @@ module Garnet::Examples::Tideweave
         normal_map, caustic_map, swe_region = resolve_swe_bindings(sim, swe_sampler)
         snapped_x = sim.battle_water_mode? ? 0.0_f32 : sim.focus_x.round
         snapped_z = sim.battle_water_mode? ? -26.0_f32 : sim.focus_z.round
+        tidal = sim.tidal? && !sim.battle_water_mode?
+        sync_reflection_level(world, sim.waves.base_y) if tidal
 
         world.query(S::WaterPlane3D, S::Transform3D) do |entity, water, transform|
           next unless root_visible?(entity)
           # Keep the ultra-dense (~24cm) LOD ocean mesh centered on the active boat/camera focus
           # (snapped in 1m steps to eliminate vertex swimming) so SWE & hull displacement deform real 3D geometry!
-          if (transform.position.x - snapped_x).abs > 0.01_f32 || (transform.position.z - snapped_z).abs > 0.01_f32
-            entity << transform.copy_with(position: M::Vec3.new(snapped_x, transform.position.y, snapped_z))
+          level = tidal ? sim.waves.base_y : transform.position.y
+          if transform.position.x != snapped_x || transform.position.z != snapped_z || (transform.position.y - level).abs > 0.0005_f32
+            entity << transform.copy_with(position: M::Vec3.new(snapped_x, level, snapped_z))
           end
           mesh = ensure_water_mesh(water, settings, sim)
           material = build_water_material(water, sim, normal_map, caustic_map, swe_region)
@@ -1939,9 +2037,11 @@ module Garnet::Examples::Tideweave
         params = Shaders::OceanWater::OceanWaterParameters.new
         params.wave_scale = water.wave_scale
         params.foam_distance = water.foam_distance
-        params.reflection_strength = water.reflection_strength
+        params.reflection_strength = sim.settings.preset.low? ? 0_f32 : water.reflection_strength
         params.clarity = water.clarity
         params.swe_region = swe_region
+        params.shelf = waves.shelf.try(&.uniforms) || StaticArray(Float32, 4).new(0_f32)
+        params.other_shelf = waves.other_shelf.try(&.uniforms) || StaticArray(Float32, 4).new(0_f32)
         params.swell_params = StaticArray[
           waves.swell_amplitude,
           waves.swell_speed,
