@@ -7883,6 +7883,16 @@
             "values": {
               "asset": "models/arch_paraw_boat.glb"
             }
+          },
+          {
+            "type": "garnet.animator",
+            "version": 1,
+            "values": {
+              "graph": "animgraph.paraw_sail",
+              "autoplay": true,
+              "speed": 1.0,
+              "loop": true
+            }
           }
         ]
       },

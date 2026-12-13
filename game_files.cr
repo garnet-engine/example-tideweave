@@ -12,7 +12,7 @@ module Garnet::Examples::Tideweave::GameFiles
   # Keep the large payloads, including inland scenes, out of the startup path.
   def self.catalog(root : String = ROOT)
     assets = [] of Garnet::Content::Asset
-    %w[scenes materials data].each do |folder|
+    %w[scenes materials data animations].each do |folder|
       Dir.glob(Path[root, folder, "**", "*.garnet.json"]).sort!.each do |file|
         metadata = JSON.parse(File.read(file))
         guid = metadata["guid"].as_s

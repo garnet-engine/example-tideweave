@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "name": "paraw_bob",
+  "duration": 4.4,
+  "loop": true,
+  "tracks": [
+    {
+      "path": "garnet.transform3d.y",
+      "keyframes": [
+        {
+          "time": 0.0,
+          "values": [
+            -0.215
+          ],
+          "easing": "ease_in_out"
+        },
+        {
+          "time": 2.2,
+          "values": [
+            -0.18
+          ],
+          "easing": "ease_in_out"
+        },
+        {
+          "time": 4.4,
+          "values": [
+            -0.215
+          ],
+          "easing": "ease_in_out"
+        }
+      ]
+    },
+    {
+      "path": "garnet.transform3d.rotation",
+      "keyframes": [
+        {
+          "time": 0.0,
+          "values": [
+            -0.4,
+            -0.55,
+            0.85
+          ],
+          "easing": "ease_in_out"
+        },
+        {
+          "time": 2.2,
+          "values": [
+            0.4,
+            -0.35,
+            -0.85
+          ],
+          "easing": "ease_in_out"
+        },
+        {
+          "time": 4.4,
+          "values": [
+            -0.4,
+            -0.55,
+            0.85
+          ],
+          "easing": "ease_in_out"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "time": 2.2,
+      "name": "wave_crest",
+      "payload": "lap"
+    }
+  ],
+  "markers": [
+    {
+      "time": 0.0,
+      "name": "trough"
+    },
+    {
+      "time": 2.2,
+      "name": "crest"
+    }
+  ]
+}

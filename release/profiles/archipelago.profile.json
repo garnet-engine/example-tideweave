@@ -8,7 +8,7 @@
   "configuration": "release",
   "profiling": false,
   "content": {
-    "include": ["assets/**", "data/**", "materials/**", "scenes/**"],
+    "include": ["assets/**", "animations/**", "data/**", "materials/**", "scenes/**"],
     "exclude": [
       "assets/buildings/stream/desktop/**",
       "assets/buildings/shared_textures/**",

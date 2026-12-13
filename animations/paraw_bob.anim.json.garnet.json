@@ -1,0 +1,8 @@
+{
+  "guid": "e55cf883-334a-478b-8e9e-7f96814699b6",
+  "kind": "anim",
+  "id": "anim.paraw_bob",
+  "settings": {
+    "preview_target": "assets/models/arch_paraw_boat.glb"
+  }
+}
