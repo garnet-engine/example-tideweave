@@ -26,10 +26,13 @@ module Garnet::Examples::Tideweave::Archipelago
     @survey : Garnet::Jobs::Future(G::Image)?
     @base : G::Texture?
     @cached : G::Drawing?
-    @key = 0_u64
-    @shown = false
-    @last_size = {0_f32, 0_f32}
-    @timer = 0_f32
+    @key : UInt64?
+    @prompt = Prompt.new
+    @scan_in = 0_f32
+    @nearby = ""
+    @offshore = false
+    @just_landed = false
+    @at_helm = false
     @scene = Garnet::Scene.new
 
     def self.bearing(delta : V) : String
@@ -48,54 +51,64 @@ module Garnet::Examples::Tideweave::Archipelago
         next if ecs.resource(Encounter::TurnRibbon).active?
         screen = ecs.resource(Garnet::Scene::Screen)
         next unless screen.visible?
-        journal = ecs.resource(Journal)
-        size = {screen.width, screen.height}
-        @timer -= seconds
-        if journal.chart_open? != @shown || size != @last_size || @timer <= 0 || !@cached
-          @shown = journal.chart_open?
-          @timer = ecs.resource(Ocean::SailingState).aboard? ? 0.0667_f32 : 0.12_f32
-          @last_size = size
-          refresh(ecs, state, journal, screen)
-        end
-        if output = @cached
+        output = overlay(ecs, state, screen, seconds)
+        if output
           ecs.resource(Garnet::Scene::RenderQueue).submit(output, Garnet::Scene::RenderQueue::UI)
+        else
+          @cached = nil
+          @key = nil
         end
       end
     end
 
-    private def refresh(world, state, book, screen)
-      helm = world.resource(Ocean::SailingState)
-      ship = boat_position(helm)
-      sailing = helm.boarded?
-      hunt = world.resource(SeaLife).hunt
-      tide = world.resource(Ocean::Simulation).tide
-      survey_chart(world) if book.chart_open?
-      banner = book.remaining > 0 ? book.notice : ""
-      message = prompt(world, state, helm, ship)
-      title = book.site.try(&.name) || ocean_or_land(state)
+    # Normal play has no navigation layer. Keep a drawing only while a
+    # short interaction, a message, or a deliberately opened map is visible.
+    private def overlay(world, state, screen, seconds)
+      size = {screen.width, screen.height}
       @presented ||= state.ready? && ground_visible?(world, state)
-      waiting = !@presented
-      status = {book.chart_open?, screen.width, screen.height, waiting, title, banner, message, sailing,
-                book.knots.size, book.discovered.size, book.read_only?, helm.in_shallows?, helm.destination.id,
-                !!helm.course, !!helm.anchor, !!@base, sailing || book.chart_open? ? tide.seconds.to_i // 3 : 0}
-      key = navigation_key(status, state, book, helm, hunt)
-      return if key == @key && @cached
-      @key = key
-      @cached = G::Drawing.record do |canvas|
-        if waiting
-          opening(canvas, screen, state.island)
-        elsif helm.lost?
-          lost_at_sea(canvas, screen, helm)
-        elsif book.chart_open?
-          atlas(canvas, screen, state, book, helm, ship, tide)
-        else
-          ribbon(canvas, screen, book, helm, state, title, banner, message, tide, hunt)
-        end
+      unless @presented
+        return cached({:opening, size, state.island.id}) { |canvas| opening(canvas, screen, state.island) }
       end
+      helm = world.resource(Ocean::SailingState)
+      if helm.lost?
+        @prompt.dismiss
+        return cached({:lost, size, helm.last_port.id}) { |canvas| lost_at_sea(canvas, screen, helm) }
+      end
+      book = world.resource(Journal)
+      ship = boat_position(helm)
+      if book.chart_open?
+        @prompt.dismiss
+        survey_chart(world)
+        tide = world.resource(Ocean::Simulation).tide
+        key = {:chart, size, !!@base, book.selected.site.id, book.pin.try(&.site.id),
+               book.discovered.size, book.knots.size, book.read_only?, helm.boarded?,
+               helm.destination.id, !!helm.course, (tide.seconds * 5).to_i}
+        return cached(key) { |canvas| atlas(canvas, screen, state, book, helm, ship, tide) }
+      end
+      action = interaction(world, state, helm, ship, seconds)
+      @prompt.update(action, seconds)
+      @prompt.dismiss if Pilot.pulling?(helm.righting)
+      if book.remaining > 0
+        @prompt.dismiss
+        return caption(screen, book.notice, book.remaining)
+      end
+      return unless @prompt.visible?
+      caption(screen, action, @prompt.remaining)
+    end
+
+    private def cached(state, &)
+      key = state.hash
+      if @key != key || !@cached
+        @key = key
+        @cached = G::Drawing.record { |canvas| yield canvas }
+      end
+      @cached
     end
 
     private def boat_position(helm)
-      helm.boat.try { |boat| @scene.world_position_3d(boat) } || BALOA.berth
+      boat = helm.boat
+      return @scene.world_position_3d(boat) if boat && !boat.dead?
+      BALOA.berth
     end
 
     private def survey_chart(world)
@@ -106,54 +119,48 @@ module Garnet::Examples::Tideweave::Archipelago
       @survey = nil
     end
 
-    private def navigation_key(status, state, book, helm, hunt)
-      sailing = helm.boarded?
-      live = sailing || book.chart_open? || !!book.pin
-      rig = helm.rig
-      wind = {rig.bearing.round.to_i, rig.target.round.to_i, rig.sheet.round.to_i, (rig.power * 100).to_i,
-              (rig.wind_speed * 2).round.to_i, (rig.canvas * 10).to_i, (helm.storm * 20).round.to_i} if sailing
-      seas = {helm.heel_degrees.round.to_i, helm.crest.try(&.side), helm.crest.try { |lip| (lip.eta * 15).to_i }} if sailing && helm.storm > 0.12
-      rope = helm.righting
-      recovery = {rope.stage, (rope.crossing * 100).to_i, helm.heel_degrees.round.to_i} if rope.inverted?
-      threat = {hunt.phase, hunt.hits, hunt.dodges, hunt.gap.round.to_i, (hunt.elapsed * 15).to_i} if hunt
-      {status, wind, seas, recovery, threat, helm.lost?, book.selected.site.id, book.pin.try(&.site.id),
-       live ? state.focus.x.to_i : 0, live ? state.focus.z.to_i : 0,
-       sailing ? (helm.speed * 10).round.to_i : 0, sailing ? (helm.heading * 100).round.to_i : 0}.hash
-    end
-
-    private def ocean_or_land(state)
-      if (state.height(state.focus.x, state.focus.z) || SEA) > SEA
-        state.island.solis? ? "Solis-Vela" : "Kora-Tali"
-      else
-        "The Shattered Sea"
+    private def interaction(world, state, helm, ship, seconds)
+      if helm.boarded?
+        @at_helm = true
+        return landing(state, ship, helm)
       end
-    end
-
-    private def helm_prompt(state, helm, ship)
-      dest = state.island.world(state.island.berth)
-      if Course.range(ship, dest) <= 12 && state.ready?
-        return "G   Step onto #{state.island.sites.first.name} pier       W   Sail       A D   Steer       F   Follow course"
-      end
-      return "Shallows    /    S   Back away from the reef" if helm.in_shallows?
-      return "A D   Take helm       Shift   Full sail       F   Cancel course       R   Turn back       G   Swim" if helm.course
-      "W   Sail       S   Back       A D   Steer       Z X   Trim       Shift   Full sail       F   Follow course       G   Swim"
-    end
-
-    private def prompt(world, state, helm, ship)
-      return helm_prompt(state, helm, ship) if helm.boarded?
-      distance = Course.range(state.focus, ship)
+      @offshore = false
       swim = world.resource(Ocean::SwimState)
-      return "" if helm.lost? || swim.climbing?
-      return Pilot.recovery(helm.righting, distance) if helm.righting.on_keel? || (swim.swimming? && helm.righting.inverted?)
-      if swim.swimming?
-        return "E   Climb aboard        W A S D   Swim" if distance <= Ocean::SwimmingPlugin::BOAT_BOARD_DIST
-        return "W A S D   Swim       Shift   Sprint       E   Climb"
+      @just_landed = !swim.in_water_mode? if @at_helm
+      @at_helm = false
+      return "" if swim.climbing? || swim.jumping?
+      return ashore(world, state, helm, ship, seconds) unless swim.swimming? || helm.righting.on_keel?
+      gap = Course.range(state.focus, ship)
+      return Pilot.recovery(helm.righting, gap) if helm.righting.inverted?
+      gap <= Ocean::SwimmingPlugin::BOAT_BOARD_DIST ? "E   Climb aboard" : ""
+    end
+
+    private def ashore(world, state, helm, ship, seconds)
+      return "" unless state.ready?
+      if helm.boat.try { |boat| !boat.dead? } && !helm.righting.inverted? &&
+         (state.focus - ship).length <= Ocean::BuoyancyAndSailingPlugin::BOARD_RANGE
+        return @just_landed ? "" : "E   Board"
       end
-      return "E   Board paraw" if distance <= 10.4
-      label = nearby_action(world, state)
-      return label unless label.empty?
-      return "Paraw   #{Navigation.distance(distance)}  #{Navigation.bearing(ship - state.focus)}    /    E   Board at the pier" if distance < 42
-      ""
+      @just_landed = false
+      # Moving NPCs can enter reach while Koa stands still.
+      @scan_in -= seconds
+      if @scan_in <= 0
+        @scan_in = 0.12_f32
+        @nearby = nearby_action(world, state)
+      end
+      @nearby
+    end
+
+    # Don't suggest immediately undoing a boarding. The landing prompt
+    # becomes useful after a passage or when resuming an already tied boat.
+    private def landing(state, ship, helm)
+      berth = state.island.world(state.island.berth)
+      if Course.range(ship, berth) > Ocean::BuoyancyAndSailingPlugin::LAND_RANGE
+        @offshore = true
+        return ""
+      end
+      return "" unless state.ready? && (@offshore || helm.anchor)
+      "G   Step ashore"
     end
 
     private def nearby_action(world, state)
@@ -221,75 +228,26 @@ module Garnet::Examples::Tideweave::Archipelago
       "#{tide.stage}   #{cm > 0 ? "+" : ""}#{cm} cm"
     end
 
-    private def ribbon(c, screen, book, helm, state, title, banner, message, tide, hunt)
-      scale = {screen.width / 920_f32, screen.height / 530_f32, 1_f32}.min
-      w, h = screen.width / scale, screen.height / scale
-      c.scale(scale)
-      location_panel(c, state, title, book, helm)
-      depth = helm.boarded? ? 61_f32 : 38_f32
-      c.fill(HUD.chamfer_rect(w - 168, 18_f32, 150_f32, depth, 7_f32), paint: HUD::INK_BG)
-      text(c, "M", w - 152, 27, 14, GOLD)
-      text(c, "Sea chart", w - 126, 27, 14)
-      c.fill(HUD.diamond_path(w - 42, 37_f32, 4_f32), paint: CYAN)
-      text(c, tide_label(tide), w - 152, 50, 12, CYAN, 129) if helm.boarded?
-      if book.read_only?
-        text(c, "Save unavailable", w - 161, depth + 24, 14, HUD::CORAL)
+    # A thin ink outline keeps the same lettering legible against white
+    # surf and dark timber. Only rebuild the caption during its short fade.
+    private def caption(screen, message, remaining)
+      fade = (remaining * 30).ceil.to_i.clamp(0, 12)
+      cached({:caption, screen.width, screen.height, message, fade}) do |canvas|
+        opacity = fade / 12_f32
+        scale = {screen.width / 720_f32, screen.height / 400_f32, 1_f32}.min
+        canvas.scale(scale)
+        style = Garnet::Text::ParagraphStyle.new(16_f32, screen.width / scale - 60)
+        words = Garnet::Text::Paragraph.layout(message, @type, style)
+        canvas.translate((screen.width / scale - words.width) / 2, screen.height / scale - 32 - words.height)
+        ink = words.drawing(SEA_INK.with_alpha(0.85_f32 * opacity))
+        { {-1, 0}, {0, -1}, {1, 0}, {0, 1} }.each do |offset_x, offset_y|
+          canvas.save do
+            canvas.translate(offset_x, offset_y)
+            canvas.draw(ink)
+          end
+        end
+        canvas.draw(words.drawing(PAPER.with_alpha(opacity)))
       end
-      if helm.boarded?
-        wind_panel(c, h, helm, hunt)
-        squall_panel(c, helm) if helm.storm > 0.12_f32
-      elsif helm.righting.inverted?
-        righting_panel(c, w, h, helm)
-      end
-      shark_panel(c, w, h, helm, hunt) if hunt
-      unless message.empty?
-        strip(c, w, h - 61, message, PAPER)
-      end
-      unless banner.empty? || (helm.boarded? && helm.storm > 0.12_f32)
-        strip(c, w, 92_f32, banner, GOLD)
-      end
-    end
-
-    private def location_panel(c, state, title, book, helm)
-      sailing = helm.boarded?
-      pin = book.pin unless sailing
-      width = sailing || pin ? 343_f32 : 251_f32
-      c.fill(HUD.chamfer_rect(18_f32, 18_f32, width, pin ? 85_f32 : 61_f32, 10_f32), paint: HUD::INK_BG)
-      heading = pin ? Course.bearing(pin.position - state.focus) : sailing ? helm.heading : 0_f32
-      compass(c, 50, 48, 21, heading)
-      if sailing
-        course_line(c, helm, state.focus)
-      else
-        area = title == "The Shattered Sea" ? "OPEN WATER" : state.island.solis? ? "SOLIS-VELA" : "KORA-TALI"
-        text(c, area, 84, 27, 11, GOLD)
-        text(c, title, 84, 42, 17)
-        pin_distance(c, pin, state.focus) if pin
-      end
-    end
-
-    private def course_line(c, helm, point)
-      target = helm.destination.world(helm.destination.berth) - point
-      meters = Course.range(point, helm.destination.world(helm.destination.berth))
-      course = helm.course ? "ON COURSE" : helm.anchor ? "MOORED" : "AT HELM"
-      text(c, "#{course}    /    #{(helm.speed * 1.944).round(1)} kn", 84, 27, 11, CYAN)
-      text(c, "#{helm.destination.sites.first.name}    #{Navigation.distance(meters)}  #{Navigation.bearing(target)}", 84, 43, 16)
-    end
-
-    private def pin_distance(c, pin, focus)
-      delta = pin.position - focus
-      range = Course.range(focus, pin.position)
-      bearing = range < 4 ? "Here" : "#{Navigation.distance(range)}  #{Navigation.bearing(delta)}"
-      c.fill(HUD.diamond_path(50_f32, 82_f32, 5_f32), paint: CYAN)
-      text(c, "#{pin.site.name}    #{bearing}", 84, 70, 15, CYAN)
-    end
-
-    private def strip(c, screen_width, y, message, color)
-      style = Garnet::Text::ParagraphStyle.new(14_f32, screen_width - 90)
-      width = Garnet::Text::Paragraph.layout(message, @type, style).width.ceil + 40_f32
-      x = (screen_width - width) / 2
-      c.fill(HUD.chamfer_rect(x, y, width, 36_f32, 8_f32), paint: SEA_INK)
-      line(c, x + 12, y, x + width - 12, y, HUD::GOLD_DIM)
-      text(c, message, x + 19, y + 8, 14, color, width - 28)
     end
 
     private def ground_visible?(world, state)
@@ -351,12 +309,8 @@ module Garnet::Examples::Tideweave::Archipelago
       panel = HUD.chamfer_rect(0_f32, 0_f32, WIDTH, HEIGHT, 17_f32)
       c.fill(panel, paint: Color.srgb(0.023, 0.083, 0.132))
       c.stroke(panel, paint: GOLD, style: Stroke.new(1.5))
-      text(c, "The Shattered Sea", 32, 20, 26)
-      text(c, "P A S S A G E   C H A R T", 281, 33, 11, GOLD)
+      chart_heading(c, state, book, helm, ship)
       tide_curve(c, tide)
-      count = ISLANDS.sum(&.sites.size)
-      text(c, "#{book.discovered.size} / #{count}   Places visited", 671, 27, 15, PAPER)
-      text(c, "#{book.knots.size} / #{CORD_COUNT}   Tali-Cords", 889, 27, 15, GOLD)
 
       c.save do
         c.translate(28, 76)
@@ -379,23 +333,7 @@ module Garnet::Examples::Tideweave::Archipelago
         end
         c.stroke(Path.rect(0, 0, Projection::WIDTH, Projection::HEIGHT), paint: HUD::GOLD_DIM, style: Stroke.new(1.0))
       end
-      marker(c, 43_f32, 548_f32, true)
-      text(c, "Visited", 58, 538, 14)
-      marker(c, 148_f32, 548_f32, false)
-      text(c, "Unvisited", 164, 538, 14)
-      disc(c, 272, 548, 5, CYAN)
-      text(c, "Koa", 286, 538, 14)
-      needle(c, 361, 548, 10, -0.65)
-      text(c, "Paraw", 377, 538, 14)
-      text(c, "M   /   Esc     Close", 925, 538, 14, GOLD)
-      if helm.boarded?
-        action = helm.course ? "Cancel course" : "Follow course"
-        text(c, "R   Change port       F   #{action}       Q   Quality", 467, 538, 14, MUTED, 435)
-      else
-        action = book.pin == book.selected ? "Unmark" : "Mark"
-        text(c, "A / D    Select", 463, 538, 14, MUTED)
-        text(c, "Enter    #{action} #{book.selected.site.name}", 600, 538, 14, CYAN, 300)
-      end
+      chart_footer(c, book, helm)
     end
 
     private def tide_curve(c, tide)

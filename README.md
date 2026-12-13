@@ -1,11 +1,15 @@
 # Tideweave
 
 Start at Baloa Cove on Kora-Tali. The paraw is tied up at the end of the
-pier, a few steps west and then south from Koa. Walk down the pier until
-**E Board paraw** appears. Press **E**, release the movement keys, then
-press **F** to follow the lights or hold **W** to sail by hand. Watch the
-wind dial and the water on both sides of the boat. At Port Solis, wait for
-**G Step onto Port Solis pier**.
+pier, a few steps west and then south from Koa. Walk down the pier and
+press **E** to board. Release the movement keys, then press **F** to follow
+the lights or hold **W** to sail by hand. Press **G** by the Port Solis
+pier to step ashore.
+
+The view stays clear while walking, swimming and sailing. If you pause
+near an interaction, one short hint appears and fades. The action still works
+after the hint disappears. Open **M** for the chart, bearings and tide.
+At sea the chart also shows speed, wind, steering and trim advice.
 
 ## Run the game
 
@@ -39,7 +43,7 @@ example-tideweave/tools/sea-trial.command recovery
 | Keys | Action |
 | --- | --- |
 | W A S D or arrows | Walk or swim. At the helm hold W to raise a reduced sail, S to back up with the paddle, A or D to steer. Release W to lower the sail. |
-| Z / X | Haul in or ease the sheet. Match the gold diamond to the turquoise band. |
+| Z / X | Haul in or ease the sheet. Watch for the sail to fill. |
 | Shift | Sprint or hold for full sail while sailing by hand or on course. Release to reef. |
 | E | Interact, board at a pier, climb from the water or grab the righting rope on the overturned hull. |
 | Space | Jump off a ledge, climb out of the water or lean out with the rope taut. |
@@ -58,20 +62,21 @@ within 82 m on the seaward side of each harbor.
 
 ### Sailing the channel
 
-The wind dial looks forward over the bow. The arrow comes **from** the
-windward side. Steering into the red arc stalls the sail, even under full
-canvas. Turn out with the rudder, then steer in alternating diagonal legs
-to reach an upwind destination. The turquoise arcs mark the two fastest
-reaches, with the wind just aft of the beam. A dead run is slower. The
-trim target moves with the wind the moving boat feels, so recheck it as
-you accelerate. Koa sits on the stern thwart, holding the sheet and tiller.
-The boom swings across on a tack and the sail fills or flutters with trim.
+The red pennant at the masthead streams downwind. For speed, steer so it
+flies across the boat and slightly toward the bow. The fastest point of
+sail has the wind just aft of the beam. Sailing straight downwind is slower.
+Point into the wind and the sail stalls. To make progress upwind, alternate
+diagonal legs. The boom swings across when you tack.
+
+Koa sits on the stern thwart holding the sheet and tiller. The sail fills
+when trimmed and flutters when slack. As the boat picks up speed, the wind
+the sail feels changes. Haul in with **Z** or ease with **X** to keep it
+drawing. Check **M** if you need the direction of the next adjustment.
 
 * **Squalls** travel across the sea on a three-minute cycle. The camera
   looks across the deck toward the incoming waves. Watch for a high
-  white lip rising beside the boat. The bar under the crest warning
-  fills as the ridge approaches your course. Release Shift early to
-  reduce sail or turn the bow into the wave. If you stay broadside
+  white lip rising beside the boat. Release Shift early to reduce
+  sail or turn the bow into the wave. If you stay broadside
   under full sail, the crest can lift one float clear, bury the other
   and roll the paraw past vertical. Try the storm trial twice to feel
   how much difference reefing makes.
@@ -80,12 +85,12 @@ The boom swings across on a tack and the sail fills or flutters with trim.
   to carry it across to the opposite edge. Hold Space to lean out until
   the hull rolls upright. Letting go early lets the boat fall back. Koa
   drops into the water as it rights itself. Press E to climb aboard.
-* **Sharks** pace a flank, line up a pass and strike an outrigger. Repeated
-  hits can overturn the paraw. In fair weather set full canvas, trim for
+* **Sharks** pace a flank. When a shark raises its back and turns its
+  snout in for a strike, steer away from its path. Two misses or a large
+  enough gap break pursuit. In fair weather, set full canvas, trim for
   the fast reach and hold a lead above about 13 knots for several seconds.
-  Alternatively, turn away when the charge warning appears. Two misses or a
-  large enough gap break pursuit. A shark can still reach Koa in the water
-  or at the start of a climb. Get onto the boat or keel quickly.
+  Repeated hits can overturn the paraw. A shark can still reach Koa in
+  the water or at the start of a climb. Get onto the boat or keel quickly.
 
 ### Two itineraries
 
@@ -110,8 +115,8 @@ Automated captures have saving disabled unless given such a directory.
 Unknown save versions open read-only. The log stores Koa's mode, position,
 boat, heading, mooring, course, destination, tide phase, quality, discoveries
 and pin. It also saves sheet trim, capsize and rope progress, the last
-landing, a pursuing shark and a loss at sea. A restored shark gives a new
-warning before ramming. An unfinished lean resumes with Koa holding the
+landing, a pursuing shark and a loss at sea. A restored shark lines up again
+before ramming. An unfinished lean resumes with Koa holding the
 rope. Local wake ripples, flying fish and NPC motion restart.
 
 ### Sea and graphics
@@ -196,5 +201,7 @@ scripts/garnet shaders build example-tideweave/shaders --check
 The voyage specs walk both islands, sail in both directions, unload and
 revisit cells and restore a save at sea. They exercise stalled and filled
 sails, wave and shark capsizes, the rope sequence, both escape tactics,
-death and return to each pier. The content specs exercise the towns,
-coast, material packs, wildlife and tidal waterline.
+death and return to each pier. Screen checks cover a clear view on land
+and at sea, single-use hints, dialogue and the optional chart. The
+content specs exercise the towns, coast, material packs, wildlife and
+tidal waterline.

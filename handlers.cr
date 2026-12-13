@@ -27,7 +27,7 @@ module Garnet::Examples::Tideweave
   # `scenes/baloa_cove.json` and `scenes/solis_vela.json`.
   @[Garnet::SceneData::Action(slot: Garnet::SceneData::Triggers::EVENT, id: "tideweave.dialogue", version: 1,
     label: "Show Dialogue", category: "Narrative",
-    description: "Display a speaker's line as a 3D floating callout and record it in DialogueLog")]
+    description: "Display a speaker's line and record it in DialogueLog")]
   struct DialogueAction
     include Garnet::SceneData::Authored
 
@@ -41,11 +41,16 @@ module Garnet::Examples::Tideweave
     end
 
     def call(event : Garnet::SceneData::TriggerEvent) : Nil
+      message = speaker.empty? ? line : "#{speaker}: #{line}"
       if w = event.world
         w.resource(DialogueLog) { DialogueLog.new }.record(speaker, line)
+        if w.resource?(Archipelago::State).try(&.active?)
+          w.resource(Archipelago::Journal).tell(message)
+          return
+        end
       end
       event.zone << Garnet::Scene::Components::FloatingPopup.new(
-        text: speaker.empty? ? line : "#{speaker}: #{line}",
+        text: message,
         color: Garnet::Color.srgb(0.98_f32, 0.94_f32, 0.80_f32),
         lifetime: 3.0_f32,
         rise_speed: 0.9_f32,

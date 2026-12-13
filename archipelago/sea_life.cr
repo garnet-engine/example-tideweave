@@ -27,6 +27,7 @@ module Garnet::Examples::Tideweave::Archipelago
     @launch_y = 0_f32
     @lift = 0_f32
     @ripple = 0_f32
+    @surge = 0_f32
     @pace : Float32
     @scale : Float32
     @line : Float32
@@ -64,21 +65,35 @@ module Garnet::Examples::Tideweave::Archipelago
       end
       x, z = @position.x, @position.z
       sample = ocean.sample_for_body(x, z, @shark ? 0.6_f32 : 0.12_f32)
-      heading = @velocity.normalized? || forward
+      heading = facing(forward, dt)
       slope = sample.grad_x * heading.x + sample.grad_z * heading.z
       pitch = ::Math.atan(slope).to_f32
       y = sample.height - depth(age, away)
       if @shark
-        disturb(ocean, sample.height, dt) if sample.height - y < 0.52
+        disturb(ocean, sample.height, dt, heading) if sample.height - y < 0.52
       else
         y, pitch = leap(ocean, sample.height, y, pitch, age, away, dt)
       end
       @position = V.new(x, y, z)
-      @swim = (@swim + dt * (@pace + @velocity.length * 0.069_f32)) % 1_f32
+      @swim = (@swim + dt * (@pace + @surge + @velocity.length * 0.069_f32)) % 1_f32
       roll = 0.09_f32 * ::Math.sin(@phase + age * 2.1_f32).to_f32
       rotation = Q.euler(yaw: Course.bearing(heading), pitch: pitch, roll: roll)
       @entity << S::Transform3D.new(position: @position, rotation: rotation, scale: @scale)
       @entity << @model.pose(@swim)
+    end
+
+    # Surface, pivot and beat the tail before lunging. The silhouette
+    # gives the same warning with spray and local waves turned off.
+    private def facing(forward, dt)
+      heading = @velocity.normalized? || forward
+      hunt = @hunt || return heading
+      if aim = hunt.strike_direction(@position)
+        @surge = {@surge + dt * 2.8_f32, 1_f32}.min
+        heading.lerp(aim, @surge).normalized? || aim
+      else
+        @surge = {@surge - dt * 2.4_f32, 0_f32}.max
+        heading
+      end
     end
 
     private def target(boat, forward, across, age, away)
@@ -111,7 +126,8 @@ module Garnet::Examples::Tideweave::Archipelago
     private def depth(age, away)
       dive = {(1_f32 - age / 4.5_f32).clamp(0_f32, 1_f32), away}.max
       bob = ::Math.sin(age * 1.42_f32 + @phase).to_f32
-      (@shark ? 0.325_f32 + 0.12_f32 * bob : 0.165_f32 + 0.084_f32 * bob) + 3.8_f32 * dive * dive
+      normal = (@shark ? 0.325_f32 + 0.12_f32 * bob : 0.165_f32 + 0.084_f32 * bob) + 3.8_f32 * dive * dive
+      normal + (0.08_f32 - normal) * @surge
     end
 
     # Ballistic short skips. Each fish rejoins the actual moving surface,
@@ -136,7 +152,7 @@ module Garnet::Examples::Tideweave::Archipelago
       {apex, ::Math.atan2(vy, {@velocity.length, 0.1_f32}.max).to_f32}
     end
 
-    private def disturb(ocean, y, dt)
+    private def disturb(ocean, y, dt, heading = nil)
       @ripple -= dt
       return if @shark && @ripple > 0
       @ripple = 0.22_f32
@@ -145,9 +161,16 @@ module Garnet::Examples::Tideweave::Archipelago
         ocean.queue_impulse(Ocean::WaterImpulse.new(x, z, 0_f32, -0.86_f32, 0_f32,
           @shark ? 0.41_f32 : 0.22_f32, @shark ? 0.15_f32 : 0.29_f32))
       end
-      return if @shark || !ocean.settings.splash_particles?
-      ocean.splashes.emit_splash_crown(x, y, z, 0.13_f32, 0.51_f32,
-        @velocity.x * 0.3_f32, @velocity.z * 0.3_f32, 0.63_f32)
+      return unless ocean.settings.splash_particles?
+      if heading
+        return unless @surge > 0.65_f32
+        tail = @position - heading * 1.36_f32
+        ocean.splashes.emit_splash_crown(tail.x, y, tail.z, 0.27_f32, 1.5_f32,
+          @velocity.x * 0.3_f32, @velocity.z * 0.3_f32, 0.63_f32)
+      else
+        ocean.splashes.emit_splash_crown(x, y, z, 0.13_f32, 0.51_f32,
+          @velocity.x * 0.3_f32, @velocity.z * 0.3_f32, 0.63_f32)
+      end
     end
   end
 

@@ -13,7 +13,7 @@ if [ -z "$trial" ]; then
         '1   Wind and trim       W to sail, A/D to steer, Z/X to trim' \
         '2   Breaking waves      Hold W + Shift from the start, release Shift to reef' \
         '3   Right the paraw     E to climb, E for the rope, cross and lean' \
-        '4   Shark encounter     Take the fast reach or turn on the warning' ''
+        '4   Shark encounter     Take the fast reach or dodge as the shark turns in' ''
     printf 'Choose 1–4 or press Return to cancel   '
     read -r trial
 fi

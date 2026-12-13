@@ -48,6 +48,13 @@ module Garnet::Examples::Tideweave::Archipelago
       @phase.line_up? || @phase.rush?
     end
 
+    # The snout turns toward the same fixed intercept the rush will use.
+    # A course change after this turn can still fool the shark.
+    def strike_direction(position)
+      return horizontal(@aim - position).normalized? if @phase.line_up?
+      @dash.normalized? if @phase.rush?
+    end
+
     def immediate_danger?(exposed)
       charging? || (exposed && !@phase.leave?)
     end

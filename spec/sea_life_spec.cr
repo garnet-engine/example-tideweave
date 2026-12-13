@@ -14,6 +14,27 @@ private def offshore_ocean
 end
 
 describe "Wildlife in the open channel" do
+  it "shows the shark's back and turns its snout toward the strike before a rush even on Low" do
+    world = Garnet::World.new
+    root = world.spawn
+    sea = offshore_ocean
+    here = WaterPoint.new(800, 0, 120)
+    {-1_f32, 1_f32}.each do |side|
+      life = Life::SeaLife.new
+      life.resume = Life::SharkTrail.new(801_f32, 120_f32 + 6.5_f32 * side, side, 0, 26_f32)
+      84.times { life.update(world, root, sea, here, -1.5707964_f32, 0_f32, 0.05_f32) }
+      life.hunt.try(&.phase.line_up?).should be_true
+      shark = life.members.first.entity[Life::S::Transform3D]
+      nose = shark.rotation.rotate(WaterPoint.new(0, 0, -1))
+      (nose.z * side).should be < -0.75_f32
+      surface = sea.sample_for_body(shark.position.x, shark.position.z, 0.6_f32)
+      (shark.position.y - surface.height).abs.should be < 0.15_f32
+      life.clear
+    end
+  ensure
+    world.try &.close
+  end
+
   it "requires the jaws to reach the swimmer, including depth, even on the last pass" do
     hunter = Life::SharkHunt.new(1_f32)
     victim = WaterPoint.new(800, -0.3, 120)

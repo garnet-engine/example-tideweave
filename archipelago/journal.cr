@@ -79,7 +79,7 @@ module Garnet::Examples::Tideweave::Archipelago
       if @knots.size == CORD_COUNT
         tell("Tali-Cord complete   /   Two shores, one current.", 7_f32)
       else
-        tell("Tali-Cord  #{@knots.size} / #{CORD_COUNT}    #{cord.reading}", 6_f32)
+        tell(cord.reading, 5_f32)
       end
     end
 
@@ -97,10 +97,7 @@ module Garnet::Examples::Tideweave::Archipelago
         end
       end
       return unless spot = @site
-      if @discovered.add?(spot.id)
-        @dirty = true
-        tell(spot.hint, 5_f32) unless spot.id == "baloa" && @discovered.size == 1
-      end
+      @dirty = true if @discovered.add?(spot.id)
     end
   end
 

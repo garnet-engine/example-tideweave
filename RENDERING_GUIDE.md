@@ -274,7 +274,7 @@ flowchart TD
   - Battle mode renders a dedicated 3D coastal tidepool diorama (`build_battle_frame`) behind four live Spine 4.2 skeletal rigs (`nerea`, `koa`, `bram`, `reef_snapper`).
   - Rigs use Nearest-filtered crisp pixel-art atlas textures driven by bone transforms, timeline `AnimationEvent`s (`hit`, `impact`, `link`, `prism`, `ember`, `chime`), and **bone sockets** (`weapon_tip`, `prism_socket`, `censer_socket`, `peace_socket`).
   - Combat VFX layer soft blurred additive glows (`GaussianBlur(12)`) underneath razor-crisp unblurred braided light ribbons, starbursts, and floating combat numbers (`Typeface` shaped via HarfBuzz).
-  - **Zero HUD during exploration**; minimal floating *Final Fantasy Resonance*-style battle HUD only in Battle mode.
+  - **Keep exploration and sailing free of permanent HUD elements.** The pennant, canvas, wave crests and shark movement signal changes in play. Put bearings, totals and sailing advice on the chart opened with **M**. [Navigation](archipelago/navigation.cr) shows at most one brief interaction hint or line of dialogue and submits no drawing during ordinary travel. Battle commands appear only in encounters.
 
 ---
 

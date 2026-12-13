@@ -224,10 +224,11 @@ module Garnet::Examples::Tideweave::Archipelago
     end
 
     private def report_error(book)
-      if error = @log.error
-        STDERR.puts "Tideweave could not use the voyage slot. #{error}" unless book.read_only?
-        book.read_only = true
-      end
+      return if book.read_only?
+      error = @log.error || return
+      STDERR.puts "Tideweave could not use the voyage slot. #{error}"
+      book.tell("Unable to save this voyage", 5_f32)
+      book.read_only = true
     end
   end
 end

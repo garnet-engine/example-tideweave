@@ -85,6 +85,22 @@ describe "Tideweave's sea chart" do
     Atlas::Pilot.turn(-117_f32).should be_nil
   end
 
+  it "lets a hint expire or be dismissed until the action changes" do
+    prompt = Atlas::Prompt.new
+    prompt.update("E   Board", 0.05_f32)
+    prompt.visible?.should be_false
+    5.times { prompt.update("E   Board", 0.05_f32) }
+    prompt.visible?.should be_true
+    60.times { prompt.update("E   Board", 0.05_f32) }
+    prompt.visible?.should be_false
+    prompt.update("", 0.05_f32)
+    5.times { prompt.update("E   Board", 0.05_f32) }
+    prompt.visible?.should be_true
+    prompt.dismiss
+    5.times { prompt.update("E   Board", 0.05_f32) }
+    prompt.visible?.should be_false
+  end
+
   it "walks the sailor through recovery from either side without suggesting boarding an inverted hull" do
     {-1_f32, 1_f32}.each do |side|
       rope = Garnet::Examples::Tideweave::Ocean::Righting.new
@@ -95,9 +111,15 @@ describe "Tideweave's sea chart" do
       Atlas::Pilot.recovery(rope, 0_f32).should contain("Grab")
       rope.grab
       Atlas::Pilot.recovery(rope, 0_f32).should contain(side > 0 ? "Hold A" : "Hold D")
+      rope.move = side
+      Atlas::Pilot.pulling?(rope).should be_false
       rope.move = -side
+      Atlas::Pilot.pulling?(rope).should be_true
       25.times { rope.leverage(0.05_f32) }
       Atlas::Pilot.recovery(rope, 0_f32).should contain("Hold Space")
+      Atlas::Pilot.pulling?(rope).should be_false
+      rope.brace = true
+      Atlas::Pilot.pulling?(rope).should be_true
     end
   end
 end

@@ -7,6 +7,7 @@ require "garnet-model-gltf"
 require "garnet-behaviors"
 require "garnet-engine/default_plugins"
 require "../handlers"
+require "../archipelago/navigation"
 
 private alias AW = Garnet::Examples::Tideweave::Archipelago
 private alias AV = Garnet::Math::Vec3
@@ -149,7 +150,7 @@ describe "Tideweave archipelago geography" do
   end
 end
 
-private def voyage_world(storage : Garnet::Storage? = nil) : Garnet::World
+private def voyage_world(storage : Garnet::Storage? = nil, *, navigation = false) : Garnet::World
   world = Garnet::World.new
   world.add_resource(AT::GameFiles.catalog)
   world.add_plugins(Garnet::DefaultPlugins.headless(project_dir: File.expand_path("..", __DIR__)) do |registry|
@@ -157,10 +158,18 @@ private def voyage_world(storage : Garnet::Storage? = nil) : Garnet::World
   end)
   world.add_plugins(Garnet::Behaviors::Plugins.new)
   world.add_plugin(AT::Plugin.new)
+  world.add_plugin(AW::Navigation.new) if navigation
   world.add_plugin(AW::Persistence.new(storage)) if storage
   world.resource(AT::Ocean::Simulation).apply_preset(AT::Ocean::QualityPreset::Low)
   world.frame(1_f32 / 60)
   world
+end
+
+private def visible_overlays(world, dt = 1_f32 / 60)
+  queue = world.resource(Garnet::Scene::RenderQueue)
+  queue.clear
+  world.frame(dt)
+  queue.entries.count { |entry| entry.layer == Garnet::Scene::RenderQueue::UI && !entry.drawing.empty? }
 end
 
 private def wait_for_map(world : Garnet::World) : Nil
@@ -652,15 +661,21 @@ describe "Tideweave continuous world" do
     record = AW::Voyage.from_json(json.to_json)
     record.valid?.should be_true
     storage.saves(AW::Voyage, version: 1).save("voyage", record)
-    world = voyage_world(storage)
+    world = voyage_world(storage, navigation: true)
     wait_for_map(world)
+    world.resource(Garnet::Scene::Screen).resize(1280, 720)
     helm = world.resource(AT::Ocean::SailingState)
     helm.rig.sheet.should be_close(46, 0.01)
     helm.righting.taut?.should be_true
     helm.righting.side.should eq(-1_f32)
     helm.boarded?.should be_false
     helm.heel_degrees.abs.should be > 140
-    16.times { world.frame(0.05_f32) }
+    16.times { visible_overlays(world, 0.05_f32) }
+    visible_overlays(world).should eq(1)
+    set_helm_key(world, Garnet::Input::Key::Space)
+    visible_overlays(world).should eq(0)
+    set_helm_key(world, Garnet::Input::Key::Space, false)
+    visible_overlays(world).should eq(0)
     eye = world.first?(AC::CameraFollow3D, AC::Transform3D).try(&.[2].position) || fail("no camera")
     (eye - world.resource(AW::State).focus).length.should be < 15_f32
     book = world.resource(AW::Journal)
@@ -668,11 +683,14 @@ describe "Tideweave continuous world" do
     snapshot.mode.should eq("rope")
     snapshot.valid?.should be_true
     tap_helm(world, Garnet::Input::Key::G)
-    16.times { world.frame(0.05_f32) }
+    16.times { visible_overlays(world, 0.05_f32) }
     helm.righting.stage.overboard?.should be_true
     world.resource(AT::Ocean::SwimState).swimming?.should be_true
+    visible_overlays(world).should eq(1)
+    world.count(AC::FloatingPopup).should eq(0)
     tap_helm(world, Garnet::Input::Key::Space)
-    16.times { world.frame(0.05_f32) }
+    visible_overlays(world).should eq(0)
+    16.times { visible_overlays(world, 0.05_f32) }
     helm.righting.stage.keel?.should be_true
     book.knots.should contain("wood")
     json["crossing"] = JSON::Any.new(1.2)
@@ -778,21 +796,92 @@ describe "Tideweave continuous world" do
     end
   end
 
-  it "brings the helm back into view before an attack can land while reading the chart" do
-    world = voyage_world
+  it "keeps the world clear on foot, shows the chart only on request and lets a pier hint expire" do
+    world = voyage_world(navigation: true)
+    wait_for_map(world)
+    world.resource(Garnet::Scene::Screen).resize(1280, 720)
+    visible_overlays(world).should eq(0)
+    book = world.resource(AW::Journal)
+    book.chart_open = true
+    visible_overlays(world).should eq(1)
+    book.toggle_pin
+    visible_overlays(world).should eq(0)
+    koa = world.first?(AC::CharacterController3D).try(&.first) || fail("no Koa")
+    koa << AC::Transform3D.new(position: AW::BALOA.dock)
+    4.times { visible_overlays(world, 0.05_f32) }
+    visible_overlays(world).should eq(1)
+    72.times { visible_overlays(world, 0.05_f32) }
+    visible_overlays(world).should eq(0)
+    world.resource(Garnet::Scene::Screen).resize(800, 500)
+    visible_overlays(world).should eq(0)
+    tap_helm(world, Garnet::Input::Key::E)
+    world.resource(AT::Ocean::SailingState).boarded?.should be_true
+    visible_overlays(world).should eq(0)
+    tap_helm(world, Garnet::Input::Key::G)
+    world.resource(AT::Ocean::SailingState).boarded?.should be_false
+    visible_overlays(world).should eq(0)
+  ensure
+    world.try &.close
+  end
+
+  it "replaces an interaction hint with the spoken line without a second floating callout" do
+    world = voyage_world(navigation: true)
+    wait_for_map(world)
+    world.resource(Garnet::Scene::Screen).resize(1280, 720)
+    koa = world.first?(AC::CharacterController3D).try(&.first) || fail("no Koa")
+    koa << AC::Transform3D.new(position: AV.new(4.5, 0.4, 8.5))
+    8.times { visible_overlays(world, 0.05_f32) }
+    visible_overlays(world).should eq(1)
+    tap_helm(world, Garnet::Input::Key::E)
+    world.resource(AT::DialogueLog).last_speaker.should eq("Lola Maren")
+    world.resource(AW::Journal).notice.should contain("The reef sings")
+    visible_overlays(world).should eq(1)
+    world.count(AC::FloatingPopup).should eq(0)
+    95.times { visible_overlays(world, 0.05_f32) }
+    visible_overlays(world).should eq(0)
+  ensure
+    world.try &.close
+  end
+
+  it "keeps the sea in view when trimming, crossing a crest and closing the chart" do
+    world = voyage_world(navigation: true)
     helm, _, _ = launch_in_squall(world)
+    world.resource(Garnet::Scene::Screen).resize(1280, 720)
+    set_helm_key(world, Garnet::Input::Key::W)
+    set_helm_key(world, Garnet::Input::Key::Z)
+    crest = false
+    48.times do
+      visible_overlays(world).should eq(0)
+      crest ||= !helm.crest.nil?
+    end
+    crest.should be_true
+    book = world.resource(AW::Journal)
+    book.chart_open = true
+    visible_overlays(world).should eq(1)
+    book.chart_open = false
+    visible_overlays(world).should eq(0)
+    helm.boarded?.should be_true
+  ensure
+    world.try &.close
+  end
+
+  it "brings the helm back into view before an attack can land while reading the chart" do
+    world = voyage_world(navigation: true)
+    helm, _, _ = launch_in_squall(world)
+    world.resource(Garnet::Scene::Screen).resize(1280, 720)
     world.resource(AT::Ocean::Simulation).restore_tide(33.0)
     life = world.resource(AW::SeaLife)
     life.resume = AW::SharkTrail.new(801_f32, 126.5_f32, 1_f32, 0, 25_f32)
     book = world.resource(AW::Journal)
     book.chart_open = true
     90.times do
-      world.frame(0.05_f32)
+      visible_overlays(world, 0.05_f32)
       break if life.hunt.try(&.charging?)
     end
     helm.boarded?.should be_true
     life.hunt.try(&.phase.line_up?).should be_true
     book.chart_open?.should be_false
+    visible_overlays(world).should eq(0)
     set_helm_key(world, Garnet::Input::Key::A)
     world.frame(0.05_f32)
     helm.steer.should_not eq(0)
@@ -1327,8 +1416,22 @@ describe "Tideweave continuous world" do
     ledger.restore.should be_nil
     ledger.error.should_not be_nil
     ledger.write(AW::Voyage.new)
+    world = voyage_world(storage, navigation: true)
+    wait_for_map(world)
+    book = world.resource(AW::Journal)
+    book.read_only?.should be_true
+    book.notice.should contain("Unable to save")
+    world.resource(Garnet::Scene::Screen).resize(1280, 720)
+    visible_overlays(world).should eq(1)
+    book.remaining = 0_f32
+    visible_overlays(world).should eq(0)
+    book.chart_open = true
+    visible_overlays(world).should eq(1)
+    book.chart_open = false
+    visible_overlays(world).should eq(0)
     storage.read?("saves/voyage.json").should eq(data)
   ensure
+    world.try &.close
     dir.try { |path| FileUtils.rm_rf(path.to_s) }
   end
 end

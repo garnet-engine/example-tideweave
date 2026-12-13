@@ -223,6 +223,9 @@ module Garnet::Examples::Tideweave
     class BuoyancyAndSailingPlugin
       include Garnet::Plugin
 
+      BOARD_RANGE = 10.5_f32
+      LAND_RANGE  =   12_f32
+
       # Per-pontoon previous submersion fraction to detect fresh water-entry plunges.
       @prev_sub = {} of Tuple(UInt64, Int32) => Float32
       @oriented_boats = Set(UInt64).new
@@ -392,13 +395,6 @@ module Garnet::Examples::Tideweave
         world.query(S::CharacterController3D) do |koa, ctrl|
           koa << ctrl.copy_with(input_enabled: false)
         end
-        boat << S::FloatingPopup.new(
-          text: "W raise sail  ·  A/D steer  ·  Z/X trim  ·  Shift full sail",
-          color: Garnet::Color.srgb(0.55_f32, 0.96_f32, 0.92_f32),
-          lifetime: 4.5_f32,
-          rise_speed: 0.7_f32,
-          offset: M::Vec3.new(0_f32, 2.8_f32, 0_f32),
-        ) unless state.spawned_scene_id == Archipelago::ID
         true
       end
 
@@ -419,13 +415,6 @@ module Garnet::Examples::Tideweave
             world.query(S::CharacterController3D) do |koa, ctrl|
               koa << S::Transform3D.new(position: dock)
               koa << ctrl.copy_with(input_enabled: true).with_motion(M::Vec3.new, M::Vec3.new(0, 0, -1))
-              koa << S::FloatingPopup.new(
-                text: "Stepped onto Pier",
-                color: Garnet::Color.srgb(0.84_f32, 0.96_f32, 1.0_f32),
-                lifetime: 2.0_f32,
-                rise_speed: 0.8_f32,
-                offset: M::Vec3.new(0_f32, 2.2_f32, 0_f32),
-              )
             end
           else
             # Out in the bay: jump overboard beside the boat into swimming mode!
@@ -434,13 +423,6 @@ module Garnet::Examples::Tideweave
             drop_pos = bpos + starboard * 3.2_f32
             world.query(S::CharacterController3D) do |koa, _|
               SwimmingPlugin.enter_water_at(world, koa, drop_pos)
-              koa << S::FloatingPopup.new(
-                text: "Swimming! WASD swim · E/Space climb boat or pier",
-                color: Garnet::Color.srgb(0.58_f32, 0.94_f32, 1.0_f32),
-                lifetime: 3.0_f32,
-                rise_speed: 0.7_f32,
-                offset: M::Vec3.new(0_f32, 2.3_f32, 0_f32),
-              )
             end
           end
           false
@@ -455,7 +437,7 @@ module Garnet::Examples::Tideweave
           return unless chart.ready?
           port = chart.island
           berth = port.world(port.berth)
-          return if Archipelago::Course.range(point, berth) > 12
+          return if Archipelago::Course.range(point, berth) > LAND_RANGE
           state.anchor = berth
           state.last_port = port
           if route = Archipelago::Course.closest(point, port)
@@ -555,7 +537,7 @@ module Garnet::Examples::Tideweave
         drop_test_body(world, state, ocean) if kb.pressed?(Garnet::Input::Key::K)
         read_helm_axes(kb, state)
         return unless state.boarded? && state.spawned_scene_id == Archipelago::ID
-        adjust_course(kb, state)
+        adjust_course(world, kb, state)
       end
 
       private def chart_controls?(world, state, kb)
@@ -563,11 +545,11 @@ module Garnet::Examples::Tideweave
         return false unless world.resource(Archipelago::Journal).chart_open?
         state.throttle = state.steer = 0_f32
         state.full_sail = false
-        adjust_course(kb, state) if state.boarded?
+        adjust_course(world, kb, state) if state.boarded?
         true
       end
 
-      private def adjust_course(kb, state)
+      private def adjust_course(world, kb, state)
         if state.steer != 0 || state.throttle != 0 || state.rig.hauling != 0
           state.course = nil
           state.anchor = nil
@@ -579,7 +561,7 @@ module Garnet::Examples::Tideweave
             state.anchor = nil
             state.course = Archipelago::Course.join(point, state.destination)
             unless state.course
-              boat << S::FloatingPopup.new(text: "Steer toward the marked sea lane first", lifetime: 3_f32)
+              world.resource(Archipelago::Journal).tell("Move closer to the buoys", 2.5_f32)
             end
           end
         end
@@ -638,7 +620,7 @@ module Garnet::Examples::Tideweave
         state.course = Archipelago::Course.join(here, target) if following
         book = world.resource(Archipelago::Journal)
         book.dirty = true
-        book.tell("Destination   /   #{target.sites.first.name}", 3_f32)
+        book.tell("Bound for #{target.sites.first.name}", 2.5_f32) unless book.chart_open?
       end
 
       private def handle_quality_hotkey(world : Garnet::World, kb : Garnet::Input::Keyboard,
@@ -677,7 +659,7 @@ module Garnet::Examples::Tideweave
         return unless toggle || interact
         if state.spawned_scene_id == Archipelago::ID && !state.boarded?
           return unless world.resource(Archipelago::State).ready?
-          BuoyancyAndSailingPlugin.board_boat(world) if near_boat?(world, state, 10.5_f32)
+          BuoyancyAndSailingPlugin.board_boat(world) if near_boat?(world, state, BOARD_RANGE)
         elsif toggle || (!state.boarded? && near_boat?(world, state, 7.5_f32))
           BuoyancyAndSailingPlugin.toggle_board(world)
         end

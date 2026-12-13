@@ -34,9 +34,6 @@ module Garnet::Examples::Tideweave
       property? last_land_valid : Bool = false
       property ledge_push_time : Float32 = 0.0_f32
       property ripple_timer : Float32 = 0.0_f32
-      property? boat_prompt_active : Bool = false
-      property? ledge_prompt_active : Bool = false
-      property? jump_prompt_active : Bool = false
 
       def swimming? : Bool
         @mode.swimming?
@@ -62,9 +59,6 @@ module Garnet::Examples::Tideweave
         @climb_boat = nil
         @jump_elapsed = 0.0_f32
         @ledge_push_time = 0.0_f32
-        @boat_prompt_active = false
-        @ledge_prompt_active = false
-        @jump_prompt_active = false
       end
     end
 
@@ -126,9 +120,6 @@ module Garnet::Examples::Tideweave
         swim.position = M::Vec3.new(water_pos.x, wy + SWIM_WATER_OFF_Y, water_pos.z)
         swim.velocity = M::Vec3.new
         swim.ledge_push_time = 0.0_f32
-        swim.boat_prompt_active = false
-        swim.ledge_prompt_active = false
-        swim.jump_prompt_active = false
         swim.last_land_valid = false
 
         koa.delete(S::ContactShadow3D)
@@ -163,8 +154,6 @@ module Garnet::Examples::Tideweave
         swim.climb_duration = CLIMB_DURATION
         swim.climb_boards_boat = true
         swim.climb_boat = boat
-        swim.boat_prompt_active = false
-        swim.ledge_prompt_active = false
 
         koa.delete(S::ContactShadow3D)
         if ctrl = koa[S::CharacterController3D]?
@@ -201,9 +190,6 @@ module Garnet::Examples::Tideweave
         swim.jump_elapsed = 0.0_f32
         swim.jump_duration = JUMP_DURATION
         swim.jump_peak_lift = JUMP_PEAK_LIFT
-        swim.boat_prompt_active = false
-        swim.ledge_prompt_active = false
-        swim.jump_prompt_active = false
         swim.last_land_valid = false
 
         koa.delete(S::ContactShadow3D)
@@ -370,32 +356,11 @@ module Garnet::Examples::Tideweave
         pos : M::Vec3,
         water_y : Float32,
       ) : Nil
-        unless pos.y > water_y + JUMP_LEDGE_MIN_HEIGHT
-          swim.jump_prompt_active = false
-          return
-        end
-
+        return unless pos.y > water_y + JUMP_LEDGE_MIN_HEIGHT && space_pressed?(world)
         facing = koa[S::CharacterController3D]?.try(&.facing) || swim.facing
-        target = find_jumpable_water_edge(world, ocean, collision, pos, facing)
-        unless target
-          swim.jump_prompt_active = false
-          return
-        end
-
-        unless swim.jump_prompt_active?
-          swim.jump_prompt_active = true
-          koa << S::FloatingPopup.new(
-            text: "Press Space to jump in",
-            color: Garnet::Color.srgb(0.62_f32, 0.96_f32, 1.0_f32),
-            lifetime: 2.0_f32,
-            rise_speed: 0.5_f32,
-            offset: M::Vec3.new(0.0_f32, 2.4_f32, 0.0_f32),
-          )
-        end
-        if space_pressed?(world)
-          save_shadow_and_facing(koa, swim)
-          SwimmingPlugin.begin_jump_into_water(world, koa, pos, target, facing)
-        end
+        target = find_jumpable_water_edge(world, ocean, collision, pos, facing) || return
+        save_shadow_and_facing(koa, swim)
+        SwimmingPlugin.begin_jump_into_water(world, koa, pos, target, facing)
       end
 
       private def save_shadow_and_facing(koa : Garnet::Entity, swim : SwimState) : Nil
@@ -430,7 +395,7 @@ module Garnet::Examples::Tideweave
         edge_seen = false
         best : M::Vec3? = nil
         {0.85_f32, 1.45_f32, 2.05_f32}.each_with_index do |dist, idx|
-          # Only show the jump prompt / allow Space-jump when standing near an actual edge.
+          # Allow jumping when standing near an actual edge.
           break if idx == 2 && !edge_seen
           px = pos.x + dir.x * dist
           pz = pos.z + dir.z * dist
@@ -526,7 +491,7 @@ module Garnet::Examples::Tideweave
         mx, mz, mag = normalize_swim_axes(mx, mz)
         swim.facing = M::Vec3.new(mx, 0.0_f32, mz) if mag > 0.05_f32
 
-        return if try_water_boat_board(world, koa, swim, sailing, pos, press_action)
+        return if try_water_boat_board(world, koa, sailing, pos, press_action)
         return if collision && try_ledge_climb(world, koa, swim, ocean, collision, pos, mag, press_action, dt)
 
         advance_swim_motion(world, koa, swim, ocean, collision, pos, mx, mz, sprint, dt)
@@ -615,36 +580,16 @@ module Garnet::Examples::Tideweave
       private def try_water_boat_board(
         world : Garnet::World,
         koa : Garnet::Entity,
-        swim : SwimState,
         sailing : SailingState,
         pos : M::Vec3,
         triggered : Bool,
       ) : Bool
+        return false unless triggered
         boat = sailing.boat
-        if boat.nil? || boat.dead?
-          swim.boat_prompt_active = false
-          return false
-        end
+        return false if boat.nil? || boat.dead?
         bpos = @scene.world_position_3d(boat)
-        dist = ::Math.hypot(pos.x - bpos.x, pos.z - bpos.z).to_f32
-        if dist <= BOAT_BOARD_DIST
-          unless swim.boat_prompt_active?
-            swim.boat_prompt_active = true
-            boat << S::FloatingPopup.new(
-              text: sailing.righting.inverted? ? "E / Space to climb onto the keel" : "Press E / Space to climb aboard",
-              color: Garnet::Color.srgb(0.60_f32, 0.98_f32, 0.92_f32),
-              lifetime: 2.6_f32,
-              rise_speed: 0.5_f32,
-              offset: M::Vec3.new(0.0_f32, 2.2_f32, 0.0_f32),
-            )
-          end
-          if triggered
-            return SwimmingPlugin.begin_climb_onto_boat(world, koa, boat)
-          end
-        else
-          swim.boat_prompt_active = false
-        end
-        false
+        return false if Archipelago::Course.range(pos, bpos) > BOAT_BOARD_DIST
+        SwimmingPlugin.begin_climb_onto_boat(world, koa, boat)
       end
 
       private def try_ledge_climb(
@@ -661,19 +606,7 @@ module Garnet::Examples::Tideweave
         target = find_climbable_ledge(world, ocean, collision, pos, swim.facing)
         unless target
           swim.ledge_push_time = 0.0_f32
-          swim.ledge_prompt_active = false
           return false
-        end
-
-        unless swim.ledge_prompt_active?
-          swim.ledge_prompt_active = true
-          koa << S::FloatingPopup.new(
-            text: "Press Space / E to climb up",
-            color: Garnet::Color.srgb(0.95_f32, 0.96_f32, 0.72_f32),
-            lifetime: 2.0_f32,
-            rise_speed: 0.5_f32,
-            offset: M::Vec3.new(0.0_f32, 2.4_f32, 0.0_f32),
-          )
         end
 
         swim.ledge_push_time = input_mag > 0.35_f32 ? (swim.ledge_push_time + dt) : 0.0_f32
@@ -693,7 +626,6 @@ module Garnet::Examples::Tideweave
         swim.climb_boards_boat = false
         swim.climb_boat = nil
         swim.ledge_push_time = 0.0_f32
-        swim.ledge_prompt_active = false
 
         SwimmingPlugin.apply_sheet(koa, CLIMB_SHEET, fps: 0.0_f32, row: SwimmingPlugin.row_for_facing(facing), frame: 0, playing: false)
         true
