@@ -1,0 +1,201 @@
+{
+  "schema": 1,
+  "program": "ocean_swe",
+  "source": "ocean_swe.slang",
+  "slang": "2026.21",
+  "entries": [
+    {
+      "name": "sweShift",
+      "stage": "compute"
+    },
+    {
+      "name": "sweImpulseAndFoam",
+      "stage": "compute"
+    },
+    {
+      "name": "sweMomentum",
+      "stage": "compute"
+    },
+    {
+      "name": "sweHeightAndPack",
+      "stage": "compute"
+    },
+    {
+      "name": "sweCausticsClear",
+      "stage": "compute"
+    },
+    {
+      "name": "sweCausticsScatter",
+      "stage": "compute"
+    },
+    {
+      "name": "sweCausticsBlur",
+      "stage": "compute"
+    }
+  ],
+  "resources": [
+    {
+      "name": "params",
+      "kind": "uniform_block",
+      "set": 0,
+      "binding": 0,
+      "block": "SweParams"
+    },
+    {
+      "name": "stateIn",
+      "kind": "storage_buffer",
+      "set": 0,
+      "binding": 1
+    },
+    {
+      "name": "stateOut",
+      "kind": "rw_storage_buffer",
+      "set": 0,
+      "binding": 2
+    },
+    {
+      "name": "bathymetry",
+      "kind": "storage_buffer",
+      "set": 0,
+      "binding": 3
+    },
+    {
+      "name": "impulses",
+      "kind": "storage_buffer",
+      "set": 0,
+      "binding": 4
+    },
+    {
+      "name": "outImage",
+      "kind": "storage_image",
+      "set": 0,
+      "binding": 5
+    },
+    {
+      "name": "causticBins",
+      "kind": "rw_storage_buffer",
+      "set": 0,
+      "binding": 6
+    }
+  ],
+  "gl_blocks": {
+    "params": "garnet_block0"
+  },
+  "hlsl": {
+    "shader_model": "5_1",
+    "entry_function": "main",
+    "registers": [
+      {
+        "name": "params",
+        "kind": "cbv",
+        "register": "b0",
+        "index": 0,
+        "space": 0
+      },
+      {
+        "name": "stateIn",
+        "kind": "srv",
+        "register": "t1",
+        "index": 1,
+        "space": 0
+      },
+      {
+        "name": "stateOut",
+        "kind": "uav",
+        "register": "u2",
+        "index": 2,
+        "space": 0
+      },
+      {
+        "name": "bathymetry",
+        "kind": "srv",
+        "register": "t3",
+        "index": 3,
+        "space": 0
+      },
+      {
+        "name": "impulses",
+        "kind": "srv",
+        "register": "t4",
+        "index": 4,
+        "space": 0
+      },
+      {
+        "name": "outImage",
+        "kind": "uav",
+        "register": "u5",
+        "index": 5,
+        "space": 0
+      },
+      {
+        "name": "causticBins",
+        "kind": "uav",
+        "register": "u6",
+        "index": 6,
+        "space": 0
+      }
+    ]
+  },
+  "blocks": [
+    {
+      "name": "SweParams",
+      "size": 144,
+      "fields": [
+        {
+          "name": "grid",
+          "type": "uint4",
+          "offset": 0,
+          "size": 16
+        },
+        {
+          "name": "window",
+          "type": "float4",
+          "offset": 16,
+          "size": 16
+        },
+        {
+          "name": "stepParams",
+          "type": "float4",
+          "offset": 32,
+          "size": 16
+        },
+        {
+          "name": "sunDir",
+          "type": "float4",
+          "offset": 48,
+          "size": 16
+        },
+        {
+          "name": "boatInvRow0",
+          "type": "float4",
+          "offset": 64,
+          "size": 16
+        },
+        {
+          "name": "boatInvRow1",
+          "type": "float4",
+          "offset": 80,
+          "size": 16
+        },
+        {
+          "name": "boatInvRow2",
+          "type": "float4",
+          "offset": 96,
+          "size": 16
+        },
+        {
+          "name": "boatHull",
+          "type": "float4",
+          "offset": 112,
+          "size": 16
+        },
+        {
+          "name": "boatVel",
+          "type": "float4",
+          "offset": 128,
+          "size": 16
+        }
+      ]
+    }
+  ]
+}

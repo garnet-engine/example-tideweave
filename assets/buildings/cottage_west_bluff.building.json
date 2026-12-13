@@ -1,0 +1,65 @@
+{
+  "name": "cottage_west_bluff",
+  "theme": "baloa_archipelago",
+  "seed": 1005,
+  "base_elevation": 1.35,
+  "foundation": "water_stilts",
+  "roof_style": "cross_gable_saddle",
+  "roof_pitch_deg": 38.0,
+  "roof_flare": 0.3,
+  "roof_ridge_axis": "z",
+  "auto_openings": true,
+  "porch_railings": true,
+  "porch_awning": false,
+  "porch_brow": true,
+  "dyed_textiles": true,
+  "banners": false,
+  "eave_lanterns": true,
+  "timber_framing": true,
+  "wall_splat": [0.74, 0.26, 0.0, 0.0],
+  "roof_splat": [0.82, 0.18, 0.0, 0.0],
+  "floor_splat": [0.88, 0.12, 0.0, 0.0],
+  "stories": [
+    {
+      "height": 2.9,
+      "rows": [
+        "CIIR",
+        "IIII",
+        "KPPK"
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "story": 0,
+      "side": "south",
+      "along": 0.45,
+      "kind": "door",
+      "width": 1.35,
+      "height": 2.15,
+      "awning": false,
+      "lantern": true
+    },
+    {
+      "story": 0,
+      "side": "south",
+      "along": 0.78,
+      "kind": "window",
+      "width": 1.15,
+      "height": 1.25,
+      "sill_height": 0.9,
+      "awning": false,
+      "lantern": false
+    }
+  ],
+  "stairs": [
+    {
+      "x": -1.1,
+      "z": 3.3,
+      "facing": "south",
+      "width": 2.0,
+      "from_story": 0,
+      "style": "wooden"
+    }
+  ]
+}

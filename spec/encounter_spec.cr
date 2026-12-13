@@ -81,6 +81,16 @@ module Garnet::Examples::Tideweave
       world.query(Arena::WeaveBeam) { |_, _| beam_count += 1 }
       beam_count.should eq(1)
 
+      # Verify every hero & boss animation triggered across full turn rotations plays cleanly
+      world.emit(Encounter::ResetEncounterEvent.new)
+      world.frame(0.016_f32)
+      # Turn 1: Koa strike (`attack`), Turn 2: Nerea strike (`chime_strike`),
+      # Turn 3: Reef Snapper (`lunge`), Turn 4: Bram strike (`deflect`)
+      4.times do
+        world.emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind::Strike))
+        world.frame(0.016_f32)
+      end
+
       # Retained UI plugin laid out the battle HUD frame cleanly
       ui_root = world.resource(Garnet::UI::Root)
       ui_root.should_not be_nil

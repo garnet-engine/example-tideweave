@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "data": {
+    "mode": "swimming",
+    "player": [800, -1.45, 123.2],
+    "hull": [800, 0.1, 120],
+    "yaw": -1.5707964,
+    "destination": "solis",
+    "last_port": "baloa",
+    "tide_time": 33,
+    "quality": "Medium",
+    "discovered": ["baloa"],
+    "knots": [],
+    "capsized": true,
+    "side": 1,
+    "tied": true
+  }
+}

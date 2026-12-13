@@ -1,13 +1,76 @@
 
 nerea.png
-size: 72, 72
+size: 512, 152
 format: RGBA8888
 filter: Nearest, Nearest
 repeat: none
-body
+weapon
   rotate: false
-  xy: 0, 0
-  size: 72, 72
-  orig: 72, 72
+  xy: 3, 3
+  size: 47, 146
+  orig: 47, 146
+  offset: 0, 0
+  index: -1
+torso
+  rotate: false
+  xy: 53, 3
+  size: 93, 123
+  orig: 93, 123
+  offset: 0, 0
+  index: -1
+cape
+  rotate: false
+  xy: 149, 3
+  size: 74, 101
+  orig: 74, 101
+  offset: 0, 0
+  index: -1
+leg_front
+  rotate: false
+  xy: 226, 3
+  size: 44, 78
+  orig: 44, 78
+  offset: 0, 0
+  index: -1
+leg_back
+  rotate: false
+  xy: 273, 3
+  size: 36, 77
+  orig: 36, 77
+  offset: 0, 0
+  index: -1
+front_arm
+  rotate: false
+  xy: 312, 3
+  size: 28, 53
+  orig: 28, 53
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 343, 3
+  size: 38, 39
+  orig: 38, 39
+  offset: 0, 0
+  index: -1
+back_arm
+  rotate: false
+  xy: 384, 3
+  size: 27, 36
+  orig: 27, 36
+  offset: 0, 0
+  index: -1
+braid
+  rotate: false
+  xy: 414, 3
+  size: 39, 32
+  orig: 39, 32
+  offset: 0, 0
+  index: -1
+hand_wrap
+  rotate: false
+  xy: 456, 3
+  size: 10, 11
+  orig: 10, 11
   offset: 0, 0
   index: -1

@@ -1,0 +1,54 @@
+{
+  "name": "cottage_shrine",
+  "theme": "baloa_archipelago",
+  "seed": 1004,
+  "base_elevation": 0.92,
+  "foundation": "boulder_base",
+  "roof_style": "flared_pacific",
+  "roof_pitch_deg": 43.0,
+  "roof_flare": 0.44,
+  "roof_ridge_axis": "z",
+  "auto_openings": true,
+  "porch_railings": false,
+  "porch_awning": false,
+  "porch_brow": false,
+  "gable_pediment": true,
+  "banners": true,
+  "eave_lanterns": true,
+  "timber_framing": true,
+  "wall_splat": [0.76, 0.24, 0.0, 0.0],
+  "roof_splat": [0.84, 0.16, 0.0, 0.0],
+  "floor_splat": [0.18, 0.82, 0.0, 0.0],
+  "stories": [
+    {
+      "height": 3.05,
+      "rows": [
+        "CIIC",
+        "CIIC",
+        ".PP."
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "story": 0,
+      "side": "south",
+      "along": 0.5,
+      "kind": "door",
+      "width": 1.48,
+      "height": 2.25,
+      "awning": false,
+      "lantern": true
+    }
+  ],
+  "stairs": [
+    {
+      "x": 0.0,
+      "z": 3.3,
+      "facing": "south",
+      "width": 2.35,
+      "from_story": 0,
+      "style": "stone"
+    }
+  ]
+}

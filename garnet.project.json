@@ -14,6 +14,9 @@
   },
   "dependencies": [
     "garnet-engine",
+    "garnet-building",
+    "garnet-storage",
+    "garnet-platform-appkit",
     "garnet-behaviors",
     "garnet-graphics-stb",
     "garnet-model-gltf",
@@ -24,8 +27,8 @@
     "harfbuzz"
   ],
   "assets": {"roots": ["."]},
-  "scenes": {"paths": ["scenes/baloa_cove.json", "scenes/solis_vela.json"], "start": "tideweave.baloa_cove"},
-  "specs": ["spec/world_spec.cr", "spec/encounter_spec.cr", "spec/scene_editor_spec.cr", "spec/texture_compression_spec.cr"],
+  "scenes": {"paths": ["scenes/archipelago.json", "scenes/baloa_cove.json", "scenes/solis_vela.json", "scenes/battle_baloa_cove.json", "scenes/battle_solis_vela.json"], "start": "tideweave.archipelago"},
+  "specs": ["spec/archipelago_spec.cr", "spec/archipelago_content_spec.cr", "spec/chart_spec.cr", "spec/enterable_buildings_spec.cr", "spec/world_spec.cr", "spec/encounter_spec.cr", "spec/ocean_spec.cr", "spec/sea_life_spec.cr", "spec/buildings_spec.cr", "spec/building_sizing_eval_spec.cr", "spec/scene_editor_spec.cr", "spec/texture_compression_spec.cr"],
   "targets": {
     "desktop-gl": {"platform": "desktop", "backend": "gl"},
     "desktop-vulkan": {"platform": "desktop", "backend": "vulkan", "dependencies": ["garnet-platform-glfw-vulkan"]},

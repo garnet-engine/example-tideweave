@@ -1,0 +1,1903 @@
+{
+  "version": "garnet-building-v1",
+  "id": "arch_med_townhouse",
+  "tile_size": 1.0,
+  "palette": {
+    "Floor_0_Slab": {
+      "id": "Floor_0_Slab",
+      "role": "FloorSlab",
+      "glb": "pieces/Floor_0_Slab.glb",
+      "stub_glb": null,
+      "width": 7.0,
+      "height": 0.27,
+      "depth": 6.2,
+      "walkable": true,
+      "pass_through": false
+    },
+    "Floor_0_Stairs": {
+      "id": "Floor_0_Stairs",
+      "role": "Stairs",
+      "glb": "pieces/Floor_0_Stairs.glb",
+      "stub_glb": null,
+      "width": 1.08,
+      "height": 4.033,
+      "depth": 2.606,
+      "walkable": true,
+      "pass_through": false
+    },
+    "Floor_0_Corner_FR": {
+      "id": "Floor_0_Corner_FR",
+      "role": "ExteriorTrim",
+      "glb": "pieces/Floor_0_Corner_FR.glb",
+      "stub_glb": "pieces/Floor_0_Corner_FR_stub.glb",
+      "width": 0.6,
+      "height": 2.64,
+      "depth": 0.6,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_0_Corner_FL": {
+      "id": "Floor_0_Corner_FL",
+      "role": "ExteriorTrim",
+      "glb": "pieces/Floor_0_Corner_FL.glb",
+      "stub_glb": "pieces/Floor_0_Corner_FL_stub.glb",
+      "width": 0.6,
+      "height": 2.64,
+      "depth": 0.6,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_0_Corner_BR": {
+      "id": "Floor_0_Corner_BR",
+      "role": "ExteriorTrim",
+      "glb": "pieces/Floor_0_Corner_BR.glb",
+      "stub_glb": "pieces/Floor_0_Corner_BR_stub.glb",
+      "width": 0.6,
+      "height": 2.64,
+      "depth": 0.6,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_0_Corner_BL": {
+      "id": "Floor_0_Corner_BL",
+      "role": "ExteriorTrim",
+      "glb": "pieces/Floor_0_Corner_BL.glb",
+      "stub_glb": "pieces/Floor_0_Corner_BL_stub.glb",
+      "width": 0.6,
+      "height": 2.64,
+      "depth": 0.6,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_0_Wall_Front": {
+      "id": "Floor_0_Wall_Front",
+      "role": "Wall",
+      "glb": "pieces/Floor_0_Wall_Front.glb",
+      "stub_glb": "pieces/Floor_0_Wall_Front_stub.glb",
+      "width": 7.99,
+      "height": 4.56,
+      "depth": 1.435,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_0_Wall_Back": {
+      "id": "Floor_0_Wall_Back",
+      "role": "Wall",
+      "glb": "pieces/Floor_0_Wall_Back.glb",
+      "stub_glb": "pieces/Floor_0_Wall_Back_stub.glb",
+      "width": 7.28,
+      "height": 3.277,
+      "depth": 0.612,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_0_Wall_Right": {
+      "id": "Floor_0_Wall_Right",
+      "role": "Wall",
+      "glb": "pieces/Floor_0_Wall_Right.glb",
+      "stub_glb": "pieces/Floor_0_Wall_Right_stub.glb",
+      "width": 0.612,
+      "height": 3.277,
+      "depth": 6.48,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_0_Wall_Left": {
+      "id": "Floor_0_Wall_Left",
+      "role": "Wall",
+      "glb": "pieces/Floor_0_Wall_Left.glb",
+      "stub_glb": "pieces/Floor_0_Wall_Left_stub.glb",
+      "width": 0.612,
+      "height": 3.277,
+      "depth": 6.48,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_0_Props": {
+      "id": "Floor_0_Props",
+      "role": "Prop",
+      "glb": "pieces/Floor_0_Props.glb",
+      "stub_glb": null,
+      "width": 2.78,
+      "height": 0.025,
+      "depth": 2.1,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_1_Slab": {
+      "id": "Floor_1_Slab",
+      "role": "FloorSlab",
+      "glb": "pieces/Floor_1_Slab.glb",
+      "stub_glb": null,
+      "width": 6.4,
+      "height": 0.36,
+      "depth": 5.6,
+      "walkable": true,
+      "pass_through": false
+    },
+    "Floor_1_Corner_FR": {
+      "id": "Floor_1_Corner_FR",
+      "role": "ExteriorTrim",
+      "glb": "pieces/Floor_1_Corner_FR.glb",
+      "stub_glb": "pieces/Floor_1_Corner_FR_stub.glb",
+      "width": 0.6,
+      "height": 3.02,
+      "depth": 0.6,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_1_Corner_FL": {
+      "id": "Floor_1_Corner_FL",
+      "role": "ExteriorTrim",
+      "glb": "pieces/Floor_1_Corner_FL.glb",
+      "stub_glb": "pieces/Floor_1_Corner_FL_stub.glb",
+      "width": 0.6,
+      "height": 3.02,
+      "depth": 0.6,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_1_Corner_BR": {
+      "id": "Floor_1_Corner_BR",
+      "role": "ExteriorTrim",
+      "glb": "pieces/Floor_1_Corner_BR.glb",
+      "stub_glb": "pieces/Floor_1_Corner_BR_stub.glb",
+      "width": 0.6,
+      "height": 3.02,
+      "depth": 0.6,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_1_Corner_BL": {
+      "id": "Floor_1_Corner_BL",
+      "role": "ExteriorTrim",
+      "glb": "pieces/Floor_1_Corner_BL.glb",
+      "stub_glb": "pieces/Floor_1_Corner_BL_stub.glb",
+      "width": 0.6,
+      "height": 3.02,
+      "depth": 0.6,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_1_Wall_Front": {
+      "id": "Floor_1_Wall_Front",
+      "role": "Wall",
+      "glb": "pieces/Floor_1_Wall_Front.glb",
+      "stub_glb": "pieces/Floor_1_Wall_Front_stub.glb",
+      "width": 7.28,
+      "height": 3.587,
+      "depth": 1.079,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_1_Wall_Back": {
+      "id": "Floor_1_Wall_Back",
+      "role": "Wall",
+      "glb": "pieces/Floor_1_Wall_Back.glb",
+      "stub_glb": "pieces/Floor_1_Wall_Back_stub.glb",
+      "width": 7.28,
+      "height": 3.077,
+      "depth": 0.612,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_1_Wall_Right": {
+      "id": "Floor_1_Wall_Right",
+      "role": "Wall",
+      "glb": "pieces/Floor_1_Wall_Right.glb",
+      "stub_glb": "pieces/Floor_1_Wall_Right_stub.glb",
+      "width": 0.612,
+      "height": 3.077,
+      "depth": 6.48,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_1_Wall_Left": {
+      "id": "Floor_1_Wall_Left",
+      "role": "Wall",
+      "glb": "pieces/Floor_1_Wall_Left.glb",
+      "stub_glb": "pieces/Floor_1_Wall_Left_stub.glb",
+      "width": 0.612,
+      "height": 3.077,
+      "depth": 6.48,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Floor_1_Props": {
+      "id": "Floor_1_Props",
+      "role": "Prop",
+      "glb": "pieces/Floor_1_Props.glb",
+      "stub_glb": null,
+      "width": 2.68,
+      "height": 0.025,
+      "depth": 2.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Roof_Main": {
+      "id": "Roof_Main",
+      "role": "Roof",
+      "glb": "pieces/Roof_Main.glb",
+      "stub_glb": null,
+      "width": 8.06,
+      "height": 2.003,
+      "depth": 7.26,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Door_F0_Front_0": {
+      "id": "Door_F0_Front_0",
+      "role": "DoorLeaf",
+      "glb": "pieces/Door_F0_Front_0.glb",
+      "stub_glb": null,
+      "width": 1.24,
+      "height": 2.38,
+      "depth": 0.08,
+      "walkable": false,
+      "pass_through": true
+    },
+    "Prop_prop_solis_hearth_stove": {
+      "id": "Prop_prop_solis_hearth_stove",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_hearth_stove.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_firewood_basket": {
+      "id": "Prop_prop_solis_firewood_basket",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_firewood_basket.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_painter_easel": {
+      "id": "Prop_prop_solis_painter_easel",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_painter_easel.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_bistro_table": {
+      "id": "Prop_prop_solis_bistro_table",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_bistro_table.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_potted_olive_tree": {
+      "id": "Prop_prop_solis_potted_olive_tree",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_potted_olive_tree.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_amphora_cluster": {
+      "id": "Prop_prop_solis_amphora_cluster",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_amphora_cluster.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_birdcage_stand": {
+      "id": "Prop_prop_solis_birdcage_stand",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_birdcage_stand.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_kitchen_hutch": {
+      "id": "Prop_prop_solis_kitchen_hutch",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_kitchen_hutch.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_pendulum_clock": {
+      "id": "Prop_prop_solis_pendulum_clock",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_pendulum_clock.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_canopy_bed": {
+      "id": "Prop_prop_solis_canopy_bed",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_canopy_bed.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_writing_desk": {
+      "id": "Prop_prop_solis_writing_desk",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_writing_desk.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_book_stack_stool": {
+      "id": "Prop_prop_solis_book_stack_stool",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_book_stack_stool.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_bookshelf_clutter": {
+      "id": "Prop_prop_solis_bookshelf_clutter",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_bookshelf_clutter.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    },
+    "Prop_prop_solis_linen_chest": {
+      "id": "Prop_prop_solis_linen_chest",
+      "role": "Prop",
+      "glb": "../../interior_props/ready_glb/prop_solis_linen_chest.glb",
+      "stub_glb": null,
+      "width": 1.0,
+      "height": 1.0,
+      "depth": 1.0,
+      "walkable": false,
+      "pass_through": false
+    }
+  },
+  "floors": [
+    {
+      "index": 0,
+      "name": "Floor_0",
+      "elevation_y": 0.0,
+      "height": 3.25,
+      "cell_size": 1.0,
+      "origin_x": 0.0,
+      "origin_z": 0.0,
+      "cells": [
+        {
+          "gx": -4,
+          "gy": -3,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": -2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": -1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": 0,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": 1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": 2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": -3,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": -2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": -1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": 0,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": 1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": 2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -3,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 0,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -3,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 0,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -3,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 0,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -3,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 0,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -3,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 0,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": -3,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": -2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": -1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": 0,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": 1,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": 2,
+          "room_id": "main_f0",
+          "walkable": true,
+          "stairwell": false
+        }
+      ],
+      "interior_boxes": [
+        {
+          "min": [
+            -3.16,
+            0.0,
+            -2.76
+          ],
+          "max": [
+            3.16,
+            3.25,
+            2.76
+          ]
+        }
+      ],
+      "tiles": [
+        {
+          "id": "Floor_0_Slab",
+          "tile_id": "Floor_0_Slab",
+          "role": "FloorSlab",
+          "position": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": null,
+          "wall_height": null,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Stairs",
+          "tile_id": "Floor_0_Stairs",
+          "role": "Stairs",
+          "position": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": null,
+          "wall_height": null,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Corner_FR",
+          "tile_id": "Floor_0_Corner_FR",
+          "role": "ExteriorTrim",
+          "position": [
+            3.28,
+            0.0,
+            2.88
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.7071,
+            0.0,
+            0.7071
+          ],
+          "wall_height": 3.25,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Corner_FL",
+          "tile_id": "Floor_0_Corner_FL",
+          "role": "ExteriorTrim",
+          "position": [
+            -3.28,
+            0.0,
+            2.88
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            -0.7071,
+            0.0,
+            0.7071
+          ],
+          "wall_height": 3.25,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Corner_BR",
+          "tile_id": "Floor_0_Corner_BR",
+          "role": "ExteriorTrim",
+          "position": [
+            3.28,
+            0.0,
+            -2.88
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.7071,
+            0.0,
+            -0.7071
+          ],
+          "wall_height": 3.25,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Corner_BL",
+          "tile_id": "Floor_0_Corner_BL",
+          "role": "ExteriorTrim",
+          "position": [
+            -3.28,
+            0.0,
+            -2.88
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            -0.7071,
+            0.0,
+            -0.7071
+          ],
+          "wall_height": 3.25,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Wall_Front",
+          "tile_id": "Floor_0_Wall_Front",
+          "role": "Wall",
+          "position": [
+            -0.355,
+            0.0,
+            3.3986
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "wall_height": 3.25,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Wall_Back",
+          "tile_id": "Floor_0_Wall_Back",
+          "role": "Wall",
+          "position": [
+            0.0,
+            0.0,
+            -2.987
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "wall_height": 3.25,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Wall_Right",
+          "tile_id": "Floor_0_Wall_Right",
+          "role": "Wall",
+          "position": [
+            3.387,
+            0.0,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "wall_height": 3.25,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Wall_Left",
+          "tile_id": "Floor_0_Wall_Left",
+          "role": "Wall",
+          "position": [
+            -3.387,
+            0.0,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "wall_height": 3.25,
+          "interior": false
+        },
+        {
+          "id": "Floor_0_Props",
+          "tile_id": "Floor_0_Props",
+          "role": "Prop",
+          "position": [
+            0.0,
+            0.0,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": null,
+          "wall_height": null,
+          "interior": false
+        },
+        {
+          "id": "Door_F0_Front_0",
+          "tile_id": "Door_F0_Front_0",
+          "role": "DoorLeaf",
+          "position": [
+            -2.14,
+            0.0,
+            2.981
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "interior": false,
+          "door": {
+            "id": "F0_Front_0",
+            "hinge_offset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "open_angle_deg": 95.0,
+            "clear_width": 1.24,
+            "clear_height": 2.38,
+            "swing_inward": true,
+            "locked": false
+          }
+        },
+        {
+          "id": "hearth_0",
+          "tile_id": "Prop_prop_solis_hearth_stove",
+          "role": "Prop",
+          "position": [
+            2.2,
+            0.27,
+            -1.95
+          ],
+          "yaw_deg": -25.0,
+          "scale": [
+            0.95,
+            0.95,
+            0.95
+          ],
+          "interior": true
+        },
+        {
+          "id": "wood_1",
+          "tile_id": "Prop_prop_solis_firewood_basket",
+          "role": "Prop",
+          "position": [
+            1.05,
+            0.27,
+            -2.1
+          ],
+          "yaw_deg": 180.0,
+          "scale": [
+            0.88,
+            0.88,
+            0.88
+          ],
+          "interior": true
+        },
+        {
+          "id": "easel_2",
+          "tile_id": "Prop_prop_solis_painter_easel",
+          "role": "Prop",
+          "position": [
+            -1.75,
+            0.27,
+            1.25
+          ],
+          "yaw_deg": 35.0,
+          "scale": [
+            0.95,
+            0.95,
+            0.95
+          ],
+          "interior": true
+        },
+        {
+          "id": "bistro_3",
+          "tile_id": "Prop_prop_solis_bistro_table",
+          "role": "Prop",
+          "position": [
+            0.45,
+            0.27,
+            0.55
+          ],
+          "yaw_deg": 15.0,
+          "scale": [
+            0.94,
+            0.94,
+            0.94
+          ],
+          "interior": true
+        },
+        {
+          "id": "olive_4",
+          "tile_id": "Prop_prop_solis_potted_olive_tree",
+          "role": "Prop",
+          "position": [
+            -2.45,
+            0.27,
+            2.05
+          ],
+          "yaw_deg": 20.0,
+          "scale": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "interior": true
+        },
+        {
+          "id": "amphora_5",
+          "tile_id": "Prop_prop_solis_amphora_cluster",
+          "role": "Prop",
+          "position": [
+            2.45,
+            0.27,
+            1.95
+          ],
+          "yaw_deg": -45.0,
+          "scale": [
+            0.92,
+            0.92,
+            0.92
+          ],
+          "interior": true
+        },
+        {
+          "id": "birdcage_6",
+          "tile_id": "Prop_prop_solis_birdcage_stand",
+          "role": "Prop",
+          "position": [
+            2.4,
+            0.27,
+            0.35
+          ],
+          "yaw_deg": -90.0,
+          "scale": [
+            0.9,
+            0.9,
+            0.9
+          ],
+          "interior": true
+        },
+        {
+          "id": "hutch_7",
+          "tile_id": "Prop_prop_solis_kitchen_hutch",
+          "role": "Prop",
+          "position": [
+            0.1,
+            0.27,
+            -2.1
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            0.92,
+            0.92,
+            0.92
+          ],
+          "interior": true
+        },
+        {
+          "id": "clock_8",
+          "tile_id": "Prop_prop_solis_pendulum_clock",
+          "role": "Prop",
+          "position": [
+            -2.55,
+            0.27,
+            -0.4
+          ],
+          "yaw_deg": 90.0,
+          "scale": [
+            0.94,
+            0.94,
+            0.94
+          ],
+          "interior": true
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "name": "Floor_1",
+      "elevation_y": 3.25,
+      "height": 3.05,
+      "cell_size": 1.0,
+      "origin_x": 0.0,
+      "origin_z": 0.0,
+      "cells": [
+        {
+          "gx": -4,
+          "gy": -3,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": -2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": -1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": 0,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": 1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -4,
+          "gy": 2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": -3,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": -2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": -1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": 0,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": 1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -3,
+          "gy": 2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -3,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": -1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 0,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -2,
+          "gy": 2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -3,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": -1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 0,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": -1,
+          "gy": 2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -3,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": -1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 0,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 0,
+          "gy": 2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -3,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": -1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 0,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 1,
+          "gy": 2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -3,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": -1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 0,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 2,
+          "gy": 2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": -3,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": -2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": -1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": 0,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": 1,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        },
+        {
+          "gx": 3,
+          "gy": 2,
+          "room_id": "main_f1",
+          "walkable": true,
+          "stairwell": false
+        }
+      ],
+      "interior_boxes": [
+        {
+          "min": [
+            -3.16,
+            3.25,
+            -2.76
+          ],
+          "max": [
+            3.16,
+            6.3,
+            2.76
+          ]
+        }
+      ],
+      "tiles": [
+        {
+          "id": "Floor_1_Slab",
+          "tile_id": "Floor_1_Slab",
+          "role": "FloorSlab",
+          "position": [
+            0.0,
+            3.25,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": null,
+          "wall_height": null,
+          "interior": false
+        },
+        {
+          "id": "Floor_1_Corner_FR",
+          "tile_id": "Floor_1_Corner_FR",
+          "role": "ExteriorTrim",
+          "position": [
+            3.28,
+            3.25,
+            2.88
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.7071,
+            0.0,
+            0.7071
+          ],
+          "wall_height": 3.05,
+          "interior": false
+        },
+        {
+          "id": "Floor_1_Corner_FL",
+          "tile_id": "Floor_1_Corner_FL",
+          "role": "ExteriorTrim",
+          "position": [
+            -3.28,
+            3.25,
+            2.88
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            -0.7071,
+            0.0,
+            0.7071
+          ],
+          "wall_height": 3.05,
+          "interior": false
+        },
+        {
+          "id": "Floor_1_Corner_BR",
+          "tile_id": "Floor_1_Corner_BR",
+          "role": "ExteriorTrim",
+          "position": [
+            3.28,
+            3.25,
+            -2.88
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.7071,
+            0.0,
+            -0.7071
+          ],
+          "wall_height": 3.05,
+          "interior": false
+        },
+        {
+          "id": "Floor_1_Corner_BL",
+          "tile_id": "Floor_1_Corner_BL",
+          "role": "ExteriorTrim",
+          "position": [
+            -3.28,
+            3.25,
+            -2.88
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            -0.7071,
+            0.0,
+            -0.7071
+          ],
+          "wall_height": 3.05,
+          "interior": false
+        },
+        {
+          "id": "Floor_1_Wall_Front",
+          "tile_id": "Floor_1_Wall_Front",
+          "role": "Wall",
+          "position": [
+            0.0,
+            3.25,
+            3.2205
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "wall_height": 3.05,
+          "interior": false
+        },
+        {
+          "id": "Floor_1_Wall_Back",
+          "tile_id": "Floor_1_Wall_Back",
+          "role": "Wall",
+          "position": [
+            0.0,
+            3.25,
+            -2.987
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "wall_height": 3.05,
+          "interior": false
+        },
+        {
+          "id": "Floor_1_Wall_Right",
+          "tile_id": "Floor_1_Wall_Right",
+          "role": "Wall",
+          "position": [
+            3.387,
+            3.25,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "wall_height": 3.05,
+          "interior": false
+        },
+        {
+          "id": "Floor_1_Wall_Left",
+          "tile_id": "Floor_1_Wall_Left",
+          "role": "Wall",
+          "position": [
+            -3.387,
+            3.25,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "wall_height": 3.05,
+          "interior": false
+        },
+        {
+          "id": "Floor_1_Props",
+          "tile_id": "Floor_1_Props",
+          "role": "Prop",
+          "position": [
+            0.0,
+            3.25,
+            -0.0
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "outward_normal": null,
+          "wall_height": null,
+          "interior": false
+        },
+        {
+          "id": "bed_9",
+          "tile_id": "Prop_prop_solis_canopy_bed",
+          "role": "Prop",
+          "position": [
+            1.75,
+            3.29,
+            -1.25
+          ],
+          "yaw_deg": 180.0,
+          "scale": [
+            0.94,
+            0.94,
+            0.94
+          ],
+          "interior": true
+        },
+        {
+          "id": "desk_10",
+          "tile_id": "Prop_prop_solis_writing_desk",
+          "role": "Prop",
+          "position": [
+            -1.85,
+            3.29,
+            1.55
+          ],
+          "yaw_deg": 90.0,
+          "scale": [
+            0.94,
+            0.94,
+            0.94
+          ],
+          "interior": true
+        },
+        {
+          "id": "stool_11",
+          "tile_id": "Prop_prop_solis_book_stack_stool",
+          "role": "Prop",
+          "position": [
+            -0.55,
+            3.29,
+            1.65
+          ],
+          "yaw_deg": 25.0,
+          "scale": [
+            0.92,
+            0.92,
+            0.92
+          ],
+          "interior": true
+        },
+        {
+          "id": "books_12",
+          "tile_id": "Prop_prop_solis_bookshelf_clutter",
+          "role": "Prop",
+          "position": [
+            -0.2,
+            3.29,
+            -2.1
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            0.94,
+            0.94,
+            0.94
+          ],
+          "interior": true
+        },
+        {
+          "id": "chest_13",
+          "tile_id": "Prop_prop_solis_linen_chest",
+          "role": "Prop",
+          "position": [
+            1.85,
+            3.29,
+            1.85
+          ],
+          "yaw_deg": 0.0,
+          "scale": [
+            0.92,
+            0.92,
+            0.92
+          ],
+          "interior": true
+        }
+      ]
+    }
+  ],
+  "roof": {
+    "name": "Roof",
+    "elevation_y": 6.3,
+    "tiles": [
+      {
+        "id": "Roof_Main",
+        "tile_id": "Roof_Main",
+        "role": "Roof",
+        "position": [
+          0.0,
+          6.3,
+          -0.0
+        ],
+        "yaw_deg": 0.0,
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "outward_normal": null,
+        "wall_height": null,
+        "interior": false
+      }
+    ]
+  }
+}

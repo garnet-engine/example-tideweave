@@ -1,0 +1,13 @@
+{
+  "guid": "1a544aee-eb08-4633-a114-6ada92faa8b8",
+  "kind": "texture",
+  "settings": {
+    "compression": "bc7",
+    "color_space": "linear",
+    "platforms": {
+      "metal": {
+        "compression": "astc_4x4"
+      }
+    }
+  }
+}

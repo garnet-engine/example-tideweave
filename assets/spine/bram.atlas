@@ -1,13 +1,69 @@
 
 bram.png
-size: 72, 72
+size: 512, 103
 format: RGBA8888
 filter: Nearest, Nearest
 repeat: none
-body
+torso
   rotate: false
-  xy: 0, 0
-  size: 72, 72
-  orig: 72, 72
+  xy: 3, 3
+  size: 74, 97
+  orig: 74, 97
+  offset: 0, 0
+  index: -1
+front_arm
+  rotate: false
+  xy: 80, 3
+  size: 40, 74
+  orig: 40, 74
+  offset: 0, 0
+  index: -1
+leg_back
+  rotate: false
+  xy: 123, 3
+  size: 52, 72
+  orig: 52, 72
+  offset: 0, 0
+  index: -1
+leg_front
+  rotate: false
+  xy: 178, 3
+  size: 33, 67
+  orig: 33, 67
+  offset: 0, 0
+  index: -1
+back_arm
+  rotate: false
+  xy: 214, 3
+  size: 37, 64
+  orig: 37, 64
+  offset: 0, 0
+  index: -1
+weapon
+  rotate: false
+  xy: 254, 3
+  size: 23, 58
+  orig: 23, 58
+  offset: 0, 0
+  index: -1
+coat_tail
+  rotate: false
+  xy: 280, 3
+  size: 50, 53
+  orig: 50, 53
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 333, 3
+  size: 43, 41
+  orig: 43, 41
+  offset: 0, 0
+  index: -1
+hand_wrap
+  rotate: false
+  xy: 379, 3
+  size: 17, 19
+  orig: 17, 19
   offset: 0, 0
   index: -1

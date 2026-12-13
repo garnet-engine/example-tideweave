@@ -1,0 +1,243 @@
+{
+  "name": "baloa_archipelago",
+  "cell_size": 2.2,
+  "story_height": 2.85,
+  "wall_thickness": 0.32,
+  "deck_thickness": 0.28,
+  "eave_overhang": 1.1,
+  "roof_pitch_deg": 40.0,
+  "roof_flare": 0.42,
+  "organic_warp": 0.024,
+  "base_weather_height": 0.68,
+  "eave_weather_band": 0.38,
+  "default_roof_style": "flared_pacific",
+  "default_foundation": "auto",
+  "wall_surface": {
+    "albedo_atlas": "assets/textures/buildings/baloa_wall_splat_albedo_atlas.png",
+    "normal_height_atlas": "assets/textures/buildings/baloa_wall_splat_normal_height_atlas.png",
+    "orm_atlas": "assets/textures/buildings/baloa_wall_splat_orm_atlas.png",
+    "tile_scale": 0.55,
+    "height_blend": 0.22,
+    "normal_scale": 1.15,
+    "roughness": 0.78,
+    "specular_strength": 0.32,
+    "world_variation": 0.08,
+    "layer_names": ["bamboo_weave", "teak_timber", "coral_plaster", "mossy_coastal_base"]
+  },
+  "roof_surface": {
+    "albedo_atlas": "assets/textures/buildings/baloa_roof_splat_albedo_atlas.png",
+    "normal_height_atlas": "assets/textures/buildings/baloa_roof_splat_normal_height_atlas.png",
+    "orm_atlas": "assets/textures/buildings/baloa_roof_splat_orm_atlas.png",
+    "tile_scale": 0.58,
+    "height_blend": 0.25,
+    "normal_scale": 1.25,
+    "roughness": 0.85,
+    "specular_strength": 0.22,
+    "world_variation": 0.09,
+    "layer_names": ["thatch_gold", "thatch_amber_reed", "thatch_mossy_eave", "trim_turquoise"]
+  },
+  "floor_surface": {
+    "albedo_atlas": "assets/textures/buildings/baloa_floor_splat_albedo_atlas.png",
+    "normal_height_atlas": "assets/textures/buildings/baloa_floor_splat_normal_height_atlas.png",
+    "orm_atlas": "assets/textures/buildings/baloa_floor_splat_orm_atlas.png",
+    "tile_scale": 0.52,
+    "height_blend": 0.22,
+    "normal_scale": 1.1,
+    "roughness": 0.78,
+    "specular_strength": 0.32,
+    "world_variation": 0.08,
+    "layer_names": ["teak_deck", "coral_stone", "trim_turquoise", "tidal_pilings"]
+  },
+  "props": {
+    "opening:door": [
+      {
+        "asset": "assets/models/kit/baloa_kit_door_carved.glb",
+        "weight": 1.0,
+        "fit_width": true,
+        "fit_height": true,
+        "max_aspect_distortion": 1.18,
+        "nominal_width": 1.35,
+        "nominal_height": 2.056,
+        "nominal_depth": 0.32,
+        "offset": [0.0, 0.0, 0.02],
+        "cull_distance": 115.0
+      }
+    ],
+    "opening:window": [
+      {
+        "asset": "assets/models/kit/baloa_kit_window_shuttered.glb",
+        "weight": 1.0,
+        "fit_width": true,
+        "fit_height": true,
+        "max_aspect_distortion": 1.18,
+        "nominal_width": 1.5,
+        "nominal_height": 1.3,
+        "nominal_depth": 0.661,
+        "offset": [0.0, 0.0, 0.02],
+        "cull_distance": 100.0
+      }
+    ],
+    "porch:railing": [
+      {
+        "asset": "assets/models/kit/baloa_kit_railing_bay.glb",
+        "weight": 1.0,
+        "fit_width": true,
+        "fit_height": false,
+        "max_aspect_distortion": 1.18,
+        "nominal_width": 2.0,
+        "nominal_height": 1.0,
+        "nominal_depth": 0.24,
+        "offset": [0.0, 0.0, 0.0],
+        "cull_distance": 95.0
+      }
+    ],
+    "porch:awning": [
+      {
+        "asset": "assets/models/kit/baloa_kit_awning_striped.glb",
+        "weight": 1.0,
+        "fit_width": true,
+        "fit_height": false,
+        "uniform_scale": true,
+        "tile_width": true,
+        "nominal_width": 1.757,
+        "nominal_height": 0.922,
+        "nominal_depth": 1.2,
+        "scale": 1.08,
+        "offset": [0.0, -0.04, 0.12],
+        "cull_distance": 105.0
+      }
+    ],
+    "roof:finial": [
+      {
+        "asset": "assets/models/kit/baloa_kit_finial_dragon.glb",
+        "weight": 1.0,
+        "fit_width": false,
+        "fit_height": false,
+        "nominal_width": 1.272,
+        "nominal_height": 1.1,
+        "nominal_depth": 0.425,
+        "scale": 1.32,
+        "offset": [0.0, -0.22, 0.0],
+        "cull_distance": 140.0
+      }
+    ],
+    "dress:awning": [
+      {
+        "asset": "assets/models/kit/baloa_kit_awning_striped.glb",
+        "weight": 1.0,
+        "fit_width": true,
+        "fit_height": false,
+        "uniform_scale": true,
+        "nominal_width": 1.757,
+        "nominal_height": 0.922,
+        "nominal_depth": 1.2,
+        "scale": 0.95,
+        "offset": [0.0, 0.14, 0.08],
+        "cull_distance": 95.0
+      }
+    ],
+    "dress:lantern": [
+      {
+        "asset": "assets/models/kit/baloa_kit_lantern_brass.glb",
+        "weight": 1.0,
+        "fit_width": false,
+        "fit_height": false,
+        "nominal_width": 0.42,
+        "nominal_height": 0.72,
+        "nominal_depth": 0.4,
+        "scale": 1.14,
+        "offset": [0.0, 0.04, 0.16],
+        "cull_distance": 90.0
+      }
+    ],
+    "dress:banner": [
+      {
+        "asset": "assets/models/kit/baloa_kit_banner_woven.glb",
+        "weight": 1.0,
+        "fit_width": false,
+        "fit_height": false,
+        "nominal_width": 1.021,
+        "nominal_height": 1.0,
+        "nominal_depth": 0.095,
+        "scale": 1.22,
+        "offset": [0.0, 0.0, 0.08],
+        "cull_distance": 100.0
+      }
+    ],
+    "roof:gable_pediment": [
+      {
+        "asset": "assets/models/kit/baloa_kit_gable_pediment.glb",
+        "weight": 1.0,
+        "fit_width": true,
+        "fit_height": true,
+        "max_aspect_distortion": 1.18,
+        "nominal_width": 2.007,
+        "nominal_height": 1.85,
+        "nominal_depth": 1.842,
+        "scale": 1.0,
+        "offset": [0.0, -0.10, -1.05],
+        "cull_distance": 140.0
+      }
+    ],
+    "stair:balustrade": [
+      {
+        "asset": "assets/models/kit/baloa_kit_stair_balustrade.glb",
+        "weight": 1.0,
+        "fit_width": false,
+        "fit_height": true,
+        "uniform_scale": true,
+        "nominal_width": 0.478,
+        "nominal_height": 1.35,
+        "nominal_depth": 1.571,
+        "scale": 0.96,
+        "offset": [0.0, 0.02, -0.12],
+        "cull_distance": 115.0
+      }
+    ],
+    "porch:valance": [
+      {
+        "asset": "assets/models/kit/baloa_kit_porch_valance.glb",
+        "weight": 1.0,
+        "fit_width": true,
+        "fit_height": false,
+        "uniform_scale": true,
+        "nominal_width": 1.635,
+        "nominal_height": 1.15,
+        "nominal_depth": 0.542,
+        "scale": 1.22,
+        "offset": [0.0, 0.22, -0.18],
+        "cull_distance": 110.0
+      }
+    ],
+    "dress:textiles": [
+      {
+        "asset": "assets/models/kit/baloa_kit_dyed_textiles.glb",
+        "weight": 1.0,
+        "fit_width": false,
+        "fit_height": false,
+        "nominal_width": 1.051,
+        "nominal_height": 0.95,
+        "nominal_depth": 0.313,
+        "scale": 1.58,
+        "offset": [0.0, 0.04, -0.14],
+        "cull_distance": 100.0
+      }
+    ],
+    "dress:garland": [
+      {
+        "asset": "assets/models/kit/baloa_kit_shell_garland.glb",
+        "weight": 1.0,
+        "fit_width": true,
+        "fit_height": false,
+        "uniform_scale": true,
+        "tile_width": true,
+        "nominal_width": 1.625,
+        "nominal_height": 0.72,
+        "nominal_depth": 0.227,
+        "scale": 2.05,
+        "offset": [0.0, 0.06, -0.06],
+        "cull_distance": 100.0
+      }
+    ]
+  }
+}
