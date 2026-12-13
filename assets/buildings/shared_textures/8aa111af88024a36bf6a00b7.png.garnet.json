@@ -1,5 +1,12 @@
 {
   "guid": "ba4945a6-08ed-4ea1-894b-441c0f66a7ac",
   "kind": "texture",
-  "settings": {}
+  "settings": {
+    "compression": "bc7",
+    "platforms": {
+      "metal": {
+        "compression": "astc_6x6"
+      }
+    }
+  }
 }
