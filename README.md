@@ -181,8 +181,10 @@ source <(scripts/garnet env --natives --for "$PWD/example-tideweave/spec")
 ```
 
 * Building sources and cooked packs use Git LFS. The editor can read
-  source GLBs and PNGs. The packaged player uses shared geometry and
-  content-addressed KTX2 textures. After editing building assets, install
+  source GLBs and PNGs. The packaged player reads shared geometry and
+  content-addressed KTX2 textures. Pack entries use forward slashes and
+  resolve against the native buildings directory on every platform.
+  After editing building assets, install
   `basisu` and regenerate both texture sets from the workspace root.
 
 ```sh

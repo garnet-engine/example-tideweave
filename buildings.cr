@@ -144,7 +144,9 @@ module Garnet::Examples::Tideweave
             archive = Garnet::Content::Pak.open(file)
             archive.entries.each do |entry|
               if group == "geometry"
-                @geometry[File.join(folder, entry.path)] = archive.source(entry.path)
+                # The index uses POSIX separators. Expand both paths just
+                # as fetch_tile does, including on a Windows player.
+                @geometry[File.expand_path(entry.path, folder)] = archive.source(entry.path)
               else
                 @images[entry.path] = archive.source(entry.path)
               end
@@ -156,7 +158,7 @@ module Garnet::Examples::Tideweave
       def model?(path : String) : Garnet::Content::Source?
         # An author can edit the original model without having to rebuild
         # the player. The package omits those source files altogether.
-        File.file?(path) ? Garnet::Content::FileSource.new(path) : @geometry[path]?
+        File.file?(path) ? Garnet::Content::FileSource.new(path) : @geometry[File.expand_path(path)]?
       end
 
       def image(key : String) : Garnet::Content::Source
