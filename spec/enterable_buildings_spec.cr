@@ -65,11 +65,19 @@ describe "Tideweave Enterable Modular Buildings" do
     {% else %}
       File.symlink(File.join(base, "stream"), File.join(folder, "stream"))
     {% end %}
+    packs = TW::Buildings::BuildingPacks.new(player)
     cache = TW::Buildings::BlueprintCache.new(player)
     source = TW::Buildings::BlueprintCache.new
     {"interior_props/**/*.glb", "baloa_composed_v1/**/*.glb", "solis_composed_v1/**/*.glb"}.each do |pattern|
       file = Dir.glob(Path[base, pattern]).sort!.first
       relative = Path.new(file).relative_to(base).to_posix.to_s
+      # Archive names contain forward slashes even on Windows. Both
+      # blueprint lookups and native callers must resolve the same entry.
+      expanded = File.expand_path(relative, folder)
+      File.file?(expanded).should be_false
+      model = packs.model?(expanded) || fail "Missing packed geometry for #{relative}"
+      model.should be_a(Garnet::Content::PakSource)
+      model.same?(packs.model?(File.join(folder, ".", relative))).should be_true
       tile = B::TileDefinition.new("piece", :prop, relative)
       packed = cache.fetch_tile(folder, tile)
       original = source.fetch_tile(base, tile)
