@@ -112,7 +112,9 @@ changes and on clean exit. On macOS the default file is
 `~/Library/Application Support/org.garnetengine.tideweave/saves/voyage.json`.
 Set `TIDEWEAVE_SAVE_DIR` to an empty directory for an independent voyage.
 Automated captures have saving disabled unless given such a directory.
-Unknown save versions open read-only. The log stores Koa's mode, position,
+Unknown save versions open read-only. A five-second warning appears once
+the world is visible. The chart also shows the read-only status.
+The log stores Koa's mode, position,
 boat, heading, mooring, course, destination, tide phase, quality, discoveries
 and pin. It also saves sheet trim, capsize and rope progress, the last
 landing, a pursuing shark and a loss at sea. A restored shark lines up again

@@ -1421,9 +1421,16 @@ describe "Tideweave continuous world" do
     book = world.resource(AW::Journal)
     book.read_only?.should be_true
     book.notice.should contain("Unable to save")
-    world.resource(Garnet::Scene::Screen).resize(1280, 720)
+    # Slow streaming can consume more than five simulated seconds before
+    # the game has a drawable surface. The player still needs the warning.
+    screen = world.resource(Garnet::Scene::Screen)
+    screen.resize(0, 0)
+    105.times { world.frame(0.05_f32) }
+    screen.resize(1280, 720)
     visible_overlays(world).should eq(1)
-    book.remaining = 0_f32
+    90.times { visible_overlays(world, 0.05_f32) }
+    visible_overlays(world).should eq(1)
+    12.times { visible_overlays(world, 0.05_f32) }
     visible_overlays(world).should eq(0)
     book.chart_open = true
     visible_overlays(world).should eq(1)

@@ -341,9 +341,9 @@ module Garnet::Examples::Tideweave::Archipelago
         end
       end
       journal = world.resource(Journal) { Journal.new }
-      world.schedule.add(:post_update, order: 22, name: "tideweave.world.journal") do |ecs, seconds|
+      world.schedule.add(:post_update, order: 22, name: "tideweave.world.journal") do |ecs, _|
         next unless state.ready?
-        journal.visit(state, seconds)
+        journal.visit(state)
         ecs.query(Knot) do |marker, cord|
           next unless journal.knots.includes?(cord.id) && marker.has_component?(D::TriggerZone)
           marker << S::Visibility.new(false)

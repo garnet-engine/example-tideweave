@@ -90,7 +90,9 @@ module Garnet::Examples::Tideweave::Archipelago
       @prompt.dismiss if Pilot.pulling?(helm.righting)
       if book.remaining > 0
         @prompt.dismiss
-        return caption(screen, book.notice, book.remaining)
+        drawing = caption(screen, book.notice, book.remaining)
+        book.advance_notice(seconds)
+        return drawing
       end
       return unless @prompt.visible?
       caption(screen, action, @prompt.remaining)
