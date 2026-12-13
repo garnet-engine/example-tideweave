@@ -217,6 +217,8 @@ module Garnet::Examples::Tideweave
 
       def self.boat_deck_target(world : Garnet::World, scene : Garnet::Scene, boat : Garnet::Entity) : M::Vec3
         seat = boat[Sailboat]?.try(&.seat_offset) || M::Vec3.new(0.0_f32, 0.82_f32, 0.75_f32)
+        line = world.resource(SailingState).righting
+        seat = line.foot if line.inverted?
         if (phys_plugin = world.plugin?(P3S::Plugin)) && (body = phys_plugin.body?(boat))
           pose = phys_plugin.physics(boat).pose(body)
           pose.position + pose.orientation.rotate(seat)
@@ -285,6 +287,7 @@ module Garnet::Examples::Tideweave
         return if (map = world.resource?(Archipelago::State)) && map.active? && !map.ready?
         swim = world.resource(SwimState)
         sailing = world.resource(SailingState)
+        return if sailing.lost?
         if world_pauses_swimming?(world, sailing)
           swim.reset_to_land if swim.in_water_mode? && !sailing.boarded?
           return
@@ -304,7 +307,7 @@ module Garnet::Examples::Tideweave
       end
 
       private def world_pauses_swimming?(world : Garnet::World, sailing : SailingState) : Bool
-        sailing.boarded? || (world.resource?(Encounter::TurnRibbon).try(&.active?) || false)
+        sailing.aboard? || (world.resource?(Encounter::TurnRibbon).try(&.active?) || false)
       end
 
       private def check_water_entry(world : Garnet::World, koa : Garnet::Entity, swim : SwimState) : Nil
@@ -628,7 +631,7 @@ module Garnet::Examples::Tideweave
           unless swim.boat_prompt_active?
             swim.boat_prompt_active = true
             boat << S::FloatingPopup.new(
-              text: "Press E / Space to climb aboard",
+              text: sailing.righting.inverted? ? "E / Space to climb onto the keel" : "Press E / Space to climb aboard",
               color: Garnet::Color.srgb(0.60_f32, 0.98_f32, 0.92_f32),
               lifetime: 2.6_f32,
               rise_speed: 0.5_f32,
@@ -772,7 +775,12 @@ module Garnet::Examples::Tideweave
             swim.reset_to_land
             koa << @saved_shadow
             SwimmingPlugin.apply_sheet(koa, WALK_SHEET, fps: 10.0_f32, row: DOWN_ROW, frame: 0, playing: false)
-            BuoyancyAndSailingPlugin.board_boat(world)
+            line = world.resource(SailingState).righting
+            if line.inverted?
+              line.climb
+            else
+              BuoyancyAndSailingPlugin.board_boat(world)
+            end
           else
             exit_to_land(koa, swim, swim.climb_to)
           end
@@ -839,7 +847,7 @@ module Garnet::Examples::Tideweave
         mz = axis_held(kb, Garnet::Input::Key::S, Garnet::Input::Key::Down) -
              axis_held(kb, Garnet::Input::Key::W, Garnet::Input::Key::Up)
         sprint = kb.held?(Garnet::Input::Key::LeftShift) || kb.held?(Garnet::Input::Key::RightShift)
-        action = kb.pressed?(Garnet::Input::Key::E) || kb.pressed?(Garnet::Input::Key::G) || kb.pressed?(Garnet::Input::Key::Space)
+        action = kb.pressed?(Garnet::Input::Key::E) || kb.pressed?(Garnet::Input::Key::Space)
         {mx, mz, sprint, action}
       end
 

@@ -1,5 +1,6 @@
 require "./marine_models"
 require "./course"
+require "./shark_hunt"
 
 module Garnet::Examples::Tideweave::Archipelago
   struct MarineAnimal < Garnet::Component
@@ -18,6 +19,7 @@ module Garnet::Examples::Tideweave::Archipelago
     getter position : V
     getter velocity : V
     getter? airborne : Bool = false
+    getter hunt : SharkHunt?
     @phase : Float32
     @swim : Float32
     @leap_at : Float32
@@ -33,6 +35,7 @@ module Garnet::Examples::Tideweave::Archipelago
 
     def initialize(world, root, @kind : Symbol, @model : MarineModel, index, rng, boat, @side : Float32, forward, across, speed)
       @shark = @kind == :shark
+      @hunt = SharkHunt.new(@side) if @shark
       @phase = rng.rand.to_f32 * 6.28_f32
       @swim = rng.rand.to_f32
       @pace = @shark ? 0.89_f32 : 2.6_f32 + rng.rand.to_f32
@@ -41,14 +44,24 @@ module Garnet::Examples::Tideweave::Archipelago
       @lag = @shark ? 0_f32 : (index // 3) * 1.26_f32 + (index % 3) * 0.49_f32
       @leap_at = 5.3_f32 + @lag * 0.44_f32 + rng.rand.to_f32 * 2_f32
       @position = boat + forward * (-6_f32 - @lag) + across * (@side * (17_f32 + @line)) - V.new(0, 2.6, 0)
-      @velocity = forward * speed
+      @velocity = forward * (@shark ? {speed, SharkHunt::PACE}.min : speed)
       @entity = world.spawn(MarineAnimal.new(@kind), S::Transform3D.new(position: @position, scale: @scale),
         @model.pose(@swim), parent: root)
     end
 
-    def move(ocean, boat, forward, across, speed, age, away, dt)
-      desired = target(boat, forward, across, age, away)
-      steer(desired, boat, forward, across, speed, dt)
+    def resume(trail : SharkTrail)
+      @position = V.new(trail.x, 0, trail.z)
+      @hunt = SharkHunt.new(trail.side, trail.hits)
+    end
+
+    def move(ocean, boat, forward, across, speed, age, away, dt, victim, safe)
+      if hunt = @hunt
+        @velocity = hunt.swim(@position, @velocity, boat, forward, across, speed, victim, safe, dt)
+        @position += @velocity * dt
+      else
+        desired = target(boat, forward, across, age, away)
+        steer(desired, boat, forward, across, speed, dt)
+      end
       x, z = @position.x, @position.z
       sample = ocean.sample_for_body(x, z, @shark ? 0.6_f32 : 0.12_f32)
       heading = @velocity.normalized? || forward
@@ -71,11 +84,11 @@ module Garnet::Examples::Tideweave::Archipelago
     private def target(boat, forward, across, age, away)
       weave = ::Math.sin(age * 0.8_f32 + @phase).to_f32
       run = ::Math.sin(age * 0.47_f32 + @phase).to_f32
-      lateral = 5.4_f32 + @line + weave * (@shark ? 1.02_f32 : 0.38_f32)
+      lateral = 5.4_f32 + @line + weave * 0.38_f32
       # Let a turn ripple from the lead fish down the school. Steering
       # limits acceleration and carries swimmers through each change.
-      lateral += 1.36_f32 * ::Math.sin(age * 1.55_f32 - @lag * 0.43_f32).to_f32 unless @shark
-      reach = (@shark ? 0.7_f32 : 3.9_f32) + run * (@shark ? 3.2_f32 : 0.64_f32) - @lag
+      lateral += 1.36_f32 * ::Math.sin(age * 1.55_f32 - @lag * 0.43_f32).to_f32
+      reach = 3.9_f32 + run * 0.64_f32 - @lag
       boat + forward * (reach + 3_f32 * away) + across * (@side * (lateral + away * 17_f32))
     end
 
@@ -86,7 +99,7 @@ module Garnet::Examples::Tideweave::Archipelago
       lateral = (@position - boat).dot(across) * @side
       aim += across * ((3.6_f32 - lateral).clamp(0_f32, 2_f32) * 4_f32 * @side)
       change = aim - @velocity
-      @velocity += limit(change, (@shark ? 5.2_f32 : 8.4_f32) * dt)
+      @velocity += limit(change, 8.4_f32 * dt)
       @velocity = limit(@velocity, 11.7_f32)
       @position += @velocity * dt
     end
@@ -146,6 +159,15 @@ module Garnet::Examples::Tideweave::Archipelago
     @age = 0_f32
     @visit = 0
     @duration = 0_f32
+    property resume : SharkTrail?
+
+    def snapshot : SharkTrail?
+      return @resume if @members.empty?
+      chase = hunt || return
+      return if chase.phase.leave?
+      position = @members.first.position
+      SharkTrail.new(position.x, position.z, chase.side, chase.hits, @duration - @age)
+    end
 
     def initialize(seed : UInt64 = 0x5EA11FE_u64)
       @rng = Random.new(seed)
@@ -157,31 +179,49 @@ module Garnet::Examples::Tideweave::Archipelago
       @members.clear
     end
 
-    def update(world, root, ocean, point : V?, yaw, speed, seconds) : Nil
+    def hunt
+      @members.first?.try(&.hunt)
+    end
+
+    def update(world, root, ocean, point : V?, yaw, speed, seconds, *, victim : V? = nil, safe = false) : Nil
       if !point || !root || root.dead? || ocean.battle_water_mode?
         clear unless @members.empty?
         return
       end
       dt = seconds.clamp(0_f32, 0.1_f32)
       return if dt <= 0
+      # Loading a voyage may precede the first fixed ocean step. Until
+      # the island shelves exist, zero exposure does not mean a harbor.
+      return unless ocean.waves.shelf
       exposure = ocean.waves.exposure(point.x, point.z)
-      if @members.empty?
-        return if exposure < 0.12_f32 || speed < 1.8_f32
-        @wait -= dt
-        return if @wait > 0
-      end
+      return unless visit?(exposure, speed, victim, safe, dt)
       forward = V.new(-::Math.sin(yaw), 0, -::Math.cos(yaw))
       across = V.new(-forward.z, 0, forward.x)
       count = number(ocean.settings.preset)
       if @members.empty?
-        arrive(world, root, point, forward, across, speed, count)
+        arrive(world, root, point, forward, across, speed, count, !victim.nil?)
+        if trail = @resume
+          @members.first.resume(trail)
+          @age = 4.5_f32
+          @duration = @age + trail.remaining
+          @resume = nil
+        end
       end
-      pace(ocean, point, forward, across, speed, dt, count, exposure)
+      pace(ocean, point, forward, across, speed, dt, count, exposure, victim, safe)
     end
 
-    private def pace(ocean, point, forward, across, speed, dt, count, exposure)
+    private def visit?(exposure, speed, victim, safe, dt)
+      return true if !@members.empty? || @resume
+      return false if exposure < 0.12_f32 || safe || (speed < 1.8_f32 && !victim)
+      @wait -= dt
+      @wait <= 0
+    end
+
+    private def pace(ocean, point, forward, across, speed, dt, count, exposure, victim, safe)
       @age += dt
-      @age = {@age, @duration - 5_f32}.max if speed < 0.9 || exposure < 0.04
+      chase = hunt
+      @age = {@age, @duration - 5_f32}.max if (!chase && speed < 0.9) || exposure < 0.04
+      @age = {@age, @duration - 3_f32}.max if chase.try(&.phase.leave?)
       if @age >= @duration || @members.first.entity.dead?
         clear
         return
@@ -189,10 +229,19 @@ module Garnet::Examples::Tideweave::Archipelago
       while @members.size > count
         @members.pop.entity.kill!
       end
+      # A charge that has already been signalled must finish at the
+      # surface, even if the visit would normally end halfway through it.
+      if exposure >= 0.04 && chase.try(&.charging?)
+        @duration = {@duration, @age + 5_f32}.max
+      end
       away = (1_f32 - (@duration - @age) / 5_f32).clamp(0_f32, 1_f32)
       @members.each do |animal|
-        animal.move(ocean, point, forward, across, speed, @age, away, dt)
+        animal.move(ocean, point, forward, across, speed, @age, away, dt, victim, safe)
       end
+      # Give the shark a surface pass after capsizing a boat. The sailor
+      # can still climb while it circles. This extension only happens on
+      # contact, never while the player is steering clear of the charge.
+      @duration = {@duration, @age + 9_f32}.max if chase.try(&.struck?)
     end
 
     private def number(preset)
@@ -204,10 +253,10 @@ module Garnet::Examples::Tideweave::Archipelago
       end
     end
 
-    private def arrive(world, root, boat, forward, across, speed, count)
+    private def arrive(world, root, boat, forward, across, speed, count, swimming)
       @age = 0_f32
       @wait = 26_f32 + @rng.rand.to_f32 * 18_f32
-      kind = @visit.even? ? :shoal : :shark
+      kind = @visit.even? && !swimming && !@resume ? :shoal : :shark
       @visit += 1
       @duration = (kind == :shark ? 24_f32 : 18_f32) + @rng.rand.to_f32 * 4_f32
       side = @rng.rand(2).zero? ? 1_f32 : -1_f32

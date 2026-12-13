@@ -256,6 +256,144 @@ describe "Tideweave Hybrid Ocean Fluid Dynamics & Sailing" do
     labels.should contain("ocean.caustics.blur")
   end
 
+  it "stalls in irons even at full canvas and can turn out under rudder" do
+    world = boot_ocean_world(Ocean::QualityPreset::Low)
+    ocean = world.resource(Ocean::Simulation)
+    helm = world.resource(Ocean::SailingState)
+    boat = helm.boat || fail("no paraw")
+    60.times { world.frame(1_f32 / 60) }
+    plugin = world.plugin(P3S::Plugin)
+    physics = plugin.physics(boat)
+    body = plugin.body?(boat) || fail("no rigid body")
+    initial = physics.pose(body)
+    bow = initial.orientation.rotate(V.new(0, 0, -1))
+    ocean.waves.wind_dir_x = -bow.x
+    ocean.waves.wind_dir_z = -bow.z
+    Ocean::BuoyancyAndSailingPlugin.board_boat(world).should be_true
+    devices = world.resource(Garnet::Input::Devices)
+    devices.key(Garnet::Input::Key::W, Garnet::Input::Transition::Press)
+    devices.key(Garnet::Input::Key::LeftShift, Garnet::Input::Transition::Press)
+    120.times { world.frame(1_f32 / 60) }
+    helm.wind_efficiency.should eq(0_f32)
+    (physics.pose(body).position - initial.position).dot(bow).should be < 0.75_f32
+    devices.key(Garnet::Input::Key::A, Garnet::Input::Transition::Press)
+    120.times { world.frame(1_f32 / 60) }
+    helm.wind_efficiency.should be > 0.18_f32
+  ensure
+    world.try &.close
+  end
+
+  it "moves the trade wind with place and game time and restores the same air at the same tide phase" do
+    first = Ocean::Simulation.new(Ocean::QualityPreset::Low)
+    second = Ocean::Simulation.new(Ocean::QualityPreset::Ultra)
+    {first, second}.each { |ocean| ocean.configure_scene(TW::Archipelago::ID, TW::Archipelago::SEA) }
+    first.set_focus(620_f32, 120_f32)
+    first.restore_tide(128.0)
+    direction = first.waves.wind_direction
+    first.restore_tide(162.0)
+    (direction - first.waves.wind_direction).length.should be > 0.08
+    second.set_focus(620_f32, 120_f32)
+    second.restore_tide(162.0)
+    second.waves.wind_direction.should eq(first.waves.wind_direction)
+    second.waves.wind_strength.should eq(first.waves.wind_strength)
+    second.set_focus(1060_f32, 120_f32)
+    second.step(0.016_f32)
+    (first.waves.wind_direction - second.waves.wind_direction).length.should be > 0.05
+  end
+
+  it "spills the wind when the sheet is eased too far and fills as Koa hauls in" do
+    world = boot_ocean_world(Ocean::QualityPreset::Low)
+    ocean = world.resource(Ocean::Simulation)
+    helm = world.resource(Ocean::SailingState)
+    boat = helm.boat || fail("no paraw")
+    25.times { world.frame(1_f32 / 60) }
+    plugin = world.plugin(P3S::Plugin)
+    bow = plugin.physics(boat).pose(plugin.body?(boat) || fail("no hull body")).orientation.rotate(V.new(0, 0, -1))
+    ocean.waves.wind_dir_x = -bow.z
+    ocean.waves.wind_dir_z = bow.x
+    Ocean::BuoyancyAndSailingPlugin.board_boat(world)
+    devices = world.resource(Garnet::Input::Devices)
+    devices.key(Garnet::Input::Key::X, Garnet::Input::Transition::Press)
+    75.times { world.frame(1_f32 / 60) }
+    devices.key(Garnet::Input::Key::X, Garnet::Input::Transition::Release)
+    devices.key(Garnet::Input::Key::W, Garnet::Input::Transition::Press)
+    60.times { world.frame(1_f32 / 60) }
+    helm.wind_efficiency.should be < 0.06_f32
+    helm.speed.should be < 1.2_f32
+    devices.key(Garnet::Input::Key::Z, Garnet::Input::Transition::Press)
+    58.times { world.frame(1_f32 / 60) }
+    devices.key(Garnet::Input::Key::Z, Garnet::Input::Transition::Release)
+    90.times { world.frame(1_f32 / 60) }
+    helm.wind_efficiency.should be > 0.65_f32
+    helm.speed.should be > 4_f32
+  ensure
+    world.try &.close
+  end
+
+  it "predicts the actual breaking lip on either beam and closes sooner when heading into the wave" do
+    point = V.new(800, 0, 120)
+    starboard = V.new(0, 0, 1)
+    now = 112.25_f32
+    {-1_f32, 1_f32}.each do |sign|
+      warning = Ocean::Breaker.incoming(point, V.new, starboard * sign, now, 1_f32) || fail("no warning")
+      warning.side.should eq(-sign)
+      warning.eta.should be_close(1.98, 0.06)
+      crest = Ocean::Breaker.new(point.x, point.z, now + warning.eta, 1_f32)
+      crest.height.should be_close(warning.height, 0.03)
+      crest.lip.should be > 0.97
+      closing = Ocean::Breaker.incoming(point, V.new(0, 0, -3), starboard * sign, now, 1_f32)
+      (closing || fail("no warning underway")).eta.should be < warning.eta
+    end
+    Ocean::Breaker.incoming(point, V.new, starboard, now, 0_f32).should be_nil
+    Ocean::Breaker.incoming(point, V.new, V.new(1, 0, 0), now, 1_f32).should be_nil
+  end
+
+  it "breaks in groups along the crest instead of pushing a solid wall of water" do
+    heights = (0..100).map do |i|
+      x = 800_f32 + Ocean::Breaker::DZ * i
+      z = 120_f32 - Ocean::Breaker::DX * i
+      Ocean::Breaker.new(x, z, 117_f32, 1_f32).height
+    end
+    (heights.max - heights.min).should be > 0.4_f32
+    heights.each_cons_pair { |a, b| (a - b).abs.should be < 0.8_f32 }
+  end
+
+  it "raises asymmetric breaking crests as a squall passes, with identical shelter and swell across tiers" do
+    calm = Ocean::WaveField.new
+    gale = Ocean::WaveField.new
+    {calm, gale}.each do |waves|
+      waves.shelf = TW::Archipelago::BALOA.shelf
+      waves.other_shelf = TW::Archipelago::SOLIS.shelf
+    end
+    x, z = 800_f32, 120_f32
+    calm.weather(x, z, 30.0)
+    gale.weather(x, z, 120.0)
+    rough = 0_f32
+    gentle = 0_f32
+    steep = 0
+    crest = 0_f32
+    900.times do |frame|
+      t = frame / 30_f32
+      a = calm.sample(x, z, t)
+      b = gale.sample(x, z, t)
+      b.normal.length.should be_close(1, 0.001)
+      rough += (b.height - gale.base_y) ** 2
+      gentle += (a.height - calm.base_y) ** 2
+      steep += 1 if b.normal.y < 0.75_f32
+      crest = {crest, b.height - gale.base_y}.max
+      {TW::Archipelago::BALOA, TW::Archipelago::SOLIS}.each do |port|
+        berth = port.world(port.berth)
+        calm.sample(berth.x, berth.z, t).should eq(gale.sample(berth.x, berth.z, t))
+      end
+    end
+    rough.should be > gentle * 2.3_f32
+    steep.should be > 14
+    crest.should be > 2.5_f32
+    gale.wind_strength.should be > calm.wind_strength + 0.4_f32
+    gale.weather(x, z, 170.0)
+    gale.sample(x, z, 9_f32).should eq(calm.sample(x, z, 9_f32))
+  end
+
   it "couples Rapier Physics3D bodies to the ocean: floats buoyant barrels, plunges heavy boulders, and sails the paraw boat" do
     world = boot_ocean_world(Ocean::QualityPreset::High)
     begin

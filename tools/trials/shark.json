@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "data": {
+    "mode": "sailing",
+    "player": [800, -0.32, 120],
+    "hull": [800, -0.32, 120],
+    "yaw": -1.5707964,
+    "destination": "solis",
+    "last_port": "baloa",
+    "tide_time": 33,
+    "quality": "Medium",
+    "discovered": ["baloa"],
+    "knots": [],
+    "shark": {
+      "x": 801,
+      "z": 126.5,
+      "side": 1,
+      "hits": 0,
+      "remaining": 26
+    }
+  }
+}

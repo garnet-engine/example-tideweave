@@ -238,6 +238,7 @@ module Garnet::Examples::Tideweave
       property wind_dir_x : Float32
       property wind_dir_z : Float32
       property wind_strength : Float32
+      property squall = Squall.new
       property shelf : Shelf?
       property other_shelf : Shelf?
 
@@ -261,6 +262,30 @@ module Garnet::Examples::Tideweave
         len = ::Math.sqrt((@wind_dir_x * @wind_dir_x + @wind_dir_z * @wind_dir_z).to_f64).to_f32
         return M::Vec3.new(1_f32, 0_f32, 0_f32) if len < 1e-5_f32
         M::Vec3.new(@wind_dir_x / len, 0_f32, @wind_dir_z / len)
+      end
+
+      # A trade wind blows across the channel. Bands of pressure travel
+      # over the chart and repeat continuously at the tide clock wrap.
+      def weather(x : Float32, z : Float32, seconds : Float64) : Nil
+        turn = 2 * ::Math::PI
+        t = seconds / Tide::PERIOD
+        veer = 0.33 * ::Math.sin(turn * (7 * t - x / 845 - z / 1630)) +
+               0.13 * ::Math.sin(turn * (11 * t + x / 620))
+        # Headlands shelter the last approach, where the channel narrows.
+        if @shelf
+          open = exposure(x, z)
+          veer *= 0.12 + 0.88 * open
+        end
+        @wind_dir_x = ::Math.sin(veer).to_f32
+        @wind_dir_z = ::Math.cos(veer).to_f32
+        gust = ::Math.sin(turn * (19 * t - z / 420 + x / 790))
+        ripple = ::Math.sin(turn * (63 * t + x / 290 + z / 130))
+        @squall = Squall.new(seconds)
+        @wind_strength = (1.12 + 0.14 * gust + 0.065 * ripple + 0.70 * storm_at(x, z)).to_f32
+      end
+
+      def storm_at(x : Float32, z : Float32) : Float32
+        @squall.strength(x, z, exposure(x, z))
       end
 
       def offshore_distance(x : Float32, z : Float32) : Float32
@@ -296,10 +321,22 @@ module Garnet::Examples::Tideweave
       def sample(x : Float32, z : Float32, time : Float32) : WaterSample
         distance = offshore_distance(x, z)
         open = smooth((distance - 22_f32) / 300_f32)
+        storm = @squall.strength(x, z, open)
+        return swell(x, z, time, distance, open, storm) if storm <= 0_f32
+        breaker = Breaker.new(x, z, time, storm)
+        base = swell(x - Breaker::DX * breaker.shift, z - Breaker::DZ * breaker.shift, time, distance, open, storm)
+        WaterSample.new(base.height + breaker.height,
+          base.grad_x + Breaker::DX * breaker.slope + Breaker::DZ * breaker.lateral,
+          base.grad_z + Breaker::DZ * breaker.slope - Breaker::DX * breaker.lateral,
+          base.vel_x + Breaker::DX * breaker.orbital,
+          base.vel_z + Breaker::DZ * breaker.orbital)
+      end
+
+      private def swell(x, z, time, distance, open, storm)
         amp_scale = {@swell_amplitude, 0.0_f32}.max * {@wave_scale, 0.2_f32}.max *
-                    swell_mask(x, z, distance) * (1_f32 + 0.92_f32 * open)
+                    swell_mask(x, z, distance) * (1_f32 + 0.92_f32 * open + 0.55_f32 * storm)
         speed_scale = {@swell_speed, 0.1_f32}.max
-        q = (@choppiness * 0.24_f32).clamp(0.0_f32, 0.42_f32)
+        q = ((@choppiness + storm * 0.7_f32) * 0.24_f32).clamp(0.0_f32, 0.42_f32)
 
         # One fixed-point inversion step compensates for Gerstner horizontal shift
         # so CPU vertical queries align accurately with GPU displaced vertices.
@@ -1751,11 +1788,13 @@ module Garnet::Examples::Tideweave
 
       def restore_tide(seconds : Float64) : Nil
         @tide.seek(seconds)
+        @sim_time = @tide.seconds.to_f32
         follow_tide if @tidal
       end
 
       private def follow_tide : Nil
         @waves.base_y = @datum + @tide.height
+        @waves.weather(@focus_x, @focus_z, @tide.seconds)
         # Keep the surface continuous. Re-sample the expensive depth grid
         # in small increments without clearing wakes, foam or splashes.
         if (@waves.base_y - @sampled_datum).abs >= 0.025_f32
@@ -1768,6 +1807,7 @@ module Garnet::Examples::Tideweave
         @datum = @sampled_datum = @waves.base_y = water_y
         @waves.shelf = @waves.other_shelf = nil
         @tidal = scene_id == Archipelago::ID
+        @waves.squall = Squall.new unless @tidal
         follow_tide if @tidal
         if scene_id.includes?("solis")
           @waves.shore_center_x = 0.0_f32
@@ -2042,6 +2082,7 @@ module Garnet::Examples::Tideweave
         params.swe_region = swe_region
         params.shelf = waves.shelf.try(&.uniforms) || StaticArray(Float32, 4).new(0_f32)
         params.other_shelf = waves.other_shelf.try(&.uniforms) || StaticArray(Float32, 4).new(0_f32)
+        params.squall = waves.squall.uniforms
         params.swell_params = StaticArray[
           waves.swell_amplitude,
           waves.swell_speed,

@@ -1,7 +1,7 @@
 require "./chart"
 
 module Garnet::Examples::Tideweave::Archipelago
-  # A course supplies the same three inputs as the keyboard. It never
+  # A course supplies sail and rudder. Koa keeps control of reefing. It never
   # writes a pose or a velocity. The helmsman can take over at any time.
   class Course
     getter destination : Island
@@ -55,7 +55,7 @@ module Garnet::Examples::Tideweave::Archipelago
 
     # Damping against the measured yaw rate prevents a loaded boat from
     # overshooting the next bend. Reef near the berth before tying up.
-    def steer(point : V, bow : V, yaw_rate : Float32, speed : Float32) : Tuple(Float32, Float32, Bool)?
+    def steer(point : V, bow : V, yaw_rate : Float32, speed : Float32) : Tuple(Float32, Float32)?
       distance = Course.range(point, @target)
       last = @leg == 0 || @leg == @points.size - 1
       return if last && distance <= 4.6_f32
@@ -76,7 +76,7 @@ module Garnet::Examples::Tideweave::Archipelago
       rudder = (2.7_f32 * error - 1.75_f32 * yaw_rate).clamp(-1_f32, 1_f32)
       trim = (1.24_f32 - error.abs).clamp(0_f32, 1_f32)
       trim = {trim, ((distance - 2) * 0.18_f32 - speed * 0.24_f32).clamp(-0.7_f32, 1_f32)}.min if last
-      {trim, rudder, !last || distance > 30}
+      {trim, rudder}
     end
   end
 end

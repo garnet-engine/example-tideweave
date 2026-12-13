@@ -14,6 +14,20 @@ private def offshore_ocean
 end
 
 describe "Wildlife in the open channel" do
+  it "requires the jaws to reach the swimmer, including depth, even on the last pass" do
+    hunter = Life::SharkHunt.new(1_f32)
+    victim = WaterPoint.new(800, -0.3, 120)
+    across = WaterPoint.new(0, 0, 1)
+    forward = WaterPoint.new(1, 0, 0)
+    jaws = victim - forward * 1.55_f32
+    {jaws - WaterPoint.new(0, 3, 0), jaws + across * 1.55_f32, victim + forward * 1.76_f32}.each do |point|
+      hunter.swim(point, forward, victim, forward, across, 0_f32, victim, false, 0.05_f32)
+      hunter.bitten?.should be_false
+    end
+    hunter.swim(jaws, forward, victim, forward, across, 0_f32, victim, false, 0.05_f32)
+    hunter.bitten?.should be_true
+  end
+
   it "stays off the pier, approaches a moving hull, keeps pace, breaches and leaves quiet gaps" do
     world = Garnet::World.new
     root = world.spawn
@@ -71,6 +85,98 @@ describe "Wildlife in the open channel" do
     world.count(Life::MarineAnimal).should eq(0)
   ensure
     world.try &.close
+  end
+
+  it "lets a shark ram a stationary flank instead of retreating when the skipper stops" do
+    world = Garnet::World.new
+    root = world.spawn
+    sea = offshore_ocean
+    life = Life::SeaLife.new(1234_u64)
+    here = WaterPoint.new(805, 0, 120)
+    dt = 0.05_f32
+    2200.times do
+      here += WaterPoint.new(0.25, 0, 0)
+      life.update(world, root, sea, here, -1.5707964_f32, 5_f32, dt)
+      break if life.members.first?.try(&.kind) == :shark
+    end
+    shark = life.members.first
+    shark.kind.should eq(:shark)
+    contact = false
+    340.times do
+      life.update(world, root, sea, here, -1.5707964_f32, 0_f32, dt)
+      break if life.members.empty?
+      delta = shark.position - here
+      contact ||= delta.z.abs < 4.5 && delta.x.abs < 2.75 && shark.velocity.z.abs > 4
+    end
+    contact.should be_true
+  ensure
+    world.try &.close
+  end
+
+  it "lets a well-trimmed boat outrun the shark instead of matching every hull speed" do
+    world = Garnet::World.new
+    root = world.spawn
+    sea = offshore_ocean
+    life = Life::SeaLife.new(1234_u64)
+    here = WaterPoint.new(390, 0, 120)
+    dt = 0.05_f32
+    2200.times do
+      here += WaterPoint.new(0.25, 0, 0)
+      life.update(world, root, sea, here, -1.5707964_f32, 5_f32, dt)
+      break if life.members.first?.try(&.kind) == :shark
+    end
+    life.members.first.kind.should eq(:shark)
+    240.times do
+      here += WaterPoint.new(0.40, 0, 0)
+      life.update(world, root, sea, here, -1.5707964_f32, 8_f32, dt)
+    end
+    life.members.size.should eq(0)
+  ensure
+    world.try &.close
+  end
+
+  it "loses interest after two dodged charges or one hard turn that opens a large gap" do
+    {0.48_f32, 0.98_f32}.each do |turn|
+      world = Garnet::World.new
+      root = world.spawn
+      sea = offshore_ocean
+      life = Life::SeaLife.new(1234_u64)
+      here = WaterPoint.new(600, 0, 120)
+      dt = 0.05_f32
+      yaw = -1.5707964_f32
+      engaged = false
+      warnings = 0
+      dodges = 0
+      gap = 0_f32
+      warning = false
+      2500.times do
+        life.update(world, root, sea, here, yaw, 6_f32, dt)
+        if hunt = life.hunt
+          engaged = true
+          hunt.struck?.should be_false
+          if hunt.phase.line_up?
+            warnings += 1 unless warning
+            yaw += dt * hunt.side * turn
+          end
+          warning = hunt.phase.line_up?
+          dodges = hunt.dodges
+          gap = {gap, hunt.gap}.max
+        elsif engaged
+          break
+        end
+        here += WaterPoint.new(-Math.sin(yaw), 0, -Math.cos(yaw)) * (6_f32 * dt)
+      end
+      warnings.should eq(dodges)
+      if turn < 0.5
+        dodges.should eq(2)
+      else
+        gap.should be > 25_f32
+        dodges.should be >= 1
+      end
+      life.members.size.should eq(0)
+    ensure
+      world.try &.close
+    end
   end
 
   it "turns the school together as it skips alongside a straight course" do

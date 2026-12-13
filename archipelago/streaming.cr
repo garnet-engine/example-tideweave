@@ -2,6 +2,7 @@ require "./skyline"
 require "./channel"
 require "./view"
 require "./sea_life"
+require "./weather"
 
 module Garnet::Examples::Tideweave::Archipelago
   @[Garnet::SceneData::Component(id: "tideweave.archipelago", version: 1,
@@ -194,7 +195,9 @@ module Garnet::Examples::Tideweave::Archipelago
     # feet in place while asynchronous construction catches up.
     def hold_landing(world) : Nil
       point = @landing || return
-      if @ready && supported?(world, point)
+      # Respawning can request a landing after this tick's stream update.
+      # Readiness from the previous (offshore) cell cannot release Koa.
+      if @ready && Course.range(@focus, point) < 0.1_f32 && supported?(world, point)
         @landing = nil
       else
         @ready = false
@@ -327,11 +330,15 @@ module Garnet::Examples::Tideweave::Archipelago
         state.hold_landing(ecs)
       end
       view = View.new
+      weather = Weather.new
       watch_sea_life(world, state)
       world.schedule.add(:post_update, order: 55, name: "tideweave.world.view") do |ecs, seconds|
         next unless state.active?
         view.update(ecs, state, seconds)
-        ecs.resource?(Ocean::Simulation).try { |ocean| Channel.animate(ecs, ocean) }
+        if ocean = ecs.resource?(Ocean::Simulation)
+          Channel.animate(ecs, ocean)
+          weather.update(ecs, state, ocean)
+        end
       end
       journal = world.resource(Journal) { Journal.new }
       world.schedule.add(:post_update, order: 22, name: "tideweave.world.journal") do |ecs, seconds|
@@ -368,18 +375,48 @@ module Garnet::Examples::Tideweave::Archipelago
       scene = Garnet::Scene.new
       world.schedule.add(:post_update, order: 48, name: "tideweave.world.sea_life") do |ecs, seconds|
         helm = ecs.resource(Ocean::SailingState)
-        if helm.boarded? && state.active? && !ecs.resource(Encounter::TurnRibbon).active?
+        swim = ecs.resource(Ocean::SwimState)
+        at_sea = helm.aboard? || swim.swimming? || swim.climbing?
+        if at_sea && !helm.lost? && state.active? && !ecs.resource(Encounter::TurnRibbon).active?
           if (boat = helm.boat) && !boat.dead?
-            # Physics owns the hull's pose. Transform3D only scales its model.
             point = scene.world_position_3d(boat)
-            ecs.defer do
-              wildlife.update(ecs, state.root, ecs.resource(Ocean::Simulation), point, helm.heading, helm.speed, seconds)
-            end
+            ecs.defer { encounter(ecs, state, wildlife, helm, swim, point, seconds) }
           end
         elsif !wildlife.members.empty?
           ecs.defer { wildlife.clear }
         end
       end
+    end
+
+    private def encounter(world, state, wildlife, helm, swim, hull, seconds)
+      # The flipbook is anchored at Koa's feet. Test contact at chest
+      # height until Koa reaches the dry half of a climb.
+      exposed = swim.swimming? || (swim.climbing? && swim.climb_elapsed < 0.24_f32)
+      victim = swim.position + V.new(0, -Ocean::SwimmingPlugin::SWIM_WATER_OFF_Y - 0.35_f32, 0) if exposed
+      safe = !helm.boarded? && !exposed
+      sea = world.resource(Ocean::Simulation)
+      wildlife.update(world, state.root, sea, victim || hull, helm.heading, helm.speed, seconds, victim: victim, safe: safe)
+      hunt = wildlife.hunt || return
+      # The chart leaves time running and takes the helm keys. Give
+      # them back at the start of the warning, while a turn still works.
+      world.resource(Journal).chart_open = false if hunt.immediate_danger?(exposed)
+      if hunt.bitten? && victim
+        lose_swimmer(world, helm, swim, wildlife)
+      elsif hunt.struck? && helm.boarded?
+        helm.struck(hunt.side, hunt.hits)
+        sea.queue_impulse(Ocean::WaterImpulse.new(hull.x, hull.z, 0_f32, -2.7_f32, 0_f32, 0.85_f32, 1.4_f32))
+      end
+    end
+
+    private def lose_swimmer(world, helm, swim, wildlife)
+      helm.stop_helm
+      helm.boarded = false
+      helm.lost = true
+      swim.reset_to_land
+      wildlife.clear
+      book = world.resource(Journal)
+      book.chart_open = false
+      book.dirty = true
     end
 
     def close(world : Garnet::World) : Nil

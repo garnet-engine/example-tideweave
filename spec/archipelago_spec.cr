@@ -181,12 +181,59 @@ private def node_in_world(world : Garnet::World, id : String) : Garnet::Entity?
   nil
 end
 
+# Check the rendered quad after parent transforms, billboarding and the
+# camera pass. A hull-aligned sprite can look fine from directly astern.
+private def check_sailor_plane(world, boat, anchor)
+  scene = Garnet::Scene.new
+  camera = world.first?(AC::CameraFollow3D).try(&.first) || fail("no camera")
+  character = boat.children.find(&.has_component?(AC::Flipbook3D)) || fail("no helm sprite")
+  frame = scene.extract_3d(character, camera, Garnet::Graphics::RenderTarget.new(640, 360))
+  frame.draws.size.should eq(1)
+  quad = frame.draws.first.transform
+  view = scene.camera_world_3d(camera).inverse_affine_3d? || fail("singular camera")
+  {AV.new(1, 0, 0), AV.new(0, 1, 0)}.each do |axis|
+    ((view * quad).transform_direction(axis) - axis).length.should be < 0.001_f32
+  end
+  sprite = character[AC::Flipbook3D]
+  pose = AT::Paraw::Pose.new(sprite.row, sprite.frame)
+  bottom = (72 - pose.pivot) * sprite.height / 72
+  pivot = quad.transform_point(AV.new(0, bottom, 0))
+  expected = scene.world_transform_3d(boat).transform_point(anchor)
+  (pivot - expected).length.should be < 0.001_f32
+end
+
 private def tap_helm(world, key)
   devices = world.resource(Garnet::Input::Devices)
   devices.key(key, Garnet::Input::Transition::Press)
   world.frame(1_f32 / 60)
   devices.key(key, Garnet::Input::Transition::Release)
   world.frame(1_f32 / 60)
+end
+
+private def outrun_shark?(life, state, full)
+  hunt = life.hunt || return false
+  (full || hunt.gap < 9) && !hunt.phase.leave? && !hunt.charging? && state.storm < 0.35_f32
+end
+
+# Following the buoys is not a guarantee of a fast reach. If a shark
+# still lines up a run, turn away under bare poles, coast past the
+# intercept and use the course key to rejoin the marked passage.
+private def evade_on_passage(world, state, hunt, evading)
+  keys = world.resource(Garnet::Input::Devices).keyboard
+  if hunt && hunt.charging?
+    turn = hunt.side > 0 ? Garnet::Input::Key::A : Garnet::Input::Key::D
+    steer = hunt.phase.line_up? && hunt.elapsed < 0.8_f32
+    set_helm_key(world, turn, steer) if keys.held?(turn) != steer
+    return true
+  end
+  if evading
+    {Garnet::Input::Key::A, Garnet::Input::Key::D}.each do |key|
+      set_helm_key(world, key, false) if keys.held?(key)
+    end
+    tap_helm(world, Garnet::Input::Key::F)
+    state.course.should_not be_nil
+  end
+  false
 end
 
 private def sail_to(world, destination)
@@ -202,10 +249,21 @@ private def sail_to(world, destination)
   offshore = false
   life = world.resource(AW::SeaLife)
   alongside = Set(Symbol).new
+  full = false
+  evading = false
   # Six actual fixed Rapier steps per rendered frame. Passing this test
   # requires wind, thrust and rudder input in both directions.
   4800.times do |frame|
+    # Raise sail to escape a pursuing shark in fair weather, then reef
+    # before the next squall. Take the helm for a committed attack.
+    evading = evade_on_passage(world, state, life.hunt, evading)
+    run = outrun_shark?(life, state, full)
+    if run != full
+      set_helm_key(world, Garnet::Input::Key::LeftShift, run)
+      full = run
+    end
     world.frame(0.1_f32)
+    state.full_sail?.should be_true if full
     pose = physics.pose(hull)
     point = pose.position
     (point - previous).length.should be < 2.6_f32
@@ -225,7 +283,7 @@ private def sail_to(world, destination)
     if ENV["TIDEWEAVE_TRACE"]? && frame % 250 == 0
       STDERR.puts "#{frame // 10}s for #{destination.id} at #{point}, #{state.speed.round(2)} m/s"
     end
-    break if state.course.nil?
+    break if !evading && state.course.nil?
   end
   offshore.should be_true
   alongside.should eq(Set{:shoal, :shark})
@@ -269,6 +327,31 @@ private def walk_route(world, island, waypoints)
       point = reference = koa[AC::Transform3D].position
     end
   end
+end
+
+private def launch_in_squall(world, yaw = -1.5707964_f32)
+  state = world.resource(AT::Ocean::SailingState)
+  boat = state.boat || fail("no paraw")
+  sea = world.resource(AT::Ocean::Simulation)
+  point = AV.new(800, AW::SEA, 120)
+  state.launch_yaw = yaw
+  sea.set_focus(point.x, point.z)
+  # Approach a breaking group with enough time to set the sail. At
+  # (800, 120) the first crest now crosses the hull at about 114.2 s.
+  sea.restore_tide(113.35)
+  plugin = world.plugin(Garnet::Physics3D::Scene::Plugin)
+  physics = plugin.physics(boat)
+  hull = plugin.body?(boat) || fail("no hull")
+  physics.teleport(hull, point, Garnet::Math::Quaternion.axis_angle(AV.new(0, 1, 0), yaw))
+  physics.velocity(hull, AV.new)
+  physics.angular_velocity(hull, AV.new)
+  AT::Ocean::BuoyancyAndSailingPlugin.board_boat(world).should be_true
+  3.times { world.frame(1_f32 / 60) }
+  {state, physics, hull}
+end
+
+private def set_helm_key(world, key, down = true)
+  world.resource(Garnet::Input::Devices).key(key, down ? Garnet::Input::Transition::Press : Garnet::Input::Transition::Release)
 end
 
 describe "Tideweave continuous world" do
@@ -428,6 +511,587 @@ describe "Tideweave continuous world" do
     world.try &.close
   end
 
+  it "rolls a broadside paraw under full canvas and holds the inverted hull for rescue" do
+    world = voyage_world
+    state, physics, hull = launch_in_squall(world)
+    set_helm_key(world, Garnet::Input::Key::W)
+    set_helm_key(world, Garnet::Input::Key::LeftShift)
+    heel = [] of Float32
+    boat = state.boat || fail("no boat")
+    observed = false
+    600.times do
+      world.frame(1_f32 / 60)
+      heel << state.heel_degrees.abs.to_f32
+      if !observed && heel.last > 55 && state.boarded?
+        check_sailor_plane(world, boat, AV.new(0, 0.897, 0.91))
+        observed = true
+      end
+      break unless state.boarded?
+    end
+    observed.should be_true
+    state.boarded?.should be_false
+    # Koa and the topsides should be visibly out of balance for a
+    # moment before the mast hits the water, even at the steepest lip.
+    heel.count { |degrees| 25 < degrees < 90 }.should be >= 28
+    heel.each_cons_pair { |a, b| (b - a).abs.should be < 4.0 }
+    state.course.should be_nil
+    world.resource(AT::Ocean::SwimState).swimming?.should be_true
+    120.times { world.frame(0.05_f32) }
+    physics.pose(hull).orientation.rotate(AV.new(0, 1, 0)).y.should be < -0.75_f32
+    AT::Ocean::BuoyancyAndSailingPlugin.board_boat(world).should be_false
+  ensure
+    world.try &.close
+  end
+
+  it "can take breakers bow first and can cross them under reduced sail" do
+    {0_f32, -1.5707964_f32}.each do |yaw|
+      world = voyage_world
+      state, physics, hull = launch_in_squall(world, yaw)
+      set_helm_key(world, Garnet::Input::Key::W)
+      set_helm_key(world, Garnet::Input::Key::LeftShift) if yaw.zero?
+      200.times do
+        world.frame(0.05_f32)
+        physics.pose(hull).orientation.rotate(AV.new(0, 1, 0)).y.should be > 0.2_f32
+      end
+      state.boarded?.should be_true
+    ensure
+      world.try &.close
+    end
+  end
+
+  it "requires a climb, a rope, a crossing to the opposite side and a sustained lean before reboarding" do
+    world = voyage_world
+    state, physics, hull = launch_in_squall(world)
+    set_helm_key(world, Garnet::Input::Key::W)
+    set_helm_key(world, Garnet::Input::Key::LeftShift)
+    200.times do
+      world.frame(0.05_f32)
+      break unless state.boarded?
+    end
+    state.boarded?.should be_false
+    set_helm_key(world, Garnet::Input::Key::W, false)
+    set_helm_key(world, Garnet::Input::Key::LeftShift, false)
+    24.times { world.frame(0.05_f32) }
+    swim = world.resource(AT::Ocean::SwimState)
+    koa = world.first?(AC::CharacterController3D).try(&.first) || fail("no Koa")
+    boat = state.boat || fail("no paraw")
+    sprite = boat.children.find(&.has_component?(AC::Flipbook3D)) || fail("no sailing flipbook")
+    tap_helm(world, Garnet::Input::Key::E)
+    swim.climbing?.should be_true
+    koa[AC::Flipbook3D].texture_asset.should eq("char_koa_climb.png")
+    koa[AC::Billboard3D].upright?.should be_false
+    15.times do
+      world.frame(0.05_f32)
+      sprite[AC::Visibility].visible?.should eq(state.righting.on_keel?)
+      koa[AC::Visibility].visible?.should eq(!state.righting.on_keel?)
+    end
+    swim.in_water_mode?.should be_false
+    state.boarded?.should be_false
+    state.righting.stage.keel?.should be_true
+    sprite[AC::Flipbook3D].row.should eq(AT::Paraw::Pose::BALANCE)
+    dir = state.righting.side > 0 ? Garnet::Input::Key::A : Garnet::Input::Key::D
+    wrong = dir.a? ? Garnet::Input::Key::D : Garnet::Input::Key::A
+    set_helm_key(world, dir)
+    set_helm_key(world, Garnet::Input::Key::Space)
+    45.times { world.frame(0.05_f32) }
+    state.righting.stage.keel?.should be_true
+    set_helm_key(world, dir, false)
+    set_helm_key(world, wrong)
+    tap_helm(world, Garnet::Input::Key::E)
+    42.times { world.frame(0.05_f32) }
+    state.righting.stage.rope?.should be_true
+    sprite[AC::Flipbook3D].row.should eq(AT::Paraw::Pose::WALK)
+    physics.pose(hull).orientation.rotate(AV.new(0, 1, 0)).y.should be < -0.70_f32
+    set_helm_key(world, wrong, false)
+    set_helm_key(world, Garnet::Input::Key::Space, false)
+    set_helm_key(world, dir)
+    35.times { world.frame(0.05_f32) }
+    set_helm_key(world, dir, false)
+    state.righting.stage.rope?.should be_true
+    physics.pose(hull).orientation.rotate(AV.new(0, 1, 0)).y.should be < -0.70_f32
+    set_helm_key(world, Garnet::Input::Key::Space)
+    4.times { world.frame(0.05_f32) }
+    state.righting.stage.rope?.should be_true
+    sprite[AC::Flipbook3D].row.should eq(AT::Paraw::Pose::LEAN)
+    sprite[AC::Flipbook3D].frame.should be > 0
+    check_sailor_plane(world, boat, state.righting.foot)
+    80.times do
+      world.frame(0.05_f32)
+      break unless state.righting.inverted?
+    end
+    set_helm_key(world, Garnet::Input::Key::Space, false)
+    state.righting.inverted?.should be_false
+    swim.swimming?.should be_true
+    koa[AC::Visibility].visible?.should be_true
+    sprite[AC::Visibility].visible?.should be_false
+    koa[AC::Flipbook3D].texture_asset.should eq("char_koa_swim.png")
+    22.times { world.frame(0.05_f32) }
+    physics.pose(hull).orientation.rotate(AV.new(0, 1, 0)).y.should be > 0.6_f32
+    tap_helm(world, Garnet::Input::Key::E)
+    14.times { world.frame(0.05_f32) }
+    state.boarded?.should be_true
+    swim.in_water_mode?.should be_false
+  ensure
+    world.try &.close
+  end
+
+  it "resumes on the inverted hull with the rope across, then lets Koa bail out and climb back" do
+    dir = Path[Dir.tempdir] / "tideweave-#{Random::Secure.hex(8)}"
+    storage = Garnet::Storage.new("tideweave-test", root: dir)
+    initial = AW::Voyage.new
+    initial.player = initial.hull = {830_f32, 0.4_f32, 126_f32}
+    initial.mode = "rope"
+    initial.yaw = 1.46_f32
+    initial.quality = "Low"
+    initial.knots = ["wood"]
+    json = JSON.parse(initial.to_json).as_h
+    json["capsized"] = JSON::Any.new(true)
+    json["side"] = JSON::Any.new(-1.0)
+    json["crossing"] = JSON::Any.new(1.0)
+    json["sheet"] = JSON::Any.new(46.0)
+    record = AW::Voyage.from_json(json.to_json)
+    record.valid?.should be_true
+    storage.saves(AW::Voyage, version: 1).save("voyage", record)
+    world = voyage_world(storage)
+    wait_for_map(world)
+    helm = world.resource(AT::Ocean::SailingState)
+    helm.rig.sheet.should be_close(46, 0.01)
+    helm.righting.taut?.should be_true
+    helm.righting.side.should eq(-1_f32)
+    helm.boarded?.should be_false
+    helm.heel_degrees.abs.should be > 140
+    16.times { world.frame(0.05_f32) }
+    eye = world.first?(AC::CameraFollow3D, AC::Transform3D).try(&.[2].position) || fail("no camera")
+    (eye - world.resource(AW::State).focus).length.should be < 15_f32
+    book = world.resource(AW::Journal)
+    snapshot = AW::Voyage.capture(world, book) || fail("no saved voyage")
+    snapshot.mode.should eq("rope")
+    snapshot.valid?.should be_true
+    tap_helm(world, Garnet::Input::Key::G)
+    16.times { world.frame(0.05_f32) }
+    helm.righting.stage.overboard?.should be_true
+    world.resource(AT::Ocean::SwimState).swimming?.should be_true
+    tap_helm(world, Garnet::Input::Key::Space)
+    16.times { world.frame(0.05_f32) }
+    helm.righting.stage.keel?.should be_true
+    book.knots.should contain("wood")
+    json["crossing"] = JSON::Any.new(1.2)
+    AW::Voyage.from_json(json.to_json).valid?.should be_false
+    json["crossing"] = JSON::Any.new(0.5)
+    json["capsized"] = JSON::Any.new(false)
+    AW::Voyage.from_json(json.to_json).valid?.should be_false
+  ensure
+    world.try &.close
+    FileUtils.rm_rf(dir) if dir
+  end
+
+  it "carries shark pursuit past a dive overboard and returns a lost swimmer and boat to the last pier" do
+    world = voyage_world
+    helm, physics, hull = launch_in_squall(world)
+    sea = world.resource(AT::Ocean::Simulation)
+    sea.restore_tide(30.0)
+    wildlife = world.resource(AW::SeaLife)
+    here = physics.pose(hull).position
+    book = world.resource(AW::Journal)
+    book.knots << "marsh"
+    2000.times do
+      wildlife.update(world, world.resource(AW::State).root, sea, here, helm.heading, 5_f32, 0.05_f32)
+      break if wildlife.members.first?.try(&.kind) == :shark
+    end
+    shark = wildlife.members.first
+    shark.kind.should eq(:shark)
+    tap_helm(world, Garnet::Input::Key::G)
+    world.resource(AT::Ocean::SwimState).swimming?.should be_true
+    offset = world.resource(AT::Ocean::SwimState).position - here
+    offset.dot(AV.new(::Math.cos(helm.heading), 0, -::Math.sin(helm.heading))).should be > 2.55_f32
+    wildlife.members.first?.try(&.kind).should eq(:shark)
+    240.times { world.frame(0.05_f32) }
+    snapshot = AW::Voyage.capture(world, book) || fail("no loss record")
+    snapshot.mode.should eq("lost")
+    snapshot.valid?.should be_true
+    tap_helm(world, Garnet::Input::Key::Enter)
+    wait_for_map(world)
+    koa = world.first?(AC::CharacterController3D).try(&.first) || fail("no Koa")
+    (koa[AC::Transform3D].position - AW::BALOA.dock).length.should be < 0.55_f32
+    AW::Course.range(physics.pose(hull).position, AW::BALOA.berth).should be < 0.5_f32
+    world.resource(AT::Ocean::SwimState).in_water_mode?.should be_false
+    book.knots.should contain("marsh")
+    wildlife.members.size.should eq(0)
+    tap_helm(world, Garnet::Input::Key::E)
+    helm.boarded?.should be_true
+  ensure
+    world.try &.close
+  end
+
+  it "escapes a pursuit by setting full sail on a reach or turning the actual rudder on the warning" do
+    {true, false}.each do |full|
+      world = voyage_world
+      helm, physics, hull = launch_in_squall(world)
+      sea = world.resource(AT::Ocean::Simulation)
+      sea.restore_tide(33.0)
+      life = world.resource(AW::SeaLife)
+      life.resume = AW::SharkTrail.new(801_f32, 126.5_f32, 1_f32, 0, 25_f32)
+      set_helm_key(world, Garnet::Input::Key::W)
+      set_helm_key(world, Garnet::Input::Key::LeftShift) if full
+      turn = nil
+      peak = 0_f32
+      dodges = 0
+      disengaged = false
+      450.times do |i|
+        world.frame(0.05_f32)
+        chase = life.hunt || break
+        peak = {peak, helm.speed}.max
+        chase.hits.should eq(0)
+        dodges = chase.dodges
+        if chase.phase.leave?
+          disengaged = true
+          break
+        end
+        # Read the same wind or charge cue the player sees at 5 Hz.
+        next unless i % 4 == 0
+        target = if full
+                   if helm.rig.bearing < -119
+                     Garnet::Input::Key::A
+                   elsif helm.rig.bearing > -103
+                     Garnet::Input::Key::D
+                   end
+                 elsif chase.phase.line_up?
+                   chase.side > 0 ? Garnet::Input::Key::A : Garnet::Input::Key::D
+                 end
+        next if turn == target
+        if key = turn
+          set_helm_key(world, key, false)
+        end
+        set_helm_key(world, target) if target
+        turn = target
+      end
+      disengaged.should be_true
+      helm.boarded?.should be_true
+      physics.pose(hull).orientation.rotate(AV.new(0, 1, 0)).y.should be > 0.6_f32
+      if full
+        peak.should be > AW::SharkHunt::PACE
+      else
+        dodges.should be >= 1
+      end
+    ensure
+      world.try &.close
+    end
+  end
+
+  it "brings the helm back into view before an attack can land while reading the chart" do
+    world = voyage_world
+    helm, _, _ = launch_in_squall(world)
+    world.resource(AT::Ocean::Simulation).restore_tide(33.0)
+    life = world.resource(AW::SeaLife)
+    life.resume = AW::SharkTrail.new(801_f32, 126.5_f32, 1_f32, 0, 25_f32)
+    book = world.resource(AW::Journal)
+    book.chart_open = true
+    90.times do
+      world.frame(0.05_f32)
+      break if life.hunt.try(&.charging?)
+    end
+    helm.boarded?.should be_true
+    life.hunt.try(&.phase.line_up?).should be_true
+    book.chart_open?.should be_false
+    set_helm_key(world, Garnet::Input::Key::A)
+    world.frame(0.05_f32)
+    helm.steer.should_not eq(0)
+  ensure
+    world.try &.close
+  end
+
+  it "transfers a series of undefended side strikes to the actual hull until Koa is overboard" do
+    world = voyage_world
+    helm, physics, hull = launch_in_squall(world)
+    sea = world.resource(AT::Ocean::Simulation)
+    sea.restore_tide(30.0)
+    wildlife = world.resource(AW::SeaLife)
+    here = physics.pose(hull).position
+    2000.times do
+      wildlife.update(world, world.resource(AW::State).root, sea, here, helm.heading, 5_f32, 0.05_f32)
+      break if wildlife.members.first?.try(&.kind) == :shark
+    end
+    560.times do
+      world.frame(0.05_f32)
+      break if helm.righting.inverted?
+    end
+    helm.righting.inverted?.should be_true
+    world.resource(AT::Ocean::SwimState).swimming?.should be_true
+    16.times { world.frame(0.05_f32) }
+    tap_helm(world, Garnet::Input::Key::E)
+    120.times { world.frame(0.05_f32) }
+    helm.righting.on_keel?.should be_true
+    AW::Voyage.capture(world, world.resource(AW::Journal)).try(&.mode).should eq("keel")
+  ensure
+    world.try &.close
+  end
+
+  it "reloads a live shark by position, renews the warning and does not forget the home port on reversing course" do
+    dir = Path[Dir.tempdir] / "tideweave-#{Random::Secure.hex(8)}"
+    storage = Garnet::Storage.new("tideweave-test", root: dir)
+    initial = AW::Voyage.new
+    initial.player = initial.hull = {842_f32, 0_f32, 120_f32}
+    initial.mode = "sailing"
+    initial.yaw = -1.5707964_f32
+    initial.quality = "Low"
+    json = JSON.parse(initial.to_json).as_h
+    json["last_port"] = JSON::Any.new("solis")
+    json["shark"] = JSON.parse(%({"x":843.0,"z":126.5,"side":1.0,"hits":1,"remaining":18.0}))
+    record = AW::Voyage.from_json(json.to_json)
+    record.valid?.should be_true
+    storage.saves(AW::Voyage, version: 1).save("voyage", record)
+    world = voyage_world(storage)
+    # Inspect the restored chase on the simulation clock. Waiting for
+    # all distant scenery jobs can advance the shark past its warning.
+    6.times { world.frame(1_f32 / 60) }
+    life = world.resource(AW::SeaLife)
+    life.members.size.should eq(1)
+    animal = life.members.first
+    AW::Course.range(animal.position, AV.new(843, 0, 126.5)).should be < 2
+    life.hunt.try(&.hits).should eq(1)
+    life.hunt.try(&.phase.stalk?).should be_true
+    tap_helm(world, Garnet::Input::Key::R)
+    helm = world.resource(AT::Ocean::SailingState)
+    helm.last_port.should eq(AW::SOLIS)
+    capture = AW::Voyage.capture(world, world.resource(AW::Journal)) || fail("missing encounter")
+    remaining = capture.shark.try(&.remaining) || fail("no pursuit saved")
+    remaining.should be_close(18 - capture.tide_time, 0.15)
+    72.times { world.frame(0.05_f32) }
+    life.hunt.try(&.phase.line_up?).should be_true
+    life.hunt.try(&.hits).should eq(1)
+    tap_helm(world, Garnet::Input::Key::G)
+    120.times { world.frame(0.05_f32) }
+    helm.lost?.should be_true
+    tap_helm(world, Garnet::Input::Key::Enter)
+    wait_for_map(world)
+    boat = helm.boat || fail("no boat")
+    AW::Course.range(Garnet::Scene.new.world_position_3d(boat), AW::SOLIS.world(AW::SOLIS.berth)).should be < 0.6_f32
+    helm.destination.should eq(AW::BALOA)
+  ensure
+    world.try &.close
+    FileUtils.rm_rf(dir) if dir
+  end
+
+  it "anchors the tiller, sheet and rope to visible pixels in every held pose" do
+    path = File.join(AT::GameFiles::ROOT, "assets", AT::Paraw::Crew::SHEET)
+    sheet = File.open(path) { |io| Garnet::Graphics::STBDecoder.new.decode(io) }
+    cell = AT::Paraw::Pose::SIZE
+    sprite = AT::Paraw::Crew.sprite
+    sheet.width.should eq(sprite.columns * cell)
+    sheet.height.should eq(sprite.rows * cell)
+    pixels = sheet.bytes
+    sprite.rows.times do |row|
+      sprite.columns.times do |frame|
+        pose = AT::Paraw::Pose.new(row, frame)
+        alpha = ->(x : Int32, y : Int32) {
+          pixels[(row * cell + y) * sheet.row_stride + 4 * (frame * cell + x) + 3]
+        }
+        cell.times.any? { |x| alpha.call(x, pose.pivot) == 255 }.should be_true
+        next if row == AT::Paraw::Pose::BALANCE
+        {pose.grip, pose.tiller}.each { |point| alpha.call(*point).should eq(255) }
+      end
+    end
+  end
+
+  it "keeps both hands on the inboard side of the feet when leaning out on either rail" do
+    world = Garnet::World.new
+    screen = Garnet::Math::Mat4.identity.rotate_z(Math::PI.to_f32)
+    actor = world.spawn(AC::Transform3D.new, AC::Visibility.new(false), AT::Paraw::Crew.sprite)
+    crew = AT::Paraw::Crew.new
+    helm = AT::Ocean::SailingState.new
+    rope = helm.righting
+    {-1_f32, 1_f32}.each do |side|
+      rope.capsize(side)
+      rope.climb
+      rope.grab
+      rope.move = -side
+      rope.brace = true
+      54.times { rope.leverage(0.05_f32) }
+      rope.lean.should eq(1_f32)
+      crew.update(actor, helm, AV.new, 0_f32, screen)
+      sprite = actor[AC::Flipbook3D]
+      sprite.texture_asset.should eq("char_koa_sail.png")
+      sprite.flip_x?.should eq(side < 0)
+      sprite.frame.should eq(7)
+      (crew.grip - crew.tiller).length.should be < 0.18_f32
+      {crew.grip, crew.tiller}.each do |hand|
+        ((rope.foot.x - hand.x) * side).should be > 0.10_f32
+        (rope.foot.y - hand.y).should be > 0.9_f32
+      end
+    end
+  ensure
+    world.try &.close
+  end
+
+  it "faces the knot, bends to it and raises it with both hands before walking backwards" do
+    world = Garnet::World.new
+    screen = Garnet::Math::Mat4.identity.rotate_z(Math::PI.to_f32)
+    {-1_f32, 1_f32}.each do |side|
+      actor = world.spawn(AC::Transform3D.new, AC::Visibility.new(false), AT::Paraw::Crew.sprite)
+      crew = AT::Paraw::Crew.new
+      helm = AT::Ocean::SailingState.new
+      rope = helm.righting
+      rope.capsize(side)
+      rope.climb
+      crew.update(actor, helm, AV.new, 0_f32, screen)
+      actor[AC::Flipbook3D].flip_x?.should eq(side > 0)
+      rope.grab
+      crew.update(actor, helm, AV.new, 0.1_f32, screen)
+      crew.update(actor, helm, AV.new, 0.31_f32, screen)
+      (crew.grip - AV.new(0, -0.18, 0.32)).length.should be < 0.04_f32
+      crew.update(actor, helm, AV.new, 0.7_f32, screen)
+      (rope.foot.y - crew.grip.y).should be > 1_f32
+      actor[AC::Flipbook3D].flip_x?.should eq(side < 0)
+      actor[AC::Flipbook3D].row.should eq(AT::Paraw::Pose::WALK)
+    end
+  ensure
+    world.try &.close
+  end
+
+  it "keeps Koa a lit pixel sprite while sitting, trimming and stepping ashore" do
+    world = voyage_world
+    wait_for_map(world)
+    boat = world.resource(AT::Ocean::SailingState).boat || fail("no boat")
+    koa = world.first?(AC::CharacterController3D).try(&.first) || fail("no Koa")
+    AT::Ocean::BuoyancyAndSailingPlugin.board_boat(world)
+    18.times do
+      world.frame(1_f32 / 60)
+      check_sailor_plane(world, boat, AV.new(0, 0.897, 0.91))
+    end
+    crew = boat.children.find(&.has_component?(AC::Flipbook3D)) || fail("missing crew sprite")
+    crew[AC::Visibility].visible?.should be_true
+    koa[AC::Visibility].visible?.should be_false
+    seated = crew[AC::Flipbook3D]
+    seated.texture_asset.should eq("char_koa_sail.png")
+    seated.height.should eq(koa[AC::Flipbook3D].height)
+    seated.width.should eq(koa[AC::Flipbook3D].width)
+    crew[AC::Drawables3D].size.should eq(1)
+    crew[AC::Drawables3D].each do |sprite|
+      sprite.skin.should be_nil
+      sprite.mesh.positions.to_a.size.should eq(12)
+      sprite.material.alpha.cutout?.should be_true
+      sprite.material.sampler.mag.nearest?.should be_true
+      sprite.material.texture.should_not be_nil
+    end
+    set_helm_key(world, Garnet::Input::Key::Z)
+    15.times { world.frame(1_f32 / 60) }
+    crew[AC::Flipbook3D].uv_bounds.should_not eq(seated.uv_bounds)
+    u, _, _, v = crew[AC::Flipbook3D].uv_bounds
+    crew[AC::Drawables3D].each do |sprite|
+      sprite.mesh.uvs.try(&.to_a.first(2)).should eq([u, v])
+    end
+    set_helm_key(world, Garnet::Input::Key::A)
+    world.frame(1_f32 / 60)
+    crew[AC::Flipbook3D].row.should eq(2)
+    set_helm_key(world, Garnet::Input::Key::A, false)
+    set_helm_key(world, Garnet::Input::Key::D)
+    world.frame(1_f32 / 60)
+    crew[AC::Flipbook3D].row.should eq(0)
+    set_helm_key(world, Garnet::Input::Key::G)
+    world.frame(1_f32 / 60)
+    crew[AC::Visibility].visible?.should be_false
+    koa[AC::Visibility].visible?.should be_true
+    koa[AC::Flipbook3D].texture_asset.should eq("char_koa_walk.png")
+  ensure
+    world.try &.close
+  end
+
+  it "skins only the sail, which reefs, fills and swings under sheet control" do
+    world = voyage_world
+    helm = world.resource(AT::Ocean::SailingState)
+    boat = helm.boat || fail("no boat")
+    koa = world.first?(AC::CharacterController3D).try(&.first) || fail("no Koa")
+    AT::Ocean::BuoyancyAndSailingPlugin.board_boat(world)
+    6.times { world.frame(1_f32 / 60) }
+    koa[AC::Visibility].visible?.should be_false
+    shapes = -> {
+      meshes = [] of Array(AV)
+      boat.children.each do |part|
+        next unless draws = part[AC::Drawables3D]?
+        draws.each do |draw|
+          next unless pose = draw.skin
+          positions = draw.mesh.positions.to_a
+          pose.deform!(positions)
+          points = [] of AV
+          positions.each_slice(3) { |vertex| points << draw.transform.transform_point(AV.new(vertex[0], vertex[1], vertex[2])) }
+          points.all?(&.finite?).should be_true
+          meshes << points
+        end
+      end
+      meshes
+    }
+    reefed = shapes.call
+    reefed.size.should eq(1)
+    reefed.max_of(&.max_of(&.y)).should be < 3.4
+    set_helm_key(world, Garnet::Input::Key::W)
+    set_helm_key(world, Garnet::Input::Key::LeftShift)
+    36.times { world.frame(1_f32 / 60) }
+    full = shapes.call
+    full.max_of(&.max_of(&.y)).should be > 5.4
+    full.size.should eq(1)
+    set_helm_key(world, Garnet::Input::Key::X)
+    25.times { world.frame(1_f32 / 60) }
+    eased = shapes.call
+    (eased.max_of(&.max_of(&.x)) - full.max_of(&.max_of(&.x))).abs.should be > 0.4
+    AT::Ocean::BuoyancyAndSailingPlugin.toggle_board(world)
+    2.times { world.frame(1_f32 / 60) }
+    koa[AC::Visibility].visible?.should be_true
+    shapes.call.size.should eq(1)
+  ensure
+    world.try &.close
+  end
+
+  it "blends the fog into the sky above the horizon only during rain" do
+    world = voyage_world
+    launch_in_squall(world)
+    bank = nil
+    world.query(AC::Drawables3D) do |entity, draws|
+      draws.each do |draw|
+        next if draw.skin || !draw.material.unlit? || !draw.material.alpha.blend?
+        next unless colors = draw.mesh.colors
+        next unless draw.mesh.positions.to_a.max > 100
+        opacity = colors.to_a.each_slice(4).map(&.last).to_a
+        opacity.min.should eq(0)
+        opacity.max.should eq(1)
+        opacity.any? { |a| 0.1 < a < 0.9 }.should be_true
+        bank = entity
+      end
+    end
+    mist = bank || fail("missing soft edge between the storm and sky")
+    world.resource(AT::Ocean::Simulation).restore_tide(36.0)
+    5.times { world.frame(1_f32 / 60) }
+    mist[AC::Visibility].visible?.should be_false
+  ensure
+    world.try &.close
+  end
+
+  it "dims the sky, shortens visibility in rain and restores the current light preset at the edge of the squall" do
+    world = voyage_world
+    launch_in_squall(world)
+    sea = world.resource(AT::Ocean::Simulation)
+    chart = world.resource(AW::State)
+    root = chart.root || fail("no island root")
+    lens = world.first?(AC::PostProcess3D).try(&.first) || fail("no camera")
+    weather = world.resource(Garnet::Scene::AtmosphereController)
+    original = weather.current_interpolated || fail("no lighting")
+    storm = root[AC::Environment3D].environment
+    (storm.fog || fail("missing storm fog")).density.should be > original.fog_density * 3
+    lens[AC::PostProcess3D].skybox_tint.red.should be < original.skybox_tint.red * 0.75_f32
+    sun = node_in_world(world, "sun") || fail("no sun")
+    sun[AC::Light3D].light.intensity.should be < original.sun_intensity * 0.6_f32
+    # Effects should be recomputed against the authored preset each tick.
+    10.times { world.frame(1_f32 / 60) }
+    sun[AC::Light3D].light.intensity.should be > original.sun_intensity * 0.10_f32
+    sea.restore_tide(36.0)
+    5.times { world.frame(1_f32 / 60) }
+    restored = root[AC::Environment3D].environment
+    (restored.fog || fail("missing fair weather fog")).density.should be_close(original.fog_density, 0.00001)
+    sun[AC::Light3D].light.intensity.should be_close(original.sun_intensity, 0.001)
+    lens[AC::PostProcess3D].skybox_tint.should eq(original.skybox_tint)
+  ensure
+    world.try &.close
+  end
+
   it "sails from Baloa to Solis and back on the wind, disembarking on the two actual piers" do
     world = voyage_world
     wait_for_map(world)
@@ -499,7 +1163,8 @@ describe "Tideweave continuous world" do
       next unless marker.kind == :channel_light
       pos = tx.position
       (pos.x - chart.focus.x).abs.should be < 390
-      pos.y.should be_close(AW::SEA, 1)
+      buoy = e[AW::FloatOnWater]
+      pos.y.should be_close(sea.sample_for_body(pos.x, pos.z, buoy.radius).height + buoy.lift, 0.001)
       marks << e
     end
     marks.size.should be >= 2
@@ -598,6 +1263,59 @@ describe "Tideweave continuous world" do
   ensure
     world.try &.close
     dir.try { |path| FileUtils.rm_rf(path.to_s) }
+  end
+
+  it "loads each sailing practice voyage with the intended hazard and crew state" do
+    %w[wind storm recovery shark].each do |name|
+      dir = Path[Dir.tempdir] / "tideweave-#{Random::Secure.hex(8)}"
+      storage = Garnet::Storage.new("tideweave-practice", root: dir)
+      Dir.mkdir_p(dir / "saves")
+      File.copy(File.expand_path("../tools/trials/#{name}.json", __DIR__), dir / "saves" / "voyage.json")
+      data = AW::Logbook.new(storage).restore || fail("unreadable #{name} voyage")
+      world = voyage_world(storage)
+      12.times { world.frame(1_f32 / 60) }
+      helm = world.resource(AT::Ocean::SailingState)
+      helm.boarded?.should eq(name != "recovery")
+      helm.righting.inverted?.should eq(name == "recovery")
+      world.resource(AT::Ocean::SwimState).swimming?.should eq(name == "recovery")
+      (helm.storm > 0.60_f32).should eq(name == "storm")
+      (!!world.resource(AW::SeaLife).hunt).should eq(name == "shark")
+      data.last_port.should eq("baloa")
+      data.destination.should eq("solis")
+    ensure
+      world.try &.close
+      FileUtils.rm_rf(dir) if dir
+    end
+  end
+
+  it "shows the approaching high crest in the storm trial in time to save the paraw by reefing" do
+    {false, true}.each do |reef|
+      dir = Path[Dir.tempdir] / "tideweave-#{Random::Secure.hex(8)}"
+      storage = Garnet::Storage.new("tideweave-practice", root: dir)
+      Dir.mkdir_p(dir / "saves")
+      File.copy(File.expand_path("../tools/trials/storm.json", __DIR__), dir / "saves" / "voyage.json")
+      world = voyage_world(storage)
+      helm = world.resource(AT::Ocean::SailingState)
+      32.times { world.frame(1_f32 / 60) }
+      set_helm_key(world, Garnet::Input::Key::W)
+      set_helm_key(world, Garnet::Input::Key::LeftShift)
+      41.times { world.frame(1_f32 / 60) }
+      lip = helm.crest || fail("crest was not signalled")
+      lip.side.should eq(-1)
+      lip.height.should be > 1.8
+      lip.eta.should be > 0.50
+      helm.heel_degrees.abs.should be < 40
+      set_helm_key(world, Garnet::Input::Key::LeftShift, false) if reef
+      180.times do
+        world.frame(1_f32 / 60)
+        break if helm.righting.inverted?
+      end
+      helm.righting.inverted?.should eq(!reef)
+      helm.boarded?.should eq(reef)
+    ensure
+      world.try &.close
+      FileUtils.rm_rf(dir) if dir
+    end
   end
 
   it "preserves unrecognized save files and starts a playable, read-only session" do

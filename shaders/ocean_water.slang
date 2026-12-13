@@ -31,6 +31,8 @@ struct OceanWaterParameters {
     float4 otherShelf;
     // xy = wind direction XZ (unit), z = wind strength, w = synchronized simulation time.
     float4 windAndTime;
+    // Front phase, spatial frequencies XZ and enabled flag (Ocean::Squall).
+    float4 squall;
     // Active boat inverse world transform rows (world -> boat local space) for pixel-exact
     // dry-cockpit hull cutout so ocean crests & shoreline foam never clip inside the hull!
     float4 boatInvRow0;
@@ -123,13 +125,40 @@ Varyings oceanWaterVertex(VertexInput input, uint instance : SV_VulkanInstanceID
     float t = parameters.windAndTime.w;
     float exposure;
     float shelter = oceanSwellMask(output.worldPosition.xz, exposure);
-    float swellAmp = max(parameters.swellParams.x, 0.0) * max(parameters.waveScale, 0.2) * shelter * (1.0 + 0.92 * exposure);
-    float chop = clamp(parameters.swellParams.w, 0.0, 1.5);
+    float front = cos(parameters.squall.x - dot(output.worldPosition.xz, parameters.squall.yz));
+    float storm = smoothstep(0.60, 0.984, front) * exposure * parameters.squall.w;
+    float swellAmp = max(parameters.swellParams.x, 0.0) * max(parameters.waveScale, 0.2) * shelter * (1.0 + 0.92 * exposure + 0.55 * storm);
+    float chop = clamp(parameters.swellParams.w + storm * 0.7, 0.0, 1.75);
 
     float3 waveNormal;
     float4 gerstner = evaluateGerstner(output.worldPosition.xz, t, swellAmp, chop, exposure, waveNormal);
 
     output.worldPosition += gerstner.xyz;
+    // The same compressed trochoid as Ocean::Breaker. Preserve the
+    // Jacobian in the normal so the sun catches the steep face.
+    if (storm > 0.0) {
+        float2 dir = float2(0.12, 0.992774);
+        float2 side = float2(dir.y, -dir.x);
+        float across = dot(side, output.worldPosition.xz);
+        float2 bend = float2(0.091, 0.181) * across + float2(-0.42, 0.64) * t;
+        float packet = 0.127 * across + 0.565 * t;
+        float group = 0.84 + 0.16 * cos(packet);
+        float f = 0.34906585 * dot(dir, output.worldPosition.xz) - 1.85 * t + dot(sin(bend), float2(0.72, 0.31));
+        float a = 1.85 * storm * group;
+        float s = sin(f);
+        float c = cos(f);
+        float stretch = 1.0 + 0.34906585 * 0.94 * a * (-s + 0.42 * (1.0 - 2.0 * s * s));
+        float slope = 0.34906585 * a * c * (1.0 + 0.88 * s) / stretch;
+        output.worldPosition.xz += dir * (0.94 * a * c * (1.0 + 0.42 * s));
+        float profile = s + 0.22 * (2.0 * s * s - 1.0);
+        float da = -1.85 * 0.16 * 0.127 * storm * sin(packet);
+        float dp = dot(cos(bend), float2(0.06552, 0.05611));
+        float lateral = profile * da + slope * (dp / 0.34906585 - 0.94 * c * (1.0 + 0.42 * s) * da);
+        float2 gradient = dir * slope + side * lateral;
+        output.worldPosition.y += a * profile;
+        waveNormal = normalize(waveNormal - float3(gradient.x, 0.0, gradient.y) * waveNormal.y);
+        gerstner.w = max(gerstner.w, storm * group * smoothstep(0.49, 0.97, s));
+    }
     float sweDisp = 0.0;
     if (parameters.sweRegion.w > 0.5 && parameters.sweRegion.z > 0.01) {
         float2 sweUV = (output.worldPosition.xz - parameters.sweRegion.xy) / parameters.sweRegion.z;
@@ -192,7 +221,7 @@ Varyings oceanWaterVertex(VertexInput input, uint instance : SV_VulkanInstanceID
 
     output.worldNormal = waveNormal;
     // Pass Gerstner crest intensity through vertexColor (do not double-count SWE height here).
-    output.vertexColor = float4(clamp(gerstner.w + hullCrestBoost * 0.35, 0.0, 1.0), shelter, exposure, 1.0);
+    output.vertexColor = float4(clamp(gerstner.w + hullCrestBoost * 0.35, 0.0, 1.0), shelter, exposure, storm);
 
     float4 clip = mul(draw.viewProjection, float4(output.worldPosition, 1.0));
     output.currClip = clip;
@@ -284,9 +313,11 @@ float4 oceanWaterFragment(Varyings input) : SV_Target {
     // those short rays still pass through offshore water. Fade out the
     // sand tint and surf before wildlife can enter the wake.
     float openWater = smoothstep(0.01, 0.11, input.vertexColor.b);
+    float storm = input.vertexColor.a;
     float offshore = max(openWater, smoothstep(0.32, 0.95, input.vertexColor.g) * absorb);
     float streak = g3Noise2D(wp * 0.066 - windDir * (t * 0.08));
     deepCol *= lerp(float3(1.0), float3(0.36, 0.53, 0.81) * (0.72 + streak * 0.51), offshore);
+    deepCol *= lerp(float3(1.0), float3(0.24, 0.48, 0.59), storm);
     float3 waterCol = lerp(deepCol, shallowCol, beer * (1.0 - 0.84 * openWater));
 
     // 4. Refracted caustics: GPU/SWE photon-splatted caustics inside SWE window (High/Ultra),
@@ -364,6 +395,11 @@ float4 oceanWaterFragment(Varyings input) : SV_Target {
     float shoreFoam = (1.0 - openWater) * (1.0 - smoothstep(0.0, foamDist * 0.85, depth)) *
         smoothstep(0.30, 0.70, foamNoise1 + (1.0 - depth / max(foamDist * 0.85, 0.05)) * 0.45) * 0.80;
     float whitecap = smoothstep(0.72 - 0.31 * input.vertexColor.b, 1.02 - 0.26 * input.vertexColor.b, crest + foamLace * 0.22) * 0.52;
+    float spindrift = smoothstep(0.66, 1.02, crest + foamLace * 0.29) * storm;
+    float patches = g3Noise2D(wp * float2(0.34, 0.7) - windDir * t * 1.45);
+    whitecap = max(whitecap, spindrift * (0.48 + 0.57 * foamNoise2));
+    float breaking = storm * smoothstep(0.68, 0.96, crest);
+    whitecap *= 1.0 - storm * (0.79 - 0.56 * breaking) * (1.0 - smoothstep(0.32, 0.76, patches + foamLace * 0.33));
     float wakeFoam = smoothstep(0.16, 0.74, sweFoam * (0.55 + 0.95 * foamLace)) * 0.68;
     float hullFoam = hullContactFoam * smoothstep(0.24, 0.68, foamLace + 0.26) * 0.48;
     float totalFoam = clamp(max(max(shoreFoam, hullFoam), max(wakeFoam, whitecap)), 0.0, 0.88);

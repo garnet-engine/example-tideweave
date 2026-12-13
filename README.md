@@ -3,8 +3,9 @@
 Start at Baloa Cove on Kora-Tali. The paraw is tied up at the end of the
 pier, a few steps west and then south from Koa. Walk down the pier until
 **E Board paraw** appears. Press **E**, release the movement keys, then
-press **F**. Follow the lights across the sea. At Port Solis, wait for
-**G Step onto Port Solis pier**. You can steer by hand at any time.
+press **F** to follow the lights or hold **W** to sail by hand. Watch the
+wind dial and the water on both sides of the boat. At Port Solis, wait for
+**G Step onto Port Solis pier**.
 
 ## Run the game
 
@@ -24,18 +25,29 @@ The profile builds an optimized Metal player with its own project, assets
 and libraries. The source project also has `desktop-gl` and `desktop-vulkan`
 targets. A development build uses the editable assets in this checkout.
 
+To try a single maneuver, double-click [sea-trial.command](tools/sea-trial.command)
+after building the release. Choose wind, storm, recovery or shark. Each
+trial copies a voyage to a temporary folder and discards that copy when
+you quit. To go straight to recovery, run
+
+```sh
+example-tideweave/tools/sea-trial.command recovery
+```
+
 ### Controls
 
 | Keys | Action |
 | --- | --- |
-| W A S D or arrows | Walk, swim, or take the helm. W sails forward, S backs away, A and D steer. |
-| Shift | Sprint or use full sail. |
-| E | Interact, read a Tali-Cord, talk or board. |
-| Space | Jump off a ledge or climb out of the water at a reachable edge. |
-| F | Follow the marked passage or cancel the course. Steering or changing speed also cancels it. |
+| W A S D or arrows | Walk or swim. At the helm hold W to raise a reduced sail, S to back up with the paddle, A or D to steer. Release W to lower the sail. |
+| Z / X | Haul in or ease the sheet. Match the gold diamond to the turquoise band. |
+| Shift | Sprint or hold for full sail while sailing by hand or on course. Release to reef. |
+| E | Interact, board at a pier, climb from the water or grab the righting rope on the overturned hull. |
+| Space | Jump off a ledge, climb out of the water or lean out with the rope taut. |
+| F | Follow the marked passage or cancel the course. The guide steers and trims. Using the rudder, sail or sheet by hand cancels guidance. |
 | R | Reverse the destination, including while following the course. |
-| G | Step onto a pier within 12 m of its berth. Elsewhere Koa enters the water and the boat drops anchor. |
-| M | Toggle the chart. On foot, select a site with A/D and press Enter to pin it or clear the pin. |
+| G | Step onto a pier within 12 m of its berth. Elsewhere Koa enters the water and the boat drops anchor. On the keel, let go. |
+| Enter | After a fatal bite, return with the boat to the last port where Koa landed. Keep discoveries and Tali-Cords. |
+| M | Toggle the chart. On foot, select a site with A/D and press Enter to pin it or clear the pin. A shark lining up a charge or pursuing a swimmer closes the chart. |
 | Q | Cycle Low, Medium, High and Ultra. |
 | L | Cycle the lighting. |
 | Esc | Close the chart, leave an encounter or exit the game. |
@@ -43,6 +55,37 @@ targets. A development build uses the editable assets in this checkout.
 The chart keeps time while open. If you stray from the passage, sail
 back towards the lights before engaging **F**. The helmsman can join
 within 82 m on the seaward side of each harbor.
+
+### Sailing the channel
+
+The wind dial looks forward over the bow. The arrow comes **from** the
+windward side. Steering into the red arc stalls the sail, even under full
+canvas. Turn out with the rudder, then steer in alternating diagonal legs
+to reach an upwind destination. The turquoise arcs mark the two fastest
+reaches, with the wind just aft of the beam. A dead run is slower. The
+trim target moves with the wind the moving boat feels, so recheck it as
+you accelerate. Koa sits on the stern thwart, holding the sheet and tiller.
+The boom swings across on a tack and the sail fills or flutters with trim.
+
+* **Squalls** travel across the sea on a three-minute cycle. The camera
+  looks across the deck toward the incoming waves. Watch for a high
+  white lip rising beside the boat. The bar under the crest warning
+  fills as the ridge approaches your course. Release Shift early to
+  reduce sail or turn the bow into the wave. If you stay broadside
+  under full sail, the crest can lift one float clear, bury the other
+  and roll the paraw past vertical. Try the storm trial twice to feel
+  how much difference reefing makes.
+* **Recovery** starts with a swim back to the hull. Press E to climb
+  onto the keel, then E again to grab the rope. Hold the indicated A or D
+  to carry it across to the opposite edge. Hold Space to lean out until
+  the hull rolls upright. Letting go early lets the boat fall back. Koa
+  drops into the water as it rights itself. Press E to climb aboard.
+* **Sharks** pace a flank, line up a pass and strike an outrigger. Repeated
+  hits can overturn the paraw. In fair weather set full canvas, trim for
+  the fast reach and hold a lead above about 13 knots for several seconds.
+  Alternatively, turn away when the charge warning appears. Two misses or a
+  large enough gap break pursuit. A shark can still reach Koa in the water
+  or at the start of a climb. Get onto the boat or keel quickly.
 
 ### Two itineraries
 
@@ -66,7 +109,10 @@ Set `TIDEWEAVE_SAVE_DIR` to an empty directory for an independent voyage.
 Automated captures have saving disabled unless given such a directory.
 Unknown save versions open read-only. The log stores Koa's mode, position,
 boat, heading, mooring, course, destination, tide phase, quality, discoveries
-and pin. Short-lived wildlife, waves and local NPC motion restart.
+and pin. It also saves sheet trim, capsize and rope progress, the last
+landing, a pursuing shark and a loss at sea. A restored shark gives a new
+warning before ramming. An unfinished lean resumes with Koa holding the
+rope. Local wake ripples, flying fish and NPC motion restart.
 
 ### Sea and graphics
 
@@ -74,9 +120,10 @@ A full tide takes 12 minutes of play and moves the water 32 cm above and
 below mean level. Check the chart for the stage. The same datum drives
 the surface, shoals, buoyancy, swimming and anchored objects. Coastal
 shelter fades smoothly from 22 to 322 m beyond the islands' broad shelves.
-A longer swell joins the shorter waves offshore. While making headway,
-look alongside the wake for flying fish or a passing shark. They approach,
-pace the hull and peel away. They are ambient wildlife.
+A longer swell joins the shorter waves offshore. Watch for flying fish
+skipping across the bow. The saved tide clock also drives the wind and
+moving squalls. All tiers use the same sail, shark and breaker calculations.
+Low draws fewer rain streaks and skips the local wake simulation.
 
 | Quality | Ground radius in 64 m cells | Fish per school | Local rendering |
 | --- | --- | --- | --- |
@@ -106,9 +153,28 @@ pace the hull and peel away. They are ambient wildlife.
   produce detached entities. The main thread mounts them in batches.
 * `archipelago/landscape.cr` grades roads and carves the marsh and grotto.
   `scenery.cr` and `landmarks.cr` place and build local architecture and
-  vegetation. `sea_life.cr` steers swimmers and `marine_models.cr` builds
-  their skinned meshes. Keep the CPU wave trains in `ocean.cr` in sync
-  with `shaders/ocean_water.slang`.
+  vegetation. `sea_life.cr` and `shark_hunt.cr` steer swimmers.
+  `marine_models.cr` builds their skinned meshes.
+* `sail_trim.cr` computes true and apparent wind angles. `sailing.cr`
+  applies sail, rudder, wave and impact impulses to the eight-point hull.
+  `righting.cr` tracks the rope and Koa's weight over the gunwale.
+  `sailing/` keeps the painted Lapidary hull and replaces its fixed spars
+  and sail with a movable rig and a skinned canvas.
+  Keep the CPU wave trains in `ocean.cr` and the inverse breaker in
+  `sea_state.cr` in sync with `shaders/ocean_water.slang`.
+* Koa stays a lit 2D pixel sprite on land, in water and on the boat.
+  The seat or keel anchors the sprite's position. Both axes stay parallel
+  to the screen as the camera swings and the boat rolls. The lean is
+  drawn into the animation. Each frame
+  in `char_koa_sail.png` uses the same 72×72 grid as Koa's walk cycle.
+  `sailing/poses.cr` gives the sprite sheet and the rig the same hand
+  positions. To rebuild the sheet after changing the poses, run
+
+```sh
+source <(scripts/garnet env --natives --for "$PWD/example-tideweave/spec")
+(cd example-tideweave && crystal run art/sailing_sheet.cr)
+```
+
 * Building sources and cooked packs use Git LFS. The editor can read
   source GLBs and PNGs. The packaged player uses shared geometry and
   content-addressed KTX2 textures. After editing building assets, install
@@ -128,5 +194,7 @@ scripts/garnet shaders build example-tideweave/shaders --check
 ```
 
 The voyage specs walk both islands, sail in both directions, unload and
-revisit cells and restore a save at sea. The content specs exercise the
-towns, coast, material packs, wildlife and tidal waterline.
+revisit cells and restore a save at sea. They exercise stalled and filled
+sails, wave and shark capsizes, the rope sequence, both escape tactics,
+death and return to each pier. The content specs exercise the towns,
+coast, material packs, wildlife and tidal waterline.

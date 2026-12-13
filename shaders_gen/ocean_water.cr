@@ -94,7 +94,7 @@ module Garnet::Examples::Tideweave::Shaders::OceanWater
 
   # Packs `OceanWaterParameters` in its std140 layout; upload `#bytes` to the uniform buffer.
   struct OceanWaterParameters
-    SIZE = 176
+    SIZE = 192
 
     FIELDS = [
       Field.new("waveScale", "float", 0, nil, {"Range" => [0.0_f64, 5.0_f64] of Float64 | String, "Label" => ["Wave scale"] of Float64 | String}),
@@ -107,10 +107,11 @@ module Garnet::Examples::Tideweave::Shaders::OceanWater
       Field.new("shelf", "float4", 64, nil, {} of String => Array(Float64 | String)),
       Field.new("otherShelf", "float4", 80, nil, {} of String => Array(Float64 | String)),
       Field.new("windAndTime", "float4", 96, nil, {} of String => Array(Float64 | String)),
-      Field.new("boatInvRow0", "float4", 112, nil, {} of String => Array(Float64 | String)),
-      Field.new("boatInvRow1", "float4", 128, nil, {} of String => Array(Float64 | String)),
-      Field.new("boatInvRow2", "float4", 144, nil, {} of String => Array(Float64 | String)),
-      Field.new("boatHull", "float4", 160, nil, {} of String => Array(Float64 | String)),
+      Field.new("squall", "float4", 112, nil, {} of String => Array(Float64 | String)),
+      Field.new("boatInvRow0", "float4", 128, nil, {} of String => Array(Float64 | String)),
+      Field.new("boatInvRow1", "float4", 144, nil, {} of String => Array(Float64 | String)),
+      Field.new("boatInvRow2", "float4", 160, nil, {} of String => Array(Float64 | String)),
+      Field.new("boatHull", "float4", 176, nil, {} of String => Array(Float64 | String)),
     ]
 
     getter bytes : Bytes
@@ -185,27 +186,33 @@ module Garnet::Examples::Tideweave::Shaders::OceanWater
       value
     end
 
+    # Sets `squall` (float4).
+    def squall=(value : Indexable(Float32)) : Indexable(Float32)
+      write_vector(112, value, 4)
+      value
+    end
+
     # Sets `boatInvRow0` (float4).
     def boat_inv_row0=(value : Indexable(Float32)) : Indexable(Float32)
-      write_vector(112, value, 4)
+      write_vector(128, value, 4)
       value
     end
 
     # Sets `boatInvRow1` (float4).
     def boat_inv_row1=(value : Indexable(Float32)) : Indexable(Float32)
-      write_vector(128, value, 4)
+      write_vector(144, value, 4)
       value
     end
 
     # Sets `boatInvRow2` (float4).
     def boat_inv_row2=(value : Indexable(Float32)) : Indexable(Float32)
-      write_vector(144, value, 4)
+      write_vector(160, value, 4)
       value
     end
 
     # Sets `boatHull` (float4).
     def boat_hull=(value : Indexable(Float32)) : Indexable(Float32)
-      write_vector(160, value, 4)
+      write_vector(176, value, 4)
       value
     end
 

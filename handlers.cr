@@ -158,7 +158,9 @@ module Garnet::Examples::Tideweave
           kb = devices.keyboard
           map_open = !!w.first?(Archipelago::Overworld)
           journal = w.resource(Archipelago::Journal)
-          if map_open && !in_battle && kb.pressed?(Garnet::Input::Key::M)
+          if w.resource(Ocean::SailingState).lost?
+            w.exit if kb.pressed?(Garnet::Input::Key::Escape)
+          elsif map_open && !in_battle && kb.pressed?(Garnet::Input::Key::M)
             journal.chart_open = !journal.chart_open?
           elsif journal.chart_open? && kb.pressed?(Garnet::Input::Key::Escape)
             journal.chart_open = false
@@ -209,20 +211,30 @@ module Garnet::Examples::Tideweave
           end
         end
 
-        # Pause overworld character locomotion while an encounter is active,
-        # while sailing the paraw boat, or while swimming/climbing out of water;
-        # hide overworld Koa only during battle.
-        in_world = !in_battle
+        # Pause ground controls in battle, aboard and in the water.
+        in_world = !in_battle && !w.resource(Ocean::SailingState).lost?
         swimming = w.resource?(Ocean::SwimState).try(&.in_water_mode?) || false
         chart = w.resource(Archipelago::State)
-        on_foot = (!chart.active? || (chart.ready? && !w.resource(Archipelago::Journal).chart_open?)) && in_world && !w.resource(Ocean::SailingState).boarded? && !swimming
+        on_foot = (!chart.active? || (chart.ready? && !w.resource(Archipelago::Journal).chart_open?)) && in_world && !w.resource(Ocean::SailingState).aboard? && !swimming
         w.query(Garnet::Scene::Components::CharacterController3D) do |e, ctrl|
           if ctrl.input_enabled? != on_foot
             e << ctrl.copy_with(input_enabled: on_foot)
           end
-          vis = e[Garnet::Scene::Components::Visibility]?
-          if vis.nil? || vis.visible? != in_world
-            e << Garnet::Scene::Components::Visibility.new(in_world)
+        end
+      end
+
+      # A climb, capsize or bite can finish after the input pass. Select
+      # the shore/swim sprite only once the hull and the shark have moved.
+      world.schedule.add(:post_update, order: 60, name: "tideweave.koa.sprite") do |w, _|
+        helm = w.resource(Ocean::SailingState)
+        visible = !helm.aboard? && !helm.lost? && !w.resource(Encounter::TurnRibbon).active?
+        w.query(Garnet::Scene::Components::CharacterController3D) do |e, _|
+          if e[Garnet::Scene::Components::Visibility]?.try(&.visible?) != visible
+            e << Garnet::Scene::Components::Visibility.new(visible)
+          end
+          # Let the screen determine both axes, including during a climb.
+          if e[Garnet::Scene::Components::Billboard3D]?.try(&.upright?) != false
+            e << Garnet::Scene::Components::Billboard3D.new
           end
         end
       end

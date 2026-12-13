@@ -1,5 +1,8 @@
 require "garnet-physics3d-scene"
 require "./ocean"
+require "./sail_trim"
+require "./righting"
+require "./sailing/rig"
 require "./archipelago/course"
 
 module Garnet::Examples::Tideweave
@@ -111,13 +114,13 @@ module Garnet::Examples::Tideweave
       getter dock_position : M::Vec3
 
       def initialize(
-        @sail_drive : Float32 = 30.0_f32,
+        @sail_drive : Float32 = 98.0_f32,
         @paddle_drive : Float32 = 14.0_f32,
         @keel_drag : Float32 = 14.0_f32,
         @rudder_torque : Float32 = 20.0_f32,
         @max_speed : Float32 = 10.5_f32,
         @mast_height : Float32 = 3.2_f32,
-        @seat_offset : M::Vec3 = M::Vec3.new(0.0_f32, 0.82_f32, 0.75_f32),
+        @seat_offset : M::Vec3 = M::Vec3.new(0.0_f32, 0.997_f32, 0.91_f32),
         @dock_position : M::Vec3 = M::Vec3.new(-3.5_f32, 0.85_f32, 23.0_f32),
       )
       end
@@ -125,6 +128,38 @@ module Garnet::Examples::Tideweave
 
     # World resource tracking sailing controls, active helm status, and telemetry.
     class SailingState
+      getter rig = SailTrim.new
+      getter righting = Righting.new
+      property storm = 0_f32
+      property crest : Breaker::Approach?
+      property? lost = false
+      property last_port : Archipelago::Island = Archipelago::BALOA
+      CONTACT_TIME = 0.64_f32
+      @push_time = 0_f32
+      @push_side = 1_f32
+      @push_load = 0_f32
+
+      def struck(side, hits)
+        @push_side = side
+        @push_time = CONTACT_TIME
+        @push_load = {68_f32, 106_f32, 251_f32}[(hits - 1).clamp(0, 2)]
+      end
+
+      # Transfer a glancing strike over the time the shark's shoulder
+      # bears against a float. Repeat passes build to a committed ram.
+      def nudge(physics, body, point, right, dt)
+        return unless @push_time > 0
+        pulse = ::Math.sin(@push_time * (::Math::PI / CONTACT_TIME)).to_f32
+        @push_time -= dt
+        return unless @boarded
+        contact = right * @push_side
+        force = @push_load * pulse
+        lift = M::Vec3.new(0, force, 0)
+        physics.apply_impulse(body, (lift - contact * (force * 0.32_f32)) * dt,
+          at: point + contact * 2.30_f32 + M::Vec3.new(0, 0.34, 0))
+        physics.apply_impulse(body, lift * (-0.91_f32 * dt), at: point)
+      end
+
       property? boarded : Bool = false
       property course : Archipelago::Course?
       property destination : Archipelago::Island = Archipelago::SOLIS
@@ -135,8 +170,14 @@ module Garnet::Examples::Tideweave
 
       def stop_helm : Nil
         @course = nil
+        @push_time = 0_f32
+        @rig.hauling = 0_f32
         @throttle = @steer = @speed = 0_f32
         @full_sail = false
+      end
+
+      def aboard?
+        @boarded || @righting.on_keel?
       end
 
       property boat : Garnet::Entity? = nil
@@ -154,6 +195,12 @@ module Garnet::Examples::Tideweave
         @spawned_entities.each { |e| e.kill! unless e.dead? }
         @spawned_entities.clear
         @boat = nil
+        @rig = SailTrim.new
+        @righting = Righting.new
+        @storm = 0_f32
+        @crest = nil
+        @last_port = Archipelago::BALOA
+        @lost = false
         @boarded = false
         stop_helm
         @anchor = nil
@@ -187,6 +234,12 @@ module Garnet::Examples::Tideweave
 
       def build(world : Garnet::World) : Nil
         world.resource(SailingState) { SailingState.new }
+        rig = Paraw::Rig.new
+        world.schedule.add(:prepare_render, order: -43, name: "tideweave.paraw.fit") do |ecs, _|
+          if boat = ecs.resource(SailingState).boat
+            rig.fit_hull(boat) unless boat.dead?
+          end
+        end
 
         # Spawn playable paraw boat + buoyant harbor props whenever a district loads.
         world.schedule.add(:update, order: -15, name: "tideweave.sailing.input") do |world_ref, _|
@@ -204,6 +257,23 @@ module Garnet::Examples::Tideweave
         # (`Scene` composes `Pose3D * Transform3D`), so `Transform3D` stays scale-only on buoyant bodies.
         world.schedule.add(:post_update, order: 10, name: "tideweave.sailing.sync") do |world_ref, _|
           sync_boarded_player_and_focus(world_ref)
+        end
+
+        # The follow camera moves at 50 and the archipelago frames it at
+        # 55. Place the sprite pivot and line ends using that same view.
+        world.schedule.add(:post_update, order: 58, name: "tideweave.paraw.rig") do |world_ref, _|
+          helm = world_ref.resource(SailingState)
+          boat = helm.boat
+          next if !boat || boat.dead?
+          deck = boat.children.find(&.has_component?(Paraw::Rigging)) || next
+          sea = world_ref.resource(Simulation)
+          screen = M::Mat4.identity
+          if helm.aboard? && (camera = world_ref.first?(S::ScreenCamera3D).try(&.first))
+            if inverse = sea.boat_inv_matrix || @scene.world_transform_3d(boat).inverse_affine_3d?
+              screen = inverse * @scene.camera_world_3d(camera)
+            end
+          end
+          rig.dress(deck, helm, boat, sea, screen)
         end
       end
 
@@ -236,24 +306,27 @@ module Garnet::Examples::Tideweave
         ]
         mass = 5.56_f32
         root = scene_root(world)
-        if root
-          world.spawn(
-            S::Transform3D.new,
-            S::Model3D.new("models/paraw_sailboat.glb"),
-            P3S::BodyDescription.new(P3::BodyKind::Dynamic, position, hull_parts),
-            BuoyantBody.paraw_boat(mass: mass),
-            Sailboat.new(dock_position: dock_pos),
-            parent: root,
-          )
-        else
-          world.spawn(
-            S::Transform3D.new,
-            S::Model3D.new("models/paraw_sailboat.glb"),
-            P3S::BodyDescription.new(P3::BodyKind::Dynamic, position, hull_parts),
-            BuoyantBody.paraw_boat(mass: mass),
-            Sailboat.new(dock_position: dock_pos),
-          )
-        end
+        boat = if root
+                 world.spawn(
+                   S::Transform3D.new,
+                   S::Model3D.new("models/paraw_sailboat.glb"),
+                   P3S::BodyDescription.new(P3::BodyKind::Dynamic, position, hull_parts),
+                   BuoyantBody.paraw_boat(mass: mass),
+                   Sailboat.new(dock_position: dock_pos),
+                   parent: root,
+                 )
+               else
+                 world.spawn(
+                   S::Transform3D.new,
+                   S::Model3D.new("models/paraw_sailboat.glb"),
+                   P3S::BodyDescription.new(P3::BodyKind::Dynamic, position, hull_parts),
+                   BuoyantBody.paraw_boat(mass: mass),
+                   Sailboat.new(dock_position: dock_pos),
+                 )
+               end
+        world.spawn(S::Transform3D.new, Paraw::Rigging.new, parent: boat)
+        world.spawn(S::Transform3D.new, S::Visibility.new(false), S::Billboard3D.new, Paraw::Crew.sprite, parent: boat)
+        boat
       end
 
       # Spawns a floating buoyant wooden barrel (or plunging stone boulder if `density > 1`).
@@ -311,6 +384,7 @@ module Garnet::Examples::Tideweave
       # Boards the paraw boat directly (called from dock boarding or after climbing aboard from water).
       def self.board_boat(world : Garnet::World) : Bool
         state = world.resource(SailingState)
+        return false if state.righting.inverted? || state.lost?
         boat = state.boat
         return false if boat.nil? || boat.dead?
         state.boarded = true
@@ -319,12 +393,12 @@ module Garnet::Examples::Tideweave
           koa << ctrl.copy_with(input_enabled: false)
         end
         boat << S::FloatingPopup.new(
-          text: state.spawned_scene_id == Archipelago::ID ? "Under sail  ·  F follow course  ·  WASD take helm" : "WASD steer/sail · Shift boost · K splash · Q quality · G disembark",
+          text: "W raise sail  ·  A/D steer  ·  Z/X trim  ·  Shift full sail",
           color: Garnet::Color.srgb(0.55_f32, 0.96_f32, 0.92_f32),
           lifetime: 4.5_f32,
           rise_speed: 0.7_f32,
           offset: M::Vec3.new(0_f32, 2.8_f32, 0_f32),
-        )
+        ) unless state.spawned_scene_id == Archipelago::ID
         true
       end
 
@@ -356,7 +430,8 @@ module Garnet::Examples::Tideweave
           else
             # Out in the bay: jump overboard beside the boat into swimming mode!
             state.anchor = bpos if state.spawned_scene_id == Archipelago::ID
-            drop_pos = M::Vec3.new(bpos.x + 2.9_f32, bpos.y, bpos.z)
+            starboard = M::Vec3.new(::Math.cos(state.heading), 0, -::Math.sin(state.heading))
+            drop_pos = bpos + starboard * 3.2_f32
             world.query(S::CharacterController3D) do |koa, _|
               SwimmingPlugin.enter_water_at(world, koa, drop_pos)
               koa << S::FloatingPopup.new(
@@ -382,6 +457,7 @@ module Garnet::Examples::Tideweave
           berth = port.world(port.berth)
           return if Archipelago::Course.range(point, berth) > 12
           state.anchor = berth
+          state.last_port = port
           if route = Archipelago::Course.closest(point, port)
             state.destination = route.other(port) || state.destination
           end
@@ -460,16 +536,19 @@ module Garnet::Examples::Tideweave
         state = world.resource(SailingState)
         ocean = world.resource(Simulation)
 
+        state.rig.hauling = 0_f32
+        state.righting.move = 0_f32
+        state.righting.brace = false
+        if state.lost?
+          return_to_port(world, state) if kb.pressed?(Garnet::Input::Key::Enter)
+          return
+        end
         handle_quality_hotkey(world, kb, state, ocean)
         return if in_encounter?(world)
 
-        if state.spawned_scene_id == Archipelago::ID && state.boarded? && kb.pressed?(Garnet::Input::Key::R)
-          change_port(world, state)
-        end
-        if state.spawned_scene_id == Archipelago::ID && world.resource(Archipelago::Journal).chart_open?
-          state.throttle = state.steer = 0_f32
-          state.full_sail = false
-          adjust_course(kb, state) if state.boarded?
+        return if state.spawned_scene_id == Archipelago::ID && chart_controls?(world, state, kb)
+        if state.righting.on_keel?
+          read_righting(world, kb, state)
           return
         end
         handle_boarding_hotkeys(world, kb, state)
@@ -479,8 +558,17 @@ module Garnet::Examples::Tideweave
         adjust_course(kb, state)
       end
 
+      private def chart_controls?(world, state, kb)
+        change_port(world, state) if state.boarded? && kb.pressed?(Garnet::Input::Key::R)
+        return false unless world.resource(Archipelago::Journal).chart_open?
+        state.throttle = state.steer = 0_f32
+        state.full_sail = false
+        adjust_course(kb, state) if state.boarded?
+        true
+      end
+
       private def adjust_course(kb, state)
-        if state.steer != 0 || state.throttle != 0
+        if state.steer != 0 || state.throttle != 0 || state.rig.hauling != 0
           state.course = nil
           state.anchor = nil
         elsif kb.pressed?(Garnet::Input::Key::F)
@@ -495,6 +583,48 @@ module Garnet::Examples::Tideweave
             end
           end
         end
+      end
+
+      private def return_to_port(world, state)
+        boat = state.boat || return
+        koa = first_player(world) || return
+        plugin = world.plugin(P3S::Plugin)
+        hull = plugin.body?(boat) || return
+        physics = plugin.physics(boat)
+        port = state.last_port
+        dock = port.world(port.dock)
+        berth = port.world(port.berth)
+        state.stop_helm
+        state.righting.release
+        state.lost = false
+        state.anchor = berth
+        state.heading = state.launch_yaw = Archipelago::Course.outward(port)
+        state.destination = Archipelago::PASSAGES.compact_map(&.other(port)).first
+        physics.teleport(hull, berth, M::Quaternion.axis_angle(M::Vec3.new(0, 1, 0), state.heading))
+        physics.velocity(hull, M::Vec3.zero)
+        physics.angular_velocity(hull, M::Vec3.zero)
+        world.resource(SwimState).reset_to_land
+        world.resource(Archipelago::State).landing = dock
+        koa << S::Transform3D.new(position: dock)
+        koa << S::ContactShadow3D.new(radius: 0.65_f32)
+        SwimmingPlugin.apply_sheet(koa, SwimmingPlugin::WALK_SHEET, fps: 10_f32,
+          row: SwimmingPlugin::DOWN_ROW, frame: 0, playing: false)
+        world.resource(Archipelago::Journal).dirty = true
+      end
+
+      private def read_righting(world, kb, state)
+        line = state.righting
+        if kb.pressed?(Garnet::Input::Key::G)
+          boat = state.boat || return
+          line.capsize(line.side)
+          right = M::Vec3.new(::Math.cos(state.heading), 0, -::Math.sin(state.heading))
+          throw_clear(world, @scene.world_position_3d(boat), right * line.side)
+          return
+        end
+        line.grab if kb.pressed?(Garnet::Input::Key::E)
+        line.move -= 1_f32 if kb.held?(Garnet::Input::Key::A) || kb.held?(Garnet::Input::Key::Left)
+        line.move += 1_f32 if kb.held?(Garnet::Input::Key::D) || kb.held?(Garnet::Input::Key::Right)
+        line.brace = kb.held?(Garnet::Input::Key::Space)
       end
 
       private def change_port(world, state)
@@ -538,7 +668,7 @@ module Garnet::Examples::Tideweave
 
       private def handle_boarding_hotkeys(world : Garnet::World, kb : Garnet::Input::Keyboard,
                                           state : SailingState) : Nil
-        # When Koa is swimming or climbing out of water, SwimmingPlugin owns E/G/Space
+        # When Koa is swimming or climbing out of water, SwimmingPlugin owns E/Space
         # so boarding from the water plays the full climb-aboard animation.
         return if world.resource?(SwimState).try(&.in_water_mode?)
 
@@ -575,7 +705,14 @@ module Garnet::Examples::Tideweave
         steer -= 1.0_f32 if kb.held?(Garnet::Input::Key::D) || kb.held?(Garnet::Input::Key::Right)
         state.throttle = throttle
         state.steer = steer
+        state.rig.hauling = sheet_axis(kb)
         state.full_sail = kb.held?(Garnet::Input::Key::LeftShift) || kb.held?(Garnet::Input::Key::RightShift)
+      end
+
+      private def sheet_axis(kb)
+        haul = kb.held?(Garnet::Input::Key::Z) ? 1_f32 : 0_f32
+        ease = kb.held?(Garnet::Input::Key::X) ? 1_f32 : 0_f32
+        ease - haul
       end
 
       private def drop_test_body(world : Garnet::World, state : SailingState, ocean : Simulation) : Nil
@@ -647,18 +784,22 @@ module Garnet::Examples::Tideweave
         end
 
         if sailboat = entity[Sailboat]?
-          unless @oriented_boats.includes?(entity.id)
-            @oriented_boats << entity.id
-            # Point bow (-Z) out toward open bay (+Z, slightly southeast) on initial launch.
-            out_sea = M::Quaternion.axis_angle(M::Vec3.new(0.0_f32, 1.0_f32, 0.0_f32), state.launch_yaw)
-            physics.teleport(body, pose.position, out_sea)
-            pose = physics.pose(body)
-          end
+          pose = orient_hull(physics, body, pose, state) if @oriented_boats.add?(entity.id)
           helm_map = map if state.boat.try(&.same?(entity))
           steer_course(state, pose, lin_vel, ang_vel) if helm_map
-          apply_sailboat_forces(physics, body, pose, lin_vel, ang_vel, buoyant, sailboat, ocean, state, entity, dt)
+          balance_hull(world, physics, body, pose, motion, buoyant, ocean, state, dt)
+          apply_sailboat_forces(physics, body, pose, lin_vel, buoyant, sailboat, ocean, state, entity, dt)
           state.in_shallows = deflect_shore(physics, body, pose, buoyant, helm_map, ocean.waves.base_y, dt) if helm_map
         end
+      end
+
+      private def orient_hull(physics, body, pose, state)
+        rotation = M::Quaternion.axis_angle(M::Vec3.new(0, 1, 0), state.launch_yaw)
+        if state.righting.inverted?
+          rotation *= M::Quaternion.axis_angle(M::Vec3.new(0, 0, 1), ::Math::PI.to_f32)
+        end
+        physics.teleport(body, pose.position, rotation)
+        physics.pose(body)
       end
 
       private def bottom_at(world, point, map, terrain)
@@ -672,7 +813,7 @@ module Garnet::Examples::Tideweave
         return unless course = state.course
         speed = ::Math.hypot(velocity.x, velocity.z).to_f32
         if inputs = course.steer(pose.position, bow, angular.y, speed)
-          state.throttle, state.steer, state.full_sail = inputs
+          state.throttle, state.steer = inputs
         else
           state.anchor = course.destination.world(course.destination.berth)
           state.stop_helm
@@ -808,12 +949,81 @@ module Garnet::Examples::Tideweave
         ocean.splashes.emit_bow_spray(wpos.x, water_h, wpos.z, rel_vx, rel_vz, r) if hspeed > 3.6_f32 && idx == 0
       end
 
+      private def balance_hull(world, physics, body, pose, motion, buoyant, ocean, state, dt)
+        angular = motion.angular
+        nose = pose.orientation.rotate(M::Vec3.new(0, 0, -1))
+        forward = M::Vec3.new(nose.x, 0, nose.z).normalized? || return
+        right = M::Vec3.new(-forward.z, 0, forward.x)
+        up = pose.orientation.rotate(M::Vec3.new(0, 1, 0))
+        roll = up.dot(right)
+        state.heel_degrees = ::Math.atan2(roll, up.y).to_f32 * SailTrim::DEGREES
+        point = pose.position
+        state.storm = ocean.waves.storm_at(point.x, point.z)
+        state.crest = state.boarded? ? Breaker.incoming(point, motion.linear, right, ocean.sim_time, state.storm) : nil
+        state.nudge(physics, body, point, right, dt)
+        line = state.righting
+        leverage = line.leverage(dt)
+        if state.boarded? && up.y < -0.02_f32
+          state.righting.capsize(roll)
+          state.stop_helm
+          state.boarded = false
+          state.anchor = point
+          throw_clear(world, point, right * state.righting.side)
+        elsif line.stage.rope? && up.y > 0.04_f32 && line.lean > 0.15_f32
+          line.release
+          throw_clear(world, point, right * -line.side)
+        end
+        # The floats supply the hydrostatic moment. Ballast and drag
+        # damp small oscillations about the current stable orientation.
+        inverted = state.righting.inverted?
+        spring = inverted ? -17_f32 * (1_f32 - line.lean * 0.84_f32) : 17_f32
+        torque = up.cross(M::Vec3.new(0, 1, 0)) * spring -
+                 M::Vec3.new(angular.x * 4.8_f32, angular.y * 1.4_f32, angular.z * 4.8_f32)
+        if inverted
+          # The doubled line bears around the gunwale. Its reaction is a
+          # couple, leaving buoyancy to carry the hull's vertical motion.
+          torque += forward * (leverage * WaveField::GRAVITY * 1.65_f32 - angular.dot(forward) * 3_f32)
+        elsif state.boarded?
+          # Let the outriggers do more of the righting in a seaway.
+          # Quadratic water drag checks a violent roll without smothering
+          # slow rocking. Leave pitch and rudder authority alone.
+          rate = angular.dot(forward)
+          moment = state.storm * (6_f32 * roll + 1.45_f32 * rate) - 2.6_f32 * rate * rate.abs.to_f32
+          moment += breaking_moment(point, right, ocean.sim_time, state) if state.storm > 0
+          torque += forward * moment
+        end
+        physics.apply_torque_impulse(body, torque * (buoyant.mass * dt))
+      end
+
+      # A ridge takes time to travel from the windward float across
+      # the hull to the other float. Sample the pressure over the beam
+      # instead of delivering its entire impulse as it passes the keel.
+      private def breaking_moment(point, right, time, state)
+        beam = right.x * Breaker::DX + right.z * Breaker::DZ
+        arm = right * (beam < 0 ? -2.30_f32 : 2.30_f32)
+        near = Breaker.new(point.x - arm.x, point.z - arm.z, time, state.storm)
+        mid = Breaker.new(point.x, point.z, time, state.storm)
+        far = Breaker.new(point.x + arm.x, point.z + arm.z, time, state.storm)
+        push = 0.38_f32 * near.lip + 0.46_f32 * mid.lip + 0.16_f32 * far.lip
+        load = state.rig.canvas ** 3 * (0.42_f32 + state.rig.catch * 0.58_f32)
+        beam * beam.abs.to_f32 * push * state.storm * (9_f32 + 115_f32 * load)
+      end
+
+      private def throw_clear(world, point, direction)
+        if koa = first_player(world)
+          SwimmingPlugin.enter_water_at(world, koa, point + direction * 3.2_f32)
+        end
+        if book = world.resource?(Archipelago::Journal)
+          book.chart_open = false
+          book.dirty = true
+        end
+      end
+
       private def apply_sailboat_forces(
         physics : P3::World,
         body : P3::Body,
         pose : M::Transform3D,
         lin_vel : M::Vec3,
-        ang_vel : M::Vec3,
         buoyant : BuoyantBody,
         sailboat : Sailboat,
         ocean : Simulation,
@@ -828,7 +1038,7 @@ module Garnet::Examples::Tideweave
         fwd_xz = M::Vec3.new(fwd.x, 0.0_f32, fwd.z)
         fwd_len = fwd_xz.length
         fwd_h = fwd_len > 1e-4_f32 ? fwd_xz / fwd_len : M::Vec3.new(0.0_f32, 0.0_f32, 1.0_f32)
-        right_h = M::Vec3.new(fwd_h.z, 0.0_f32, -fwd_h.x)
+        right_h = M::Vec3.new(-fwd_h.z, 0.0_f32, fwd_h.x)
 
         v_fwd = lin_vel.x * fwd_h.x + lin_vel.z * fwd_h.z
         v_lat = lin_vel.x * right_h.x + lin_vel.z * right_h.z
@@ -838,14 +1048,11 @@ module Garnet::Examples::Tideweave
         keel_force = right_h * (-v_lat * sailboat.keel_drag)
         physics.apply_impulse(body, keel_force * dt, at: keel_pt)
 
-        # Self-righting keel & outrigger ballast torque: `up.cross(WORLD_UP) = (-up.z, 0, +up.x)`
-        # rotates the hull smoothly back toward upright and damps pitch/roll oscillation.
-        righting_x = -up.z * (buoyant.mass * 24.0_f32) - ang_vel.x * (buoyant.mass * 6.5_f32)
-        righting_z = up.x * (buoyant.mass * 26.0_f32) - ang_vel.z * (buoyant.mass * 6.5_f32)
-        yaw_damp = -ang_vel.y * (buoyant.mass * 1.4_f32)
-        physics.apply_torque_impulse(body, M::Vec3.new(righting_x, yaw_damp, righting_z) * dt)
-
         is_active = state.boarded? && state.boat.try(&.same?(entity))
+        rig = state.rig
+        rig.update(ocean.waves, fwd_h, right_h, lin_vel, is_active ? state.throttle : 0_f32,
+          state.full_sail?, !state.course.nil?, dt)
+        state.wind_efficiency = rig.power
         if anchor = state.anchor
           # A spring line arrests surge without suppressing heave, pitch
           # or roll. It also keeps an unattended paraw where Koa left it.
@@ -854,45 +1061,28 @@ module Garnet::Examples::Tideweave
           physics.apply_impulse(body, tie * (buoyant.mass * dt))
           state.speed = ::Math.hypot(lin_vel.x, lin_vel.z).to_f32
         elsif is_active
-          wind = ocean.waves.wind_direction
-          wind_str = ocean.waves.wind_strength
-          # Broad-reach & beam-reach catch maximum sail lift; heading straight into wind drops efficiency.
-          cos_wind = (fwd_h.x * wind.x + fwd_h.z * wind.z).clamp(-1.0_f32, 1.0_f32)
-          # 1.0 on broad reach, 0.85 downwind, 0.25 close-hauled so sailing feels genuinely wind-driven.
-          wind_eff = (0.58_f32 + 0.42_f32 * cos_wind + 0.28_f32 * (1.0_f32 - cos_wind.abs)).clamp(0.22_f32, 1.15_f32)
-          state.wind_efficiency = wind_eff
-
-          boost = state.full_sail? ? 1.40_f32 : 1.0_f32
-          if state.throttle > 0.01_f32
-            sail_force_mag = (sailboat.sail_drive * wind_eff * wind_str * boost + sailboat.paddle_drive) * state.throttle
-            # Speed governor drag near hull max speed.
-            speed_taper = (1.0_f32 - (v_fwd / (sailboat.max_speed * boost)).clamp(0.0_f32, 1.0_f32))
-            drive = fwd_h * (sail_force_mag * (0.28_f32 + 0.72_f32 * speed_taper))
-            # Apply forward drive near hull center of mass (local y ~ 0.45m) so acceleration lifts the bow subtly,
-            # never flipping the boat backwards!
-            hull_drive_pt = pose.position + up * 0.45_f32
-            physics.apply_impulse(body, drive * dt, at: hull_drive_pt)
-            # Apply gentle crosswind aerodynamic heel partway up the mast onto the leeward outrigger.
-            cross_wind = wind.x * right_h.x + wind.z * right_h.z
-            heel_side = right_h * (cross_wind * wind_str * 5.0_f32 * state.throttle * boost)
-            mast_pt = pose.position + up * (sailboat.mast_height * 0.45_f32)
-            physics.apply_impulse(body, heel_side * dt, at: mast_pt)
-          elsif state.throttle < -0.01_f32
-            # Back-paddle / reef braking.
-            physics.apply_impulse(body, fwd_h * (sailboat.paddle_drive * state.throttle * dt))
+          if state.throttle < -0.01_f32
+            # Short backing strokes for getting clear of a dock or reef.
+            brake = (1_f32 + v_fwd / 2_f32).clamp(0_f32, 1_f32)
+            physics.apply_impulse(body, fwd_h * (sailboat.paddle_drive * state.throttle * brake * dt))
+          elsif rig.canvas > 0_f32
+            pressure = ocean.waves.wind_strength * rig.canvas * rig.power
+            taper = (1_f32 - v_fwd / sailboat.max_speed).clamp(0_f32, 1_f32)
+            drive = sailboat.sail_drive * pressure * (0.23_f32 + 0.77_f32 * taper)
+            physics.apply_impulse(body, fwd_h * (drive * dt), at: pose.position + up * 0.45_f32)
+            across = ocean.waves.wind_direction.dot(right_h)
+            heel = right_h * (across * pressure * 10_f32)
+            physics.apply_impulse(body, heel * dt, at: pose.position + up * (sailboat.mast_height * 0.62_f32))
           end
 
           # Rudder steering torque (scales with forward water flow + gentle sculling at rest).
           if state.steer.abs > 0.01_f32
-            flow = 0.65_f32 + (v_fwd.abs.to_f32 * 0.20_f32).clamp(0.0_f32, 1.25_f32)
+            flow = 0.88_f32 + (v_fwd.abs.to_f32 * 0.16_f32).clamp(0.0_f32, 1.03_f32)
             yaw_imp = state.steer * sailboat.rudder_torque * flow * dt
             physics.apply_torque_impulse(body, M::Vec3.new(0.0_f32, yaw_imp, 0.0_f32))
           end
 
           state.speed = ::Math.sqrt((lin_vel.x * lin_vel.x + lin_vel.z * lin_vel.z).to_f64).to_f32
-          # Roll/heel angle in degrees from hull up vector projected onto horizontal right.
-          up_lat = (up.x * right_h.x + up.z * right_h.z).clamp(-1.0_f32, 1.0_f32)
-          state.heel_degrees = (::Math.asin(up_lat.to_f64) * 180.0 / ::Math::PI).to_f32
         else
           # Light mooring damping while docked & unmanned so the boat bobs in place beside the pier.
           moor_damp = M::Vec3.new(-lin_vel.x, 0.0_f32, -lin_vel.z) * (buoyant.mass * 1.4_f32 * dt)
@@ -905,7 +1095,7 @@ module Garnet::Examples::Tideweave
         ocean = world.resource(Simulation)
         sync_boat_ocean_state(world, state, ocean)
 
-        if state.boarded? && (boat = state.boat) && !boat.dead?
+        if state.aboard? && (boat = state.boat) && !boat.dead?
           sync_boarded_koa(world, boat, ocean)
         elsif koa = first_player(world)
           sync_on_foot_focus(koa, state, ocean)
@@ -922,7 +1112,7 @@ module Garnet::Examples::Tideweave
         end
 
         world_mat = @scene.world_transform_3d(boat)
-        ocean.boat_inv_matrix = world_mat.inverse_affine_3d?
+        ocean.boat_inv_matrix = state.righting.inverted? ? nil : world_mat.inverse_affine_3d?
         boat_pos = world_mat.translation
         ocean.boat_world_y = boat_pos.y
         water_y = ocean.waves.sample(boat_pos.x, boat_pos.z, ocean.sim_time).height
@@ -940,6 +1130,8 @@ module Garnet::Examples::Tideweave
 
       private def sync_boarded_koa(world : Garnet::World, boat : Garnet::Entity, ocean : Simulation) : Nil
         seat = boat[Sailboat]?.try(&.seat_offset) || M::Vec3.new(0.0_f32, 0.65_f32, -0.35_f32)
+        line = world.resource(SailingState).righting
+        seat = line.foot if line.on_keel?
         bpos, koa_pos = if (phys_plugin = world.plugin?(P3S::Plugin)) && (body = phys_plugin.body?(boat))
                           pose = phys_plugin.physics(boat).pose(body)
                           {pose.position, pose.position + pose.orientation.rotate(seat)}

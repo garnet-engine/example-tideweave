@@ -75,4 +75,29 @@ describe "Tideweave's sea chart" do
     Atlas::Navigation.distance(vector.length).should eq("1.79 km")
     Atlas::Navigation.distance(12.1_f32).should eq("12 m")
   end
+
+  it "marks both fast reaches and suggests the shorter turn on each tack" do
+    Atlas::Pilot.turn(65_f32).should eq("A")
+    Atlas::Pilot.turn(-65_f32).should eq("D")
+    Atlas::Pilot.turn(161_f32).should eq("D")
+    Atlas::Pilot.turn(-161_f32).should eq("A")
+    Atlas::Pilot.turn(107_f32).should be_nil
+    Atlas::Pilot.turn(-117_f32).should be_nil
+  end
+
+  it "walks the sailor through recovery from either side without suggesting boarding an inverted hull" do
+    {-1_f32, 1_f32}.each do |side|
+      rope = Garnet::Examples::Tideweave::Ocean::Righting.new
+      rope.capsize(side)
+      Atlas::Pilot.recovery(rope, 3_f32).should contain("Climb")
+      Atlas::Pilot.recovery(rope, 9_f32).should contain("Swim")
+      rope.climb
+      Atlas::Pilot.recovery(rope, 0_f32).should contain("Grab")
+      rope.grab
+      Atlas::Pilot.recovery(rope, 0_f32).should contain(side > 0 ? "Hold A" : "Hold D")
+      rope.move = -side
+      25.times { rope.leverage(0.05_f32) }
+      Atlas::Pilot.recovery(rope, 0_f32).should contain("Hold Space")
+    end
+  end
 end

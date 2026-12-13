@@ -19,6 +19,12 @@ module Garnet::Examples::Tideweave::Archipelago
     property tide_time : Float64 = 0.0
     property? following : Bool = false
     property? tied : Bool = false
+    property sheet : Float32 = 34_f32
+    property? capsized : Bool = false
+    property side : Float32 = 1_f32
+    property crossing : Float32 = 0_f32
+    property last_port : String?
+    property shark : SharkTrail?
 
     def initialize
       @player = {-2_f32, 0.325_f32, 8.5_f32}
@@ -34,8 +40,15 @@ module Garnet::Examples::Tideweave::Archipelago
     def valid? : Bool
       {player, hull}.all? { |point| point.all? { |value| value.finite? && value.abs < 1_000_000 } } &&
         yaw.finite? && tide_time.finite? && (0.0...Ocean::Tide::PERIOD).includes?(tide_time) &&
-        %w[land sailing swimming].includes?(mode) &&
+        valid_rig? &&
+        (!last_port || ISLANDS.any? { |island| island.id == last_port }) && shark.try(&.valid?) != false &&
         ISLANDS.any? { |island| island.id == destination } && !!Ocean::QualityPreset.parse?(quality)
+    end
+
+    private def valid_rig?
+      modes = capsized? ? %w[land swimming keel rope lost] : %w[land sailing swimming lost]
+      modes.includes?(mode) && (Ocean::SailTrim::CLOSE..Ocean::SailTrim::EASED).includes?(sheet) &&
+        (0_f32..1_f32).includes?(crossing) && side.abs == 1 && (mode == "rope" || crossing.zero?)
     end
 
     def apply(world, koa, book) : Nil
@@ -45,6 +58,7 @@ module Garnet::Examples::Tideweave::Archipelago
       ocean = world.resource(Ocean::Simulation)
       ocean.apply_preset(Ocean::QualityPreset.parse(quality))
       ocean.restore_tide(tide_time)
+      world.resource(SeaLife).resume = shark unless mode == "lost" || mode == "land"
       point = V.new(*player)
       koa << S::Transform3D.new(position: point)
       world.resource(State).landing = point if mode == "land"
@@ -55,11 +69,29 @@ module Garnet::Examples::Tideweave::Archipelago
     def launch(helm) : V
       point = V.new(*hull)
       helm.destination = ISLANDS.find! { |island| island.id == destination }
+      helm.last_port = ISLANDS.find { |island| island.id == last_port } ||
+                       (helm.destination == BALOA ? SOLIS : BALOA)
+      helm.lost = mode == "lost"
       helm.heading = helm.launch_yaw = yaw
+      helm.rig.sheet = sheet
+      if capsized?
+        helm.righting.capsize(side)
+        helm.righting.climb if mode == "keel" || mode == "rope"
+        helm.righting.grab(crossing) if mode == "rope"
+      end
       helm.boarded = mode == "sailing"
       helm.anchor = point if !helm.boarded? || tied?
       helm.course = Course.join(point, helm.destination) if helm.boarded? && following?
       point
+    end
+
+    private def self.crew_mode(helm, swim)
+      return "lost" if helm.lost?
+      return "rope" if helm.righting.stage.rope?
+      return "keel" if helm.righting.on_keel?
+      return "sailing" if helm.boarded?
+      return "swimming" if swim.swimming? || swim.climbing?
+      "land"
     end
 
     def self.capture(world, book) : Voyage?
@@ -75,11 +107,17 @@ module Garnet::Examples::Tideweave::Archipelago
       # Return to a stable endpoint if the player quit mid-mantle or jump.
       point = swim.jump_from if swim.jumping?
       point = swim.climb_from if swim.climbing?
-      mode = helm.boarded? ? "sailing" : (swim.swimming? || swim.climbing?) ? "swimming" : "land"
       record = new
       record.player = {point.x, point.y, point.z}
       record.hull = {hull.x, hull.y, hull.z}
-      record.mode = mode
+      line = helm.righting
+      record.mode = crew_mode(helm, swim)
+      record.last_port = helm.last_port.id
+      record.shark = world.resource(SeaLife).snapshot unless helm.lost? || record.mode == "land"
+      record.sheet = helm.rig.sheet
+      record.capsized = line.inverted?
+      record.side = line.side
+      record.crossing = line.crossing
       record.yaw = helm.heading
       record.tied = !helm.anchor.nil?
       record.following = !helm.course.nil?
