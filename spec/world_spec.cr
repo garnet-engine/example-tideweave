@@ -324,4 +324,42 @@ describe "Tideweave Engine-Driven Scenes & Composable Plugins" do
   ensure
     world.try &.close
   end
+
+  it "runs authored .animgraph.json and .anim.json assets live on paraw_west_2 via AnimatorPlugin" do
+    world = boot_world("tideweave.baloa_cove")
+    anim_lib = world.resource(D::AnimationLibrary)
+    anim_lib.graph?("animgraph.paraw_sail").should_not be_nil
+    anim_lib.clip?("anim.paraw_bob").should_not be_nil
+
+    anim_lib.clip?("anim.paraw_surge").should_not be_nil
+    scene = world.resource(D::SceneManager).active || fail "Missing Baloa Cove"
+    target = scene.instance["paraw_west_2"]
+    anim = target[D::Animator]
+    anim.active_state("base").should eq("calm_bob")
+
+    start_pos = target[S::Transform3D].position
+    start_rot = target[S::Transform3D].rotation
+    # Advance 2.2s so paraw_bob moves smoothly from trough (-0.215) to crest (-0.18)
+    44.times { world.frame(0.05_f32) }
+    crest_pos = target[S::Transform3D].position
+    crest_rot = target[S::Transform3D].rotation
+
+    # Boat remains moored in X/Z while gently heaving (~3.5cm) and rolling (~1.7 deg)
+    crest_pos.x.should be_close(start_pos.x, 0.01_f32)
+    crest_pos.z.should be_close(start_pos.z, 0.01_f32)
+    (crest_pos.y - start_pos.y).abs.should be > 0.015_f32
+    rot_delta = (crest_rot.x - start_rot.x).abs + (crest_rot.y - start_rot.y).abs + (crest_rot.z - start_rot.z).abs
+    rot_delta.should be > 0.005_f32
+
+    # Drive the graph's wind_gust parameter live to transition into wind_surge and back
+    anim.set_bool("wind_gust", true)
+    10.times { world.frame(0.05_f32) }
+    anim.active_state("base").should eq("wind_surge")
+
+    anim.set_bool("wind_gust", false)
+    12.times { world.frame(0.05_f32) }
+    anim.active_state("base").should eq("calm_bob")
+  ensure
+    world.try &.close
+  end
 end

@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "name": "paraw_surge",
+  "duration": 2.6,
+  "loop": true,
+  "tracks": [
+    {
+      "path": "garnet.transform3d.y",
+      "keyframes": [
+        {
+          "time": 0.0,
+          "values": [
+            -0.22
+          ],
+          "easing": "ease_in_out"
+        },
+        {
+          "time": 1.3,
+          "values": [
+            -0.14
+          ],
+          "easing": "ease_in_out"
+        },
+        {
+          "time": 2.6,
+          "values": [
+            -0.22
+          ],
+          "easing": "ease_in_out"
+        }
+      ]
+    },
+    {
+      "path": "garnet.transform3d.rotation",
+      "keyframes": [
+        {
+          "time": 0.0,
+          "values": [
+            -1.1,
+            -0.8,
+            2.2
+          ],
+          "easing": "ease_in_out"
+        },
+        {
+          "time": 1.3,
+          "values": [
+            1.1,
+            -0.1,
+            -2.2
+          ],
+          "easing": "ease_in_out"
+        },
+        {
+          "time": 2.6,
+          "values": [
+            -1.1,
+            -0.8,
+            2.2
+          ],
+          "easing": "ease_in_out"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "time": 1.3,
+      "name": "sail_snap",
+      "payload": "gust"
+    }
+  ]
+}

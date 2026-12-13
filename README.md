@@ -11,6 +11,10 @@ near an interaction, one short hint appears and fades. The action still works
 after the hint disappears. Open **M** for the chart, bearings and tide.
 At sea the chart also shows speed, wind, steering and trim advice.
 
+The moored paraw at Baloa uses the `animgraph.paraw_sail` state machine.
+Its `wind_gust` parameter switches between the two clips in `animations/`.
+The player-controlled boat uses the sailing and buoyancy systems.
+
 ## Run the game
 
 Use the Garnet workspace revision that includes the matching engine,

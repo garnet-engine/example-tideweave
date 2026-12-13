@@ -1,0 +1,8 @@
+{
+  "guid": "3c0e35aa-39e8-41c2-9a46-b4184d520c76",
+  "kind": "anim",
+  "id": "anim.paraw_surge",
+  "settings": {
+    "preview_target": "assets/models/arch_paraw_boat.glb"
+  }
+}

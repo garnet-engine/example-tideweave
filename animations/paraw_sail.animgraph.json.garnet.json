@@ -1,0 +1,8 @@
+{
+  "guid": "6d323b2b-25a9-4b13-b85f-d7602f41f14c",
+  "kind": "animgraph",
+  "id": "animgraph.paraw_sail",
+  "settings": {
+    "preview_target": "assets/models/arch_paraw_boat.glb"
+  }
+}

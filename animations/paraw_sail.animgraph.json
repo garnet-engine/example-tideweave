@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "parameters": [
+    {
+      "name": "wind_gust",
+      "kind": "bool",
+      "default": false
+    }
+  ],
+  "layers": [
+    {
+      "name": "base",
+      "initial_state": "calm_bob",
+      "weight": 1.0,
+      "additive": false,
+      "states": [
+        {
+          "name": "calm_bob",
+          "motion": {
+            "type": "clip",
+            "clip": "anim.paraw_bob",
+            "speed": 1.0,
+            "loop": true
+          },
+          "events": [],
+          "position": [
+            250.0,
+            90.0
+          ]
+        },
+        {
+          "name": "wind_surge",
+          "motion": {
+            "type": "clip",
+            "clip": "anim.paraw_surge",
+            "speed": 1.0,
+            "loop": true
+          },
+          "events": [],
+          "position": [
+            540.0,
+            90.0
+          ]
+        }
+      ],
+      "transitions": [
+        {
+          "to": "wind_surge",
+          "duration": 0.35,
+          "conditions": [
+            {
+              "parameter": "wind_gust",
+              "op": "eq",
+              "value": true
+            }
+          ],
+          "has_exit_time": false,
+          "exit_time": 0.9,
+          "from": "calm_bob"
+        },
+        {
+          "to": "calm_bob",
+          "duration": 0.4,
+          "conditions": [
+            {
+              "parameter": "wind_gust",
+              "op": "eq",
+              "value": false
+            }
+          ],
+          "has_exit_time": false,
+          "exit_time": 0.9,
+          "from": "wind_surge"
+        }
+      ]
+    }
+  ]
+}
