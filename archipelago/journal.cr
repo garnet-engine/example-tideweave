@@ -38,7 +38,7 @@ module Garnet::Examples::Tideweave::Archipelago
     getter pin : ChartPlace?
     @cursor = 0
     property notice : String = ""
-    property remaining = 0_f32
+    getter remaining = 0_f32
     property? dirty = false
     property? read_only = false
 
@@ -73,6 +73,12 @@ module Garnet::Examples::Tideweave::Archipelago
       @remaining = seconds
     end
 
+    # A save warning may arrive before the first playable frame.
+    # Only spend its display time while the caption is on screen.
+    def advance_notice(seconds : Float32) : Nil
+      @remaining = {@remaining - seconds, 0_f32}.max
+    end
+
     def collect(cord : Cord) : Nil
       return unless @knots.add?(cord.id)
       @dirty = true
@@ -83,8 +89,7 @@ module Garnet::Examples::Tideweave::Archipelago
       end
     end
 
-    def visit(chart, dt) : Nil
-      @remaining = {@remaining - dt, 0_f32}.max
+    def visit(chart) : Nil
       island = chart.island
       point = island.local(chart.focus)
       @site = nil
