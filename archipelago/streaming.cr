@@ -321,11 +321,38 @@ module Garnet::Examples::Tideweave::Archipelago
   class Plugin
     include Garnet::Plugin
 
+    # Workshop's scene view only mounts the island geometry. Preview and
+    # the standalone game also install the ocean, input and encounter systems.
+    def initialize(*, @simulate : Bool = true)
+    end
+
     def build(world : Garnet::World) : Nil
       state = world.resource(State) { State.new }
       world.schedule.add(:prepare_render, order: -45, name: "tideweave.world.coasts") do |ecs, _|
         state.swap_coasts(ecs) if state.active?
       end
+      install_gameplay(world, state) if @simulate
+      world.on_add(GroundTile) do |_, tile|
+        state.track(tile.coord, tile.field)
+        world.resource?(Ocean::Simulation).try &.bathy_dirty = true
+      end
+      world.on_remove(GroundTile) do |_, tile|
+        state.track(tile.coord, nil)
+        world.resource?(Ocean::Simulation).try &.bathy_dirty = true
+      end
+      world.schedule.add(:update, order: -40, name: "tideweave.world.stream") do |ecs, _|
+        root = ecs.first?(Overworld).try(&.first)
+        if root && (koa = ecs.first?(S::CharacterController3D).try(&.first))
+          map = root[Overworld]
+          point = koa[S::Transform3D].position
+          ecs.defer { state.update(ecs, root, map, point) unless root.dead? }
+        elsif state.root
+          ecs.defer { state.close(ecs) }
+        end
+      end
+    end
+
+    private def install_gameplay(world, state) : Nil
       world.schedule.add(:update, order: 11, name: "tideweave.world.landing") do |ecs, _|
         state.hold_landing(ecs)
       end
@@ -348,24 +375,6 @@ module Garnet::Examples::Tideweave::Archipelago
           next unless journal.knots.includes?(cord.id) && marker.has_component?(D::TriggerZone)
           marker << S::Visibility.new(false)
           marker.delete(D::TriggerZone)
-        end
-      end
-      world.on_add(GroundTile) do |_, tile|
-        state.track(tile.coord, tile.field)
-        world.resource?(Ocean::Simulation).try &.bathy_dirty = true
-      end
-      world.on_remove(GroundTile) do |_, tile|
-        state.track(tile.coord, nil)
-        world.resource?(Ocean::Simulation).try &.bathy_dirty = true
-      end
-      world.schedule.add(:update, order: -40, name: "tideweave.world.stream") do |ecs, _|
-        root = ecs.first?(Overworld).try(&.first)
-        if root && (koa = ecs.first?(S::CharacterController3D).try(&.first))
-          map = root[Overworld]
-          point = koa[S::Transform3D].position
-          ecs.defer { state.update(ecs, root, map, point) unless root.dead? }
-        elsif state.root
-          ecs.defer { state.close(ecs) }
         end
       end
     end

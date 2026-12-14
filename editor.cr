@@ -20,7 +20,7 @@ Garnet::Editor::Host.run(
   configure_scene: ->(world : Garnet::World) {
     scene_registry.try { |reg| world.add_resource(reg) unless world.resource?(Garnet::SceneData::Registry) }
     world.add_plugin(Garnet::Examples::Tideweave::Buildings::Plugin.new)
-    world.add_plugin(Garnet::Examples::Tideweave::Archipelago::Plugin.new)
+    world.add_plugin(Garnet::Examples::Tideweave::Archipelago::Plugin.new(simulate: false))
     nil
   },
   configure_preview: ->(world : Garnet::World) {
