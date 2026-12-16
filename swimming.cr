@@ -33,6 +33,7 @@ module Garnet::Examples::Tideweave
       property last_land_pos : M::Vec3 = M::Vec3.new
       property? last_land_valid : Bool = false
       property ledge_push_time : Float32 = 0.0_f32
+      property swim_phase = 0.0
       property ripple_timer : Float32 = 0.0_f32
 
       def swimming? : Bool
@@ -117,6 +118,7 @@ module Garnet::Examples::Tideweave
         ocean = world.resource(Simulation)
         wy = ocean.sample_for_body(water_pos.x, water_pos.z, 0.35_f32).height
         swim.mode = SwimMode::Swimming
+        swim.swim_phase = 0.0
         swim.position = M::Vec3.new(water_pos.x, wy + SWIM_WATER_OFF_Y, water_pos.z)
         swim.velocity = M::Vec3.new
         swim.ledge_push_time = 0.0_f32
@@ -127,7 +129,9 @@ module Garnet::Examples::Tideweave
         if ctrl = koa[S::CharacterController3D]?
           koa << ctrl.copy_with(input_enabled: false).with_motion(M::Vec3.new, swim.facing)
         end
-        apply_sheet(koa, SWIM_SHEET, fps: 7.0_f32, row: row_for_facing(swim.facing), frame: 0, playing: true)
+        unless SwimmingPlugin.pose_at(koa, "anim.koa_swim", swim.facing, 0.0)
+          apply_sheet(koa, SWIM_SHEET, fps: 7.0_f32, row: row_for_facing(swim.facing), frame: 0, playing: true)
+        end
         ocean.queue_impulse(WaterImpulse.new(water_pos.x, water_pos.z, 0.0_f32, -2.2_f32, 0.0_f32, 0.65_f32, 1.1_f32))
         if ocean.settings.splash_particles?
           ocean.splashes.emit_splash_crown(water_pos.x, wy, water_pos.z, 0.42_f32, 1.6_f32, 0.0_f32, 0.0_f32, 0.95_f32)
@@ -159,7 +163,9 @@ module Garnet::Examples::Tideweave
         if ctrl = koa[S::CharacterController3D]?
           koa << ctrl.copy_with(input_enabled: false)
         end
-        apply_sheet(koa, CLIMB_SHEET, fps: 0.0_f32, row: row_for_facing(facing), frame: 0, playing: false)
+        unless SwimmingPlugin.pose_at(koa, "anim.koa_climb", facing, 0.0)
+          apply_sheet(koa, CLIMB_SHEET, fps: 0.0_f32, row: row_for_facing(facing), frame: 0, playing: false)
+        end
         true
       end
 
@@ -197,7 +203,9 @@ module Garnet::Examples::Tideweave
         if ctrl = koa[S::CharacterController3D]?
           koa << ctrl.copy_with(input_enabled: false).with_motion(M::Vec3.new, dir)
         end
-        apply_sheet(koa, JUMP_SHEET, fps: 0.0_f32, row: row_for_facing(dir), frame: 0, playing: false)
+        unless SwimmingPlugin.pose_at(koa, "anim.koa_jump", dir, 0.0)
+          apply_sheet(koa, JUMP_SHEET, fps: 0.0_f32, row: row_for_facing(dir), frame: 0, playing: false)
+        end
         true
       end
 
@@ -221,6 +229,18 @@ module Garnet::Examples::Tideweave
         end
       end
 
+      DIRECTIONS = %w[down left right up]
+
+      # Gameplay owns movement progress. The selected clip owns all frame timing.
+      def self.pose_at(koa : Garnet::Entity, motion : String, facing : M::Vec3, phase : Float64) : Bool
+        library = koa.world.try(&.resource?(Garnet::SceneData::AnimationLibrary)) || return false
+        clip = library.clip?(motion) || return false
+        dir = DIRECTIONS[row_for_facing(facing)]
+        pose = clip.sprite_pose(phase * clip.duration, dir, wrap: false) || return false
+        apply_sheet(koa, pose.texture, fps: 0_f32, row: pose.row, frame: pose.frame.column, playing: false, pose: pose)
+        true
+      end
+
       def self.apply_sheet(
         koa : Garnet::Entity,
         sheet : String,
@@ -229,6 +249,7 @@ module Garnet::Examples::Tideweave
         row : Int32,
         frame : Int32,
         playing : Bool,
+        pose : Garnet::Animation::SpritePose? = nil,
       ) : Nil
         cur = koa[S::Flipbook3D]?
         w = cur ? cur.width : 1.85_f32
@@ -237,15 +258,16 @@ module Garnet::Examples::Tideweave
         tint = cur ? cur.tint : Garnet::Color::WHITE
         elapsed = 0.0_f32
         texture : Garnet::Graphics::Texture? = nil
-        rebuild = true
         if cur && cur.texture_asset == sheet
           elapsed = cur.elapsed
           texture = cur.texture
-          rebuild = (cur.row != row || cur.frame != frame)
         end
         next_fb = S::Flipbook3D.new(
-          columns: SHEET_COLS,
-          rows: SHEET_ROWS,
+          columns: pose.try(&.columns) || SHEET_COLS,
+          rows: pose.try(&.rows) || SHEET_ROWS,
+          flip_x: pose.try(&.mirror) || false,
+          pivot_x: pose.try(&.pivot[0].to_f32) || 0.5_f32,
+          pivot_y: pose.try(&.pivot[1].to_f32) || 1_f32,
           row: row,
           frame: frame,
           fps: fps,
@@ -262,9 +284,6 @@ module Garnet::Examples::Tideweave
           left_row: LEFT_ROW,
           right_row: RIGHT_ROW,
         )
-        # Clear Drawables3D whenever switching sheets, directional rows, or explicit
-        # frames so Flipbook3DPlugin rebuilds the billboard texture/UVs immediately.
-        koa.delete(S::Drawables3D) if rebuild
         koa << next_fb
       end
 
@@ -563,9 +582,12 @@ module Garnet::Examples::Tideweave
       ) : Nil
         spd = ::Math.sqrt((vx * vx + vz * vz).to_f64).to_f32
         target_fps = spd > 0.35_f32 ? (sprint ? 12.5_f32 : 9.5_f32) : 5.0_f32
-        row = SwimmingPlugin.row_for_facing(swim.facing)
-        cur_frame = koa[S::Flipbook3D]?.try(&.frame) || 0
-        SwimmingPlugin.apply_sheet(koa, SWIM_SHEET, fps: target_fps, row: row, frame: cur_frame, playing: true)
+        swim.swim_phase = (swim.swim_phase + dt.to_f64 * target_fps / SHEET_COLS) % 1.0
+        unless SwimmingPlugin.pose_at(koa, "anim.koa_swim", swim.facing, swim.swim_phase)
+          row = SwimmingPlugin.row_for_facing(swim.facing)
+          cur_frame = koa[S::Flipbook3D]?.try(&.frame) || 0
+          SwimmingPlugin.apply_sheet(koa, SWIM_SHEET, fps: target_fps, row: row, frame: cur_frame, playing: true)
+        end
 
         swim.ripple_timer += dt
         return unless spd > 0.45_f32 && swim.ripple_timer >= 0.11_f32
@@ -627,7 +649,9 @@ module Garnet::Examples::Tideweave
         swim.climb_boat = nil
         swim.ledge_push_time = 0.0_f32
 
-        SwimmingPlugin.apply_sheet(koa, CLIMB_SHEET, fps: 0.0_f32, row: SwimmingPlugin.row_for_facing(facing), frame: 0, playing: false)
+        unless SwimmingPlugin.pose_at(koa, "anim.koa_climb", facing, 0.0)
+          SwimmingPlugin.apply_sheet(koa, CLIMB_SHEET, fps: 0.0_f32, row: SwimmingPlugin.row_for_facing(facing), frame: 0, playing: false)
+        end
         true
       end
 
@@ -692,15 +716,17 @@ module Garnet::Examples::Tideweave
           koa << ctrl.copy_with(input_enabled: false).with_motion(M::Vec3.new, swim.facing)
         end
 
-        frame = (t * (SHEET_COLS - 1).to_f32).round.to_i.clamp(0, SHEET_COLS - 1)
-        SwimmingPlugin.apply_sheet(
-          koa,
-          CLIMB_SHEET,
-          fps: 0.0_f32,
-          row: SwimmingPlugin.row_for_facing(swim.facing),
-          frame: frame,
-          playing: false,
-        )
+        unless SwimmingPlugin.pose_at(koa, "anim.koa_climb", swim.facing, t.to_f64)
+          frame = (t * (SHEET_COLS - 1).to_f32).round.to_i.clamp(0, SHEET_COLS - 1)
+          SwimmingPlugin.apply_sheet(
+            koa,
+            CLIMB_SHEET,
+            fps: 0.0_f32,
+            row: SwimmingPlugin.row_for_facing(swim.facing),
+            frame: frame,
+            playing: false,
+          )
+        end
 
         if t >= 1.0_f32
           if swim.climb_boards_boat?
@@ -742,15 +768,17 @@ module Garnet::Examples::Tideweave
           koa << ctrl.copy_with(input_enabled: false).with_motion(M::Vec3.new, swim.facing)
         end
 
-        frame = (t * (SHEET_COLS - 1).to_f32).round.to_i.clamp(0, SHEET_COLS - 1)
-        SwimmingPlugin.apply_sheet(
-          koa,
-          JUMP_SHEET,
-          fps: 0.0_f32,
-          row: SwimmingPlugin.row_for_facing(swim.facing),
-          frame: frame,
-          playing: false,
-        )
+        unless SwimmingPlugin.pose_at(koa, "anim.koa_jump", swim.facing, t.to_f64)
+          frame = (t * (SHEET_COLS - 1).to_f32).round.to_i.clamp(0, SHEET_COLS - 1)
+          SwimmingPlugin.apply_sheet(
+            koa,
+            JUMP_SHEET,
+            fps: 0.0_f32,
+            row: SwimmingPlugin.row_for_facing(swim.facing),
+            frame: frame,
+            playing: false,
+          )
+        end
 
         if t >= 1.0_f32
           SwimmingPlugin.enter_water_at(world, koa, swim.jump_to)

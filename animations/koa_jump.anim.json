@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "name": "koa_jump",
+  "duration": 0.48,
+  "frame_rate": 16.666666666666668,
+  "tracks": [],
+  "events": [],
+  "sprite": {
+    "texture": "char_koa_jump.png",
+    "columns": 8,
+    "rows": 4,
+    "frames": [
+      {
+        "column": 0,
+        "duration": 0.06,
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "anchors": {},
+        "hitboxes": {}
+      },
+      {
+        "column": 1,
+        "duration": 0.06,
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "anchors": {},
+        "hitboxes": {}
+      },
+      {
+        "column": 2,
+        "duration": 0.06,
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "anchors": {},
+        "hitboxes": {}
+      },
+      {
+        "column": 3,
+        "duration": 0.06,
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "anchors": {},
+        "hitboxes": {}
+      },
+      {
+        "column": 4,
+        "duration": 0.06,
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "anchors": {},
+        "hitboxes": {}
+      },
+      {
+        "column": 5,
+        "duration": 0.06,
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "anchors": {},
+        "hitboxes": {}
+      },
+      {
+        "column": 6,
+        "duration": 0.06,
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "anchors": {},
+        "hitboxes": {}
+      },
+      {
+        "column": 7,
+        "duration": 0.06,
+        "pivot": [
+          0.5,
+          1.0
+        ],
+        "anchors": {},
+        "hitboxes": {}
+      }
+    ],
+    "directions": {
+      "down": {
+        "row": 0,
+        "mirror": false
+      },
+      "left": {
+        "row": 1,
+        "mirror": false
+      },
+      "right": {
+        "row": 2,
+        "mirror": false
+      },
+      "up": {
+        "row": 3,
+        "mirror": false
+      }
+    }
+  },
+  "loop": false
+}
