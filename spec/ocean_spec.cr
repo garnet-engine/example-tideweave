@@ -521,7 +521,10 @@ describe "Tideweave Hybrid Ocean Fluid Dynamics & Sailing" do
       devices.key(Garnet::Input::Key::D, Garnet::Input::Transition::Release)
       swim.swimming?.should be_true
       player[S::Flipbook3D].row.should eq(Ocean::SwimmingPlugin::RIGHT_ROW)
-      player[S::Flipbook3D].playing?.should be_true
+      # Authored timing owns the frame. The uniform flipbook clock must stay off.
+      player[S::Flipbook3D].playing?.should be_false
+      swim.swim_phase.should be > 0
+      player[S::Flipbook3D].frame.should eq((swim.swim_phase * 8).floor.to_i)
 
       # 2. Swim right up beside the paraw boat and press E to climb aboard from the water!
       bpos = scene.world_position_3d(boat)

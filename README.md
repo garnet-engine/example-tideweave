@@ -217,3 +217,13 @@ death and return to each pier. Screen checks cover a clear view on land
 and at sea, single-use hints, dialogue and the optional chart. The
 content specs exercise the towns, coast, material packs, wildlife and
 tidal waterline.
+
+### Editing Koa's water animations
+
+In Animation, open `koa_swim`, `koa_jump` or `koa_climb`. Their regular
+8 × 4 sheets use down, left, right, up in row order. Edit an individual
+cell's hold time, pivot or facing in the inspector. Swimming advances the
+cycle with speed. The jump and mantle use normalized gameplay progress so
+retiming a pose never changes where Koa lands. While a clip drives Koa the
+flipbook's own playback clock stays off. Worlds without the clip library
+retain the uniform sheet fallback.

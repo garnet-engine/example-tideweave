@@ -330,6 +330,13 @@ describe "Tideweave Engine-Driven Scenes & Composable Plugins" do
     anim_lib = world.resource(D::AnimationLibrary)
     anim_lib.graph?("animgraph.paraw_sail").should_not be_nil
     anim_lib.clip?("anim.paraw_bob").should_not be_nil
+    %w[swim climb jump].each do |name|
+      clip = anim_lib.clip?("anim.koa_#{name}") || fail "Missing #{name} clip"
+      pose = clip.sprite_pose(clip.duration, "left", wrap: false) || fail "Missing sprite pose"
+      pose.row.should eq(1)
+      pose.frame.column.should eq(7)
+      pose.texture.should eq("char_koa_#{name}.png")
+    end
 
     anim_lib.clip?("anim.paraw_surge").should_not be_nil
     scene = world.resource(D::SceneManager).active || fail "Missing Baloa Cove"
