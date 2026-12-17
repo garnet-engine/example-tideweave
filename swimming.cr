@@ -36,6 +36,11 @@ module Garnet::Examples::Tideweave
       property swim_phase = 0.0
       property ripple_timer : Float32 = 0.0_f32
 
+      # Rate is a playback multiplier, independent of the atlas grid.
+      def advance_stroke(seconds : Float64, rate : Float64, duration : Float64) : Nil
+        @swim_phase = (@swim_phase + seconds * rate / duration) % 1.0
+      end
+
       def swimming? : Bool
         @mode.swimming?
       end
@@ -581,12 +586,13 @@ module Garnet::Examples::Tideweave
         dt : Float32,
       ) : Nil
         spd = ::Math.sqrt((vx * vx + vz * vz).to_f64).to_f32
-        target_fps = spd > 0.35_f32 ? (sprint ? 12.5_f32 : 9.5_f32) : 5.0_f32
-        swim.swim_phase = (swim.swim_phase + dt.to_f64 * target_fps / SHEET_COLS) % 1.0
+        rate = spd > 0.35_f32 ? (sprint ? 1.5625 : 1.1875) : 0.625
+        duration = koa.world.try(&.resource?(Garnet::SceneData::AnimationLibrary)).try(&.clip?("anim.koa_swim")).try(&.duration) || 1.0
+        swim.advance_stroke(dt.to_f64, rate, duration)
         unless SwimmingPlugin.pose_at(koa, "anim.koa_swim", swim.facing, swim.swim_phase)
           row = SwimmingPlugin.row_for_facing(swim.facing)
           cur_frame = koa[S::Flipbook3D]?.try(&.frame) || 0
-          SwimmingPlugin.apply_sheet(koa, SWIM_SHEET, fps: target_fps, row: row, frame: cur_frame, playing: true)
+          SwimmingPlugin.apply_sheet(koa, SWIM_SHEET, fps: (rate * SHEET_COLS).to_f32, row: row, frame: cur_frame, playing: true)
         end
 
         swim.ripple_timer += dt
