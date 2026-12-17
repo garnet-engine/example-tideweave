@@ -57,6 +57,17 @@ describe "Tideweave Hybrid Ocean Fluid Dynamics & Sailing" do
     end
   {% end %}
 
+  it "times swimming by authored duration even with unequal holds and repeated cells" do
+    state = Ocean::SwimState.new
+    frames = [Garnet::Animation::SpriteFrame.new(1, 0.4), Garnet::Animation::SpriteFrame.new(0, 1.2), Garnet::Animation::SpriteFrame.new(1, 0.4)]
+    sheet = Garnet::Animation::SpriteSequence.new("swim", 2, 1, frames)
+    state.advance_stroke(0.5, 1.0, sheet.duration)
+    state.swim_phase.should eq(0.25)
+    sheet.pose(state.swim_phase * sheet.duration).index.should eq(1)
+    state.advance_stroke(0.8, 2.0, sheet.duration)
+    state.swim_phase.should be_close(0.05, 1e-8)
+  end
+
   it "evaluates coastal-damped directional Gerstner swells with finite normals and velocities" do
     waves = Ocean::WaveField.new(base_y: -0.32_f32)
     near_pier = waves.swell_mask(0.0_f32, 4.0_f32)
