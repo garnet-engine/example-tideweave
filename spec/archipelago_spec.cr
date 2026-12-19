@@ -205,7 +205,7 @@ private def check_sailor_plane(world, boat, anchor)
   end
   sprite = character[AC::Flipbook3D]
   pose = AT::Paraw::Pose.new(sprite.row, sprite.frame)
-  bottom = (72 - pose.pivot) * sprite.height / 72
+  bottom = (sprite.pivot_y - pose.pivot / 72.0).to_f32 * sprite.height
   pivot = quad.transform_point(AV.new(0, bottom, 0))
   expected = scene.world_transform_3d(boat).transform_point(anchor)
   (pivot - expected).length.should be < 0.001_f32
@@ -959,6 +959,44 @@ describe "Tideweave continuous world" do
   ensure
     world.try &.close
     FileUtils.rm_rf(dir) if dir
+  end
+
+  it "plays the same authored hand sockets in the editor and the live righting rig" do
+    world = Garnet::World.new
+    library = world.add_resource(Garnet::SceneData::AnimationLibrary.new)
+    Dir.glob(File.join(AT::GameFiles::ROOT, "animations", "koa_*.anim.json")).each do |file|
+      clip = Garnet::Animation::PropertyClip.from_json(File.read(file))
+      library.register_clip("anim.#{clip.name}", clip)
+      sheet = clip.sprite || fail "missing sprite"
+      next unless sheet.texture == AT::Paraw::Crew::SHEET
+      sheet.frames.each do |frame|
+        pose = AT::Paraw::Pose.new(sheet.directions["right"].row, frame.column)
+        frame.anchors["hand"].should eq(pose.grip.map { |v| v / 72.0 })
+        frame.anchors["helm"].should eq(pose.tiller.map { |v| v / 72.0 })
+      end
+    end
+    clip = library.clip?("anim.koa_pickup") || fail "pickup"
+    sheet = clip.sprite || fail "sheet"
+    sheet.frames[3].anchors["hand"] = {0.2, 0.3}
+    library.register_clip("anim.koa_pickup", Garnet::Animation::PropertyClip.from_json(clip.to_json))
+    {-1_f32, 1_f32}.each do |side|
+      actor = world.spawn(AC::Transform3D.new, AC::Visibility.new(false), AT::Paraw::Crew.sprite)
+      crew = AT::Paraw::Crew.new
+      helm = AT::Ocean::SailingState.new
+      rope = helm.righting
+      rope.capsize(side)
+      rope.climb
+      crew.update(actor, helm, AV.new, 0_f32, Garnet::Math::Mat4.identity)
+      rope.grab
+      crew.update(actor, helm, AV.new, 0.1_f32, Garnet::Math::Mat4.identity)
+      crew.update(actor, helm, AV.new, 0.31_f32, Garnet::Math::Mat4.identity)
+      actor[AC::Flipbook3D].frame.should eq(3)
+      actor[AC::Flipbook3D].flip_x?.should eq(side < 0)
+      (crew.grip - rope.foot).x.should be_close(-side * 0.3 * AT::Paraw::Crew::WIDTH, 0.0001)
+      (crew.grip - rope.foot).y.should be_close((64 / 72.0 - 0.3) * AT::Paraw::Crew::HEIGHT, 0.0001)
+    end
+  ensure
+    world.try &.close
   end
 
   it "anchors the tiller, sheet and rope to visible pixels in every held pose" do

@@ -227,3 +227,15 @@ Repeated cells and uneven holds are independent of the sheet width. The jump and
 retiming a pose never changes where Koa lands. While a clip drives Koa the
 flipbook's own playback clock stays off. Worlds without the clip library
 retain the uniform sheet fallback.
+
+### Editing the sailing crew
+
+Open the Koa clips in Workshop’s Animation mode. The helm, ease and haul
+clips cover the three steering directions. Balance, pickup, cross and lean
+cover capsize recovery. Gameplay selects the motion and drives crossing
+and lean by physical progress. The clips supply timing, pivots and facing.
+Drag the green anchors in Sprite sheet to move the rope and tiller. The
+orange rings mark attached sockets. The named endpoints are `rope` and
+`tiller`. Check Left and Right before saving. Keep both sockets on every
+cel. The original sheet coordinates remain a fallback for missing clips or
+incomplete sockets. Swim, jump and climb use the same sprite clip format.

@@ -30,6 +30,14 @@ module Garnet::Examples::Tideweave::Paraw
       if line.stage.rope? && actor[S::Flipbook3D].row == Pose::BALANCE
         @pickup_at = time
       end
+      if library = actor.world.try(&.resource?(Garnet::SceneData::AnimationLibrary))
+        return if animate(actor, library, helm, seat, time, screen)
+      end
+      fallback(actor, helm, seat, time, screen)
+    end
+
+    private def fallback(actor, helm, seat, time, screen)
+      line = helm.righting
       pose = line.on_keel? ? righting(line, time) : steering(helm, time)
       mirror = line.on_keel? && (pose.row == Pose::BALANCE ? line.side > 0 : line.side < 0)
       @holding = line.stage.rope? && (pose.row != Pose::PICKUP || pose.frame >= 3)
@@ -42,6 +50,60 @@ module Garnet::Examples::Tideweave::Paraw
       @grip = origin + socket(screen, pose.grip, mirror)
       @tiller = origin + socket(screen, pose.tiller, mirror)
       show(actor, pose, mirror)
+    end
+
+    HELM = %w[port ahead starboard].map { |side| %w[helm ease haul].map { |action| "anim.koa_#{action}_#{side}" } }
+
+    # Older saves and standalone worlds may have no animation library.
+    # A complete clip owns the atlas, timing, pivot, facing and both sockets.
+    private def animate(actor, library, helm, seat, time, screen)
+      line = helm.righting
+      reference, seconds, phase = motion(library, helm, time)
+      clip = library.clip?(reference) || return false
+      mirrored = line.on_keel? && (line.stage.rope? ? line.side < 0 : line.side > 0)
+      clock = phase ? phase * clip.duration : seconds
+      pose = clip.sprite_pose(clock, mirrored ? "left" : "right") || return false
+      hand = pose.attachment("rope", WIDTH, HEIGHT) || return false
+      helm_hand = pose.attachment("tiller", WIDTH, HEIGHT) || return false
+      anchor = line.on_keel? ? line.foot : seat - Y * 0.1_f32
+      @holding = line.stage.rope? && (reference != "anim.koa_pickup" || pose.index >= 3)
+      @grip = anchor + screen.transform_direction(V.new(hand[0].to_f32, hand[1].to_f32, 0))
+      @tiller = anchor + screen.transform_direction(V.new(helm_hand[0].to_f32, helm_hand[1].to_f32, 0))
+      actor << S::Transform3D.new(position: anchor)
+      apply_pose(actor, pose)
+      true
+    end
+
+    private def apply_pose(actor, pose)
+      current = actor[S::Flipbook3D]
+      crop = pose.frame.region || {0.0, 0.0, 0.0, 0.0}
+      sprite = S::Flipbook3D.new(texture_asset: pose.texture, width: WIDTH, height: HEIGHT,
+        texture: current.texture_asset == pose.texture ? current.texture : nil,
+        columns: pose.columns, rows: pose.rows, row: pose.row, frame: pose.frame.column,
+        playing: false, flip_x: pose.mirror, pivot_x: pose.pivot[0].to_f32, pivot_y: pose.pivot[1].to_f32,
+        crop_x: crop[0].to_f32, crop_y: crop[1].to_f32, crop_width: crop[2].to_f32, crop_height: crop[3].to_f32)
+      if sprite.visual_key != current.visual_key
+        actor.delete(S::Flipbook3D)
+        actor << sprite
+      end
+    end
+
+    private def motion(library, helm, time)
+      line = helm.righting
+      unless line.on_keel?
+        side = helm.steer < -0.35 ? 0 : (helm.steer > 0.35 ? 2 : 1)
+        pull = helm.rig.hauling
+        return {HELM[side][pull.zero? ? 0 : (pull < 0 ? 1 : 2)], time.to_f64, nil}
+      end
+      return {"anim.koa_balance", time.to_f64, nil} unless line.stage.rope?
+      return {"anim.koa_lean", 0.0, line.lean.to_f64} if line.taut?
+      if start = @pickup_at
+        elapsed = (time - start).to_f64
+        duration = library.clip?("anim.koa_pickup").try(&.duration) || 0.5
+        return {"anim.koa_pickup", elapsed, nil} if 0 <= elapsed < duration
+        @pickup_at = nil
+      end
+      {"anim.koa_cross", 0.0, (line.crossing * 2).to_f64}
     end
 
     private def socket(screen, pixel, mirror)
