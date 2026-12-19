@@ -358,6 +358,45 @@ module Garnet::Examples::Tideweave
       clean.size > 108 ? "#{clean[0, 105]}…" : clean
     end
 
+    record Commands, panel : Garnet::Entity, values : Hash(String, String), peace : Garnet::Entity?, peace_label : String
+
+    # Keep the asymmetric gold and teal trim in the game. The asset owns the
+    # widget tree, layout, normal fills, text bindings and action names.
+    def self.command_panel(world : Garnet::World, family : Garnet::Text::FontFamily, theme : U::Theme) : Commands
+      path = File.join(GameFiles::ROOT, "ui", "battle_commands.ui.json")
+      document = U::Declarative::Document.from_json(File.read(path))
+      if reference = document.theme_path
+        theme = GameFiles.ui_theme(reference)
+      end
+      values = {"actor" => "", "skill" => "", "peace" => ""}
+      targets = values.keys.to_h { |key| {key, U::ComputedTarget(String).new { values[key] }.as(U::Target(String))} }
+      context = U::Declarative::MountContext.new(family, theme, values: targets, on_action: ->(action : String) {
+        if kind = Encounter::ActionKind.parse?(action)
+          world.emit(Encounter::BattleCommandEvent.new(kind))
+        end
+        nil
+      })
+      panel, _scope = document.instantiate(context)
+      box = panel[U::BoxStyle]?
+      panel << U::BoxStyle.new(fill: box.try(&.fill), radius: box.try(&.radius) || 0_f32,
+        top: U::Border.new(1_f32, GOLD_DIM), bottom: U::Border.new(1_f32, GOLD_DIM), left: U::Border.new(3_f32, GOLD))
+      peace = nil
+      pending = [{document.root, panel}]
+      while pair = pending.pop?
+        spec, entity = pair
+        if (key = spec.bind) && values.has_key?(key)
+          values[key] = spec.text || ""
+          peace = entity if key == "peace"
+        end
+        if spec.action == "JointLink"
+          row = entity[U::BoxStyle]?
+          entity << U::BoxStyle.new(fill: row.try(&.fill), radius: row.try(&.radius) || 0_f32, left: U::Border.new(2_f32, TEAL))
+        end
+        spec.children.each_with_index { |child, index| pending << {child, entity.children[index]} }
+      end
+      Commands.new(panel, values, peace, values["peace"])
+    end
+
     # Swappable ECS plugin installing the retained Battle HUD UI tree and its
     # reactive state sync system.
     class Plugin
@@ -438,35 +477,10 @@ module Garnet::Examples::Tideweave
 
         # Sleek Command Plaque: single translucent dark-ink panel with gold left accent bar,
         # borderless interactive command rows (zero nested boxes!).
-        cmd_panel = U::Widgets.panel(U::Style.new(
-          layout: L::Style.new(direction: :column, width: L::Length.points(238_f32), padding: 10_f32, gap: 3_f32),
-        ))
-        cmd_panel << U::BoxStyle.new(
-          fill: INK_BG,
-          radius: 6_f32,
-          top: U::Border.new(1_f32, GOLD_DIM),
-          bottom: U::Border.new(1_f32, GOLD_DIM),
-          left: U::Border.new(3_f32, GOLD),
-          right: nil,
-        )
-
-        cmd_header = U::Widgets.label(U::Label.new("KOA  ·  TIDE-WEAVER", family, 11_f32))
-        cmd_header << U::LabelText.new("KOA  ·  TIDE-WEAVER")
-        cmd_header << U::Foreground.new(:accent)
-        cmd_panel << cmd_header
-
-        btn_style = U::Style.new(
-          layout: L::Style.new(height: L::Length.points(26_f32), padding: 4_f32, justify: :center),
-        )
-        row_box_normal = U::BoxStyle.new(fill: INK_ROW, radius: 4_f32, border: nil)
-        row_box_joint = U::BoxStyle.new(
-          fill: Color.srgb(0.10_f32, 0.30_f32, 0.34_f32, 0.50_f32),
-          radius: 4_f32,
-          left: U::Border.new(2_f32, TEAL),
-          top: nil,
-          right: nil,
-          bottom: nil,
-        )
+        commands = HUD.command_panel(world, family, theme)
+        cmd_panel = commands.panel
+        btn_peace = commands.peace
+        row_box_normal = btn_peace.try(&.[U::BoxStyle]?) || U::BoxStyle.new(fill: INK_ROW, radius: 4_f32)
         row_box_peace_ready = U::BoxStyle.new(
           fill: Color.srgb(0.32_f32, 0.25_f32, 0.08_f32, 0.62_f32),
           radius: 4_f32,
@@ -475,30 +489,6 @@ module Garnet::Examples::Tideweave
           right: nil,
           bottom: nil,
         )
-
-        btn_strike = U::Widgets.button(U::Label.new("1  Deflect & Loosen", family, 13_f32), btn_style)
-        btn_strike << row_box_normal
-        btn_strike << U::Foreground.new(:foreground)
-        btn_strike[U::Interactive].state.on_click_emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind::Strike))
-        cmd_panel << btn_strike
-
-        btn_persp = U::Widgets.button(U::Label.new("2  Shared Water", family, 13_f32), btn_style)
-        btn_persp << row_box_normal
-        btn_persp << U::Foreground.new(:foreground)
-        btn_persp[U::Interactive].state.on_click_emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind::Perspective))
-        cmd_panel << btn_persp
-
-        btn_joint = U::Widgets.button(U::Label.new("3  Joint Weave", family, 13_f32), btn_style)
-        btn_joint << row_box_joint
-        btn_joint << U::Foreground.new(:primary)
-        btn_joint[U::Interactive].state.on_click_emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind::JointLink))
-        cmd_panel << btn_joint
-
-        btn_peace = U::Widgets.button(U::Label.new("4  Calm Outreach", family, 13_f32), btn_style)
-        btn_peace << row_box_normal
-        btn_peace << U::Foreground.new(:foreground)
-        btn_peace[U::Interactive].state.on_click_emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind::OfferPeace))
-        cmd_panel << btn_peace
 
         bottom_row << cmd_panel
 
@@ -547,8 +537,8 @@ module Garnet::Examples::Tideweave
               boss_node << U::Picture.new(HUD.draw_boss_crest(info.name, conv, family))
             end
             peace_ready = conv.sympathetic?
-            HUD.show_text(btn_peace, peace_ready ? "4  Offer Peace!" : "4  Calm Outreach")
-            if peace_ready != last_peace_ready
+            commands.values["peace"] = peace_ready ? "4  Offer Peace!" : commands.peace_label
+            if btn_peace && peace_ready != last_peace_ready
               last_peace_ready = peace_ready
               btn_peace << (peace_ready ? row_box_peace_ready : row_box_normal)
               btn_peace << U::Foreground.new(peace_ready ? :accent : :foreground)
@@ -564,9 +554,9 @@ module Garnet::Examples::Tideweave
             party_map[c.id] = PartyStatus.new(c.id, c.name, c.role, vit.current, vit.max, comp.current, comp.max, is_now)
             if is_now
               role_str = c.role.empty? ? "" : "  ·  #{c.role.upcase}"
-              HUD.show_text(cmd_header, "#{c.name.upcase}#{role_str}")
+              commands.values["actor"] = "#{c.name.upcase}#{role_str}"
               if loadout = e[Encounter::PerspectiveLoadout]?
-                HUD.show_text(btn_persp, "2  #{loadout.skill.name}")
+                commands.values["skill"] = "2  #{loadout.skill.name}"
               end
             end
           end

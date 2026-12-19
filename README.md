@@ -218,6 +218,20 @@ and at sea, single-use hints, dialogue and the optional chart. The
 content specs exercise the towns, coast, material packs, wildlife and
 tidal waterline.
 
+### Editing the battle commands
+
+In Workshop's UI Builder, select `battle_commands`. Its layout, button
+labels and actions come from `ui/battle_commands.ui.json`. The matching
+`battle` theme supplies the colors. Use the frame selection control to
+zoom into the compact panel, and Test to exercise its buttons.
+
+Keep the gameplay action names `Strike`, `Perspective`, `JointLink` and
+`OfferPeace`. The `actor`, `skill` and `peace` text bindings show the
+current turn and available actions. Enter a Sample in the inspector to
+preview those strings. The game adds the gold and teal borders and switches
+the peace command's styling when an offer becomes available. Save and
+restart the player to load edited assets.
+
 ### Editing Koa's water animations
 
 In Animation, open `koa_swim`, `koa_jump` or `koa_climb`. Their regular

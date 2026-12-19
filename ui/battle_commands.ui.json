@@ -1,0 +1,94 @@
+{
+  "schema": "garnet-ui-v1",
+  "version": 1,
+  "theme": "theme.battle",
+  "root": {
+    "id": "commands",
+    "type": "column",
+    "style": {
+      "width": 238,
+      "padding": 10,
+      "gap": 3,
+      "background": "background",
+      "radius": 6
+    },
+    "children": [
+      {
+        "id": "actor",
+        "type": "label",
+        "bind": "actor",
+        "text": "KOA  ·  TIDE-WEAVER",
+        "style": {
+          "font_size": 11,
+          "foreground": "accent"
+        }
+      },
+      {
+        "id": "strike",
+        "type": "button",
+        "test_id": "battle.strike",
+        "action": "Strike",
+        "text": "1  Deflect & Loosen",
+        "style": {
+          "height": 26,
+          "padding": 4,
+          "justify": "center",
+          "font_size": 13,
+          "radius": 4,
+          "background": "surface",
+          "foreground": "foreground"
+        }
+      },
+      {
+        "id": "skill",
+        "type": "button",
+        "test_id": "battle.skill",
+        "action": "Perspective",
+        "text": "2  Shared Water",
+        "style": {
+          "height": 26,
+          "padding": 4,
+          "justify": "center",
+          "font_size": 13,
+          "radius": 4,
+          "background": "surface",
+          "foreground": "foreground"
+        },
+        "bind": "skill"
+      },
+      {
+        "id": "joint",
+        "type": "button",
+        "test_id": "battle.joint",
+        "action": "JointLink",
+        "text": "3  Joint Weave",
+        "style": {
+          "height": 26,
+          "padding": 4,
+          "justify": "center",
+          "font_size": 13,
+          "radius": 4,
+          "background": "#1a4d5780",
+          "foreground": "primary"
+        }
+      },
+      {
+        "id": "peace",
+        "type": "button",
+        "test_id": "battle.peace",
+        "action": "OfferPeace",
+        "text": "4  Calm Outreach",
+        "style": {
+          "height": 26,
+          "padding": 4,
+          "justify": "center",
+          "font_size": 13,
+          "radius": 4,
+          "background": "surface",
+          "foreground": "foreground"
+        },
+        "bind": "peace"
+      }
+    ]
+  }
+}
