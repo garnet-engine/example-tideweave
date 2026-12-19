@@ -1,0 +1,12 @@
+{
+  "schema": "garnet-theme-v1",
+  "version": 1,
+  "base": "dark",
+  "colors": {
+    "background": "#0a1524d6",
+    "surface": "#13283e6b",
+    "foreground": "#f5f8f3",
+    "primary": "#4be3d6",
+    "accent": "#edc664"
+  }
+}

@@ -8,11 +8,22 @@ module Garnet::Examples::Tideweave::GameFiles
     dir && File.file?(File.join(dir, "scenes/archipelago.json")) ? dir : __DIR__
   end
 
+  # Resolve authored references only through the bundled UI asset sidecars.
+  def self.ui_theme(reference : String) : Garnet::UI::Theme
+    Dir.glob(Path[ROOT, "ui", "**", "*.theme.json.garnet.json"]).each do |path|
+      metadata = JSON.parse(File.read(path))
+      if reference == metadata["id"]?.try(&.as_s) || reference == metadata["guid"].as_s
+        return Garnet::UI::ThemeAsset.from_json(File.read(path.rchop(".garnet.json"))).to_theme
+      end
+    end
+    raise ArgumentError.new("Missing UI theme #{reference}")
+  end
+
   # Register document IDs from their small sidecars and media by filename.
   # Keep the large payloads, including inland scenes, out of the startup path.
   def self.catalog(root : String = ROOT)
     assets = [] of Garnet::Content::Asset
-    %w[scenes materials data animations].each do |folder|
+    %w[scenes materials data animations ui].each do |folder|
       Dir.glob(Path[root, folder, "**", "*.garnet.json"]).sort!.each do |file|
         metadata = JSON.parse(File.read(file))
         guid = metadata["guid"].as_s

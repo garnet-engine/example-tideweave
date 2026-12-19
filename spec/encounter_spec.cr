@@ -2,8 +2,29 @@ require "spec"
 require "garnet-graphics-stb"
 require "../arena"
 require "../hud"
+require "garnet-ui/testing"
 
 module Garnet::Examples::Tideweave
+  describe HUD do
+    it "routes each authored command to its battle event and updates bound text" do
+      world = Garnet::World.new
+      events = [] of Encounter::ActionKind
+      world.on_event(Encounter::BattleCommandEvent) { |event| events << event.action }
+      commands = HUD.command_panel(world, HUD.load_font_family, Garnet::UI::Theme.dark)
+      driver = Garnet::UI::TestDriver.new(commands.panel, 238_f32, 180_f32)
+      %w[strike skill joint peace].each do |key|
+        driver.click(test_id: "battle.#{key}")
+        world.frame(0.016_f32)
+      end
+      events.should eq(Encounter::ActionKind.values)
+      commands.values["skill"] = "2  Spring Rain"
+      driver.refresh
+      driver.frame.find(test_id: "battle.skill").first[Garnet::UI::Caption].label.text.should eq("2  Spring Rain")
+    ensure
+      world.try(&.close)
+    end
+  end
+
   describe Encounter::Plugin do
     it "runs Joint Turn Links, reactive mood transitions, and peaceful defusal via pure ECS entities, events, and systems" do
       world = Garnet::World.new
