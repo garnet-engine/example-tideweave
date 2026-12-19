@@ -73,6 +73,8 @@ module Garnet::Examples::Tideweave
       portrait = nodes["turn.0"][Garnet::UI::ContentPaint].draw
       hero = Encounter.find_combatant(world, "koa") || fail("Missing Koa")
       hero[0] << Encounter::Vitality.new(27, 54)
+      nerea = Encounter.find_combatant(world, "nerea") || fail("Missing Nerea")
+      nerea[0] << Encounter::Vitality.new(17, 68)
       opponent = Encounter.find_opponent(world) || fail("Missing opponent")
       opponent[0] << Encounter::Conviction.new(0, 100, 0, 60, Encounter::Mood::Sympathetic)
       ribbon.queue.rotate!
@@ -81,6 +83,9 @@ module Garnet::Examples::Tideweave
       nodes["koa/hp"][Garnet::UI::Amount].value.should eq(0.5_f32)
       nodes["koa/hp.count"][Garnet::UI::Caption].label.text.should eq("27")
       nodes["nerea"][Garnet::UI::Checked].checked?.should be_true
+      nodes["nerea/hp"][Garnet::UI::Amount].value.should eq(0.25_f32)
+      nodes["nerea/hp.count"][Garnet::UI::Caption].label.text.should eq("17")
+      nodes["bram/hp.count"][Garnet::UI::Caption].label.text.should eq("112")
       nodes["turn.0"][Garnet::UI::ContentPaint].draw.should_not eq(portrait)
       nodes["boss.resistance"][Garnet::UI::Amount].value.should eq(0_f32)
       nodes["peace"][Garnet::UI::Checked].checked?.should be_true

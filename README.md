@@ -227,8 +227,9 @@ Use the `battle` theme for shared colors. The game loads both assets on
 startup and mounts the HUD only during encounters.
 
 - Select a party card and use Component → Edit member to change all three
-  cards. Nerea and Bram override Koa's default labels, portrait and binding
-  paths. Health and composure gauges read the current value and maximum
+  cards. Under Inputs, `actor` connects the card to one party member's
+  bindings. The `name` input supplies the display and accessibility labels
+  and `portrait` selects a texture. Gauges read the current value and maximum
   independently. For example, `koa.hp` and `koa.hp.max` drive one gauge.
 - Edit the shared `command` style to restyle the buttons. The active member,
   linked turns and available peace offer use selected paint. Turn slots
