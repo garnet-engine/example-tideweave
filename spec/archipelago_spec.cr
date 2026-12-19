@@ -962,13 +962,13 @@ describe "Tideweave continuous world" do
   end
 
   it "plays the same authored hand sockets in the editor and the live righting rig" do
-    world = Garnet::World.new
-    library = world.add_resource(Garnet::SceneData::AnimationLibrary.new)
-    Dir.glob(File.join(AT::GameFiles::ROOT, "animations", "koa_*.anim.json")).each do |file|
-      clip = Garnet::Animation::PropertyClip.from_json(File.read(file))
-      library.register_clip("anim.#{clip.name}", clip)
+    world = voyage_world
+    library = world.resource(Garnet::SceneData::AnimationLibrary)
+    clips = AT::Paraw::Crew::HELM.flatten + %w[anim.koa_balance anim.koa_pickup anim.koa_cross anim.koa_lean]
+    clips.each do |reference|
+      clip = library.clip?(reference) || fail "Missing game clip #{reference}"
       sheet = clip.sprite || fail "missing sprite"
-      next unless sheet.texture == AT::Paraw::Crew::SHEET
+      sheet.texture.should eq(AT::Paraw::Crew::SHEET)
       sheet.frames.each do |frame|
         pose = AT::Paraw::Pose.new(sheet.directions["right"].row, frame.column)
         frame.anchors["hand"].should eq(pose.grip.map { |v| v / 72.0 })
