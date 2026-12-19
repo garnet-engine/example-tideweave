@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "name": "koa_ease_starboard",
+  "duration": 0.3333333333333333,
+  "frame_rate": 6.0,
+  "tracks": [],
+  "events": [],
+  "sprite": {
+    "texture": "char_koa_sail.png",
+    "columns": 8,
+    "rows": 7,
+    "frames": [
+      {
+        "column": 4,
+        "duration": 0.16666666666666666,
+        "pivot": [
+          0.5,
+          0.7222222222222222
+        ],
+        "anchors": {
+          "hand": [
+            0.3333333333333333,
+            0.5694444444444444
+          ],
+          "helm": [
+            0.75,
+            0.625
+          ]
+        },
+        "hitboxes": {}
+      },
+      {
+        "column": 5,
+        "duration": 0.16666666666666666,
+        "pivot": [
+          0.5,
+          0.7222222222222222
+        ],
+        "anchors": {
+          "hand": [
+            0.3611111111111111,
+            0.5972222222222222
+          ],
+          "helm": [
+            0.75,
+            0.6111111111111112
+          ]
+        },
+        "hitboxes": {}
+      }
+    ],
+    "directions": {
+      "down": {
+        "row": 2,
+        "mirror": false
+      },
+      "left": {
+        "row": 2,
+        "mirror": true
+      },
+      "right": {
+        "row": 2,
+        "mirror": false
+      },
+      "up": {
+        "row": 2,
+        "mirror": false
+      }
+    },
+    "attachments": {
+      "rope": "hand",
+      "tiller": "helm"
+    }
+  },
+  "loop": true
+}
