@@ -218,19 +218,28 @@ and at sea, single-use hints, dialogue and the optional chart. The
 content specs exercise the towns, coast, material packs, wildlife and
 tidal waterline.
 
-### Editing the battle commands
+### Editing the battle HUD
 
-In Workshop's UI Builder, select `battle_commands`. Its layout, button
-labels and actions come from `ui/battle_commands.ui.json`. The matching
-`battle` theme supplies the colors. Use the frame selection control to
-zoom into the compact panel, and Test to exercise its buttons.
+Open `battle_commands` in Workshop's UI Builder. The existing asset ID now
+covers the whole screen. It includes turn portraits, the opponent panel,
+poise diamonds, the banner, four commands and a strip of party cards.
+Use the `battle` theme for shared colors. The game loads both assets on
+startup and mounts the HUD only during encounters.
 
-Keep the gameplay action names `Strike`, `Perspective`, `JointLink` and
-`OfferPeace`. The `actor`, `skill` and `peace` text bindings show the
-current turn and available actions. Enter a Sample in the inspector to
-preview those strings. The game adds the gold and teal borders and switches
-the peace command's styling when an offer becomes available. Save and
-restart the player to load edited assets.
+- Select a party card and use Component → Edit member to change all three
+  cards. Nerea and Bram override Koa's default labels, portrait and binding
+  paths. Health and composure gauges read the current value and maximum
+  independently. For example, `koa.hp` and `koa.hp.max` drive one gauge.
+- Edit the shared `command` style to restyle the buttons. The active member,
+  linked turns and available peace offer use selected paint. Turn slots
+  bind to actor IDs and use the authored portrait as a fallback.
+- The phone layout wraps the two rows and increases the command hit area.
+  Use Review → Compare for a second viewport. Switch to Test to navigate
+  the commands with the keyboard or click a button without affecting play.
+- Preserve the actions `Strike`, `Perspective`, `JointLink` and `OfferPeace`.
+  The strict model in `HUD::BattleScreen` rejects unknown commands or
+  unresolved bindings when mounting. Save and restart the player to see
+  game data in place of the preview values.
 
 ### Editing Koa's water animations
 

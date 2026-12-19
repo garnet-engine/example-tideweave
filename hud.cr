@@ -7,19 +7,10 @@ require "harfbuzz/testing"
 require "./encounter"
 
 module Garnet::Examples::Tideweave
-  # Sleek, cohesive HD-2D JRPG Battle HUD powered by `Garnet::UI::Plugin` and
-  # crisp `Garnet::Vector` canvas art.
-  #
-  # Layout philosophy: minimal chrome, zero scattered boxes, maximum unobstructed
-  # viewport for the character-scale 3D battle arena and Spine fighters:
-  # - Top-left: Diamond Portrait Turn Timeline on a tapered abyssal-ink ribbon.
-  # - Top-right: Chamfered Boss Conviction Crest with Resistance bar & 4 Poise shields.
-  # - Top-center: Slim single-line action callout ribbon with hairline gold trim.
-  # - Bottom-left: Unified translucent Command Plaque with borderless clickable actions.
-  # - Bottom-right: Single compact horizontal Party Crest Strip with portraits & gauges.
+  # The screen owns layout and decoration. This adapter publishes encounter
+  # values and translates authored action names into gameplay events.
   module HUD
     alias U = Garnet::UI
-    alias L = Garnet::Layout
     alias G = Garnet::Graphics
     alias VP = Garnet::Vector
     alias Color = Garnet::Color
@@ -28,38 +19,14 @@ module Garnet::Examples::Tideweave
 
     # Shared Tideweave maritime-brass & deep-abyssal palette.
     INK_BG      = Color.srgb(0.039_f32, 0.082_f32, 0.141_f32, 0.84_f32)
-    INK_DEEP    = Color.srgb(0.024_f32, 0.055_f32, 0.102_f32, 0.90_f32)
-    INK_ROW     = Color.srgb(0.075_f32, 0.155_f32, 0.245_f32, 0.42_f32)
     GOLD        = Color.srgb(0.929_f32, 0.776_f32, 0.392_f32, 0.96_f32)
     GOLD_DIM    = Color.srgb(0.840_f32, 0.690_f32, 0.340_f32, 0.48_f32)
     TEAL        = Color.srgb(0.294_f32, 0.890_f32, 0.839_f32, 1.0_f32)
-    JADE        = Color.srgb(0.302_f32, 0.855_f32, 0.561_f32, 1.0_f32)
     CORAL       = Color.srgb(0.945_f32, 0.404_f32, 0.427_f32, 1.0_f32)
     AMBER       = Color.srgb(0.976_f32, 0.690_f32, 0.282_f32, 1.0_f32)
     IVORY       = Color.srgb(0.961_f32, 0.973_f32, 0.953_f32, 1.0_f32)
     MIST        = Color.srgb(0.678_f32, 0.784_f32, 0.855_f32, 0.95_f32)
-    TRACK_DARK  = Color.srgb(0.018_f32, 0.042_f32, 0.078_f32, 0.88_f32)
     SHADOW_SOFT = Color.srgb(0.010_f32, 0.020_f32, 0.040_f32, 0.48_f32)
-
-    record PartyStatus, id : String, name : String, role : String,
-      hp : Int32, hp_max : Int32, cp : Int32, cp_max : Int32, active : Bool
-
-    # Shows *text* on a label or button (through `LabelText`) if it differs.
-    def self.show_text(entity : Garnet::Entity, text : String) : Nil
-      entity << U::LabelText.new(text) unless entity[U::LabelText]?.try(&.value) == text
-    end
-
-    def self.load_portraits : Hash(String, G::Texture)
-      assets = File.join(GameFiles::ROOT, "assets")
-      decoder = G::STBDecoder.new
-      res = {} of String => G::Texture
-      %w[koa nerea bram reef_snapper].each do |id|
-        path = File.join(assets, "portrait_#{id}.png")
-        next unless File.file?(path)
-        res[id] = G::Texture.load(Garnet::Content::FileSource.new(path), decoder)
-      end
-      res
-    end
 
     def self.load_font_family : Garnet::Text::FontFamily
       candidates = [
@@ -114,243 +81,6 @@ module Garnet::Examples::Tideweave
       end
     end
 
-    def self.capsule_bar(canvas, x : Float32, y : Float32, w : Float32, h : Float32,
-                         ratio : Float32, fill : Color) : Nil
-      r = h * 0.5_f32
-      track = chamfer_rect(x, y, w, h, {r, 2_f32}.min)
-      canvas.fill(track, paint: TRACK_DARK)
-      clamped = ratio.clamp(0_f32, 1_f32)
-      fw = w * clamped
-      if fw > 1.5_f32
-        bar = chamfer_rect(x, y, fw, h, {r, 2_f32}.min)
-        canvas.fill(bar, paint: fill)
-        # Subtle top specular glint
-        glint = VP::Path.build do |p|
-          p.move_to(x + 1_f32, y + 1_f32)
-          p.line_to(x + fw - 1_f32, y + 1_f32)
-        end
-        canvas.stroke(glint, paint: Color.srgb(1_f32, 1_f32, 1_f32, 0.28_f32), style: VP::Stroke.new(1.0_f32))
-      end
-      canvas.stroke(track, paint: Color.srgb(0.65_f32, 0.80_f32, 0.90_f32, 0.24_f32), style: VP::Stroke.new(0.8_f32))
-    end
-
-    # Top-Left: Tapered Turn Timeline with Diamond Portraits & Turn Badge.
-    def self.draw_diamond_timeline(slots : Array(Encounter::RibbonSlot),
-                                   turn_number : Int32,
-                                   portraits : Hash(String, G::Texture),
-                                   family : Garnet::Text::FontFamily) : G::Drawing
-      G::Drawing.record do |canvas|
-        # Tapered dark ribbon backing behind the portrait diamonds
-        ribbon = VP::Path.build do |p|
-          p.move_to(6_f32, 14_f32)
-          p.line_to(344_f32, 16_f32)
-          p.line_to(332_f32, 44_f32)
-          p.line_to(6_f32, 46_f32)
-          p.line_to(0_f32, 30_f32)
-          p.close
-        end
-        canvas.fill(ribbon, paint: INK_BG)
-
-        # Delicate gold filament line connecting all turn slots
-        rail = VP::Path.build do |p|
-          p.move_to(14_f32, 30_f32)
-          p.line_to(336_f32, 30_f32)
-        end
-        canvas.stroke(rail, paint: GOLD_DIM, style: VP::Stroke.new(1.2_f32))
-
-        # Turn counter badge on far left
-        draw_text(canvas, "T#{turn_number}", family, 11_f32, 10_f32, 23_f32, GOLD, max_width: 36_f32)
-
-        # Joint-link teal bridge arc between slot 0 & slot 1 when linked
-        if slots.size >= 2 && slots[0].linked && slots[1].linked
-          bridge = VP::Path.build do |p|
-            p.move_to(64_f32, 30_f32)
-            p.line_to(122_f32, 30_f32)
-          end
-          canvas.stroke(bridge, paint: TEAL, style: VP::Stroke.new(3.0_f32))
-        end
-
-        slots.first(6).each_with_index do |slot, i|
-          active = (i == 0)
-          r = active ? 23_f32 : 16_f32
-          cx = 64_f32 + i * 50_f32 + (i > 0 ? 8_f32 : 0_f32)
-          cy = 30_f32
-          diamond = diamond_path(cx, cy, r)
-          bg = slot.party ? INK_DEEP : Color.srgb(0.24_f32, 0.06_f32, 0.10_f32, 0.95_f32)
-          canvas.fill(diamond, paint: bg)
-          if tex = portraits[slot.actor_id]?
-            canvas.clip(diamond) do
-              canvas.save do
-                canvas.translate(cx - r, cy - r)
-                canvas.draw_image(G::TextureRegion.new(tex), r * 2_f32, r * 2_f32)
-              end
-            end
-          end
-          border = if active
-                     GOLD
-                   elsif slot.linked
-                     TEAL
-                   elsif slot.party
-                     Color.srgb(0.36_f32, 0.80_f32, 0.82_f32, 0.82_f32)
-                   else
-                     CORAL
-                   end
-          canvas.stroke(diamond, paint: border, style: VP::Stroke.new(active ? 2.5_f32 : 1.4_f32))
-          if active
-            outer = diamond_path(cx, cy, r + 3.5_f32)
-            canvas.stroke(outer, paint: GOLD_DIM, style: VP::Stroke.new(1.0_f32))
-          end
-        end
-      end
-    end
-
-    # Top-Right: Sleek Boss Conviction Crest with Resistance Gauge & 4 Poise Shields.
-    def self.draw_boss_crest(name : String, conv : Encounter::Conviction,
-                             family : Garnet::Text::FontFamily) : G::Drawing
-      w = 312_f32
-      h = 66_f32
-      mood_col = case conv.mood
-                 when .agitated?    then CORAL
-                 when .wavering?    then AMBER
-                 when .sympathetic? then TEAL
-                 else                    GOLD
-                 end
-      mood_label = conv.mood.to_s.upcase
-
-      G::Drawing.record do |canvas|
-        plaque = chamfer_rect(1_f32, 1_f32, w - 2_f32, h - 2_f32, 9_f32)
-        canvas.fill(plaque, paint: INK_BG)
-
-        # Delicate top & bottom warm gold hairlines
-        top_line = VP::Path.build do |p|
-          p.move_to(14_f32, 1.5_f32)
-          p.line_to(w - 14_f32, 1.5_f32)
-        end
-        canvas.stroke(top_line, paint: GOLD, style: VP::Stroke.new(1.4_f32))
-        bot_line = VP::Path.build do |p|
-          p.move_to(24_f32, h - 1.5_f32)
-          p.line_to(w - 24_f32, h - 1.5_f32)
-        end
-        canvas.stroke(bot_line, paint: GOLD_DIM, style: VP::Stroke.new(1.0_f32))
-
-        # Boss Name (left) + Compact Mood Pill (right)
-        draw_text(canvas, name, family, 14_f32, 14_f32, 9_f32, IVORY, max_width: 195_f32)
-
-        pill_w = 96_f32
-        pill_x = w - pill_w - 12_f32
-        pill = chamfer_rect(pill_x, 9_f32, pill_w, 18_f32, 4_f32)
-        canvas.fill(pill, paint: Color.new(mood_col.red, mood_col.green, mood_col.blue, 0.20_f32))
-        canvas.stroke(pill, paint: mood_col, style: VP::Stroke.new(1.1_f32))
-        draw_text(canvas, mood_label, family, 10_f32, pill_x + 12_f32, 11.5_f32, mood_col, max_width: pill_w - 14_f32, shadow: false)
-
-        # Resistance Bar
-        bar_col = conv.sympathetic? ? GOLD : (conv.mood.wavering? ? TEAL : Color.srgb(0.34_f32, 0.78_f32, 0.88_f32, 1.0_f32))
-        capsule_bar(canvas, 14_f32, 33_f32, w - 28_f32, 7_f32, conv.resistance_ratio, bar_col)
-
-        # 4 Octopath-style Poise Shield Diamonds + subtle label
-        draw_text(canvas, "POISE", family, 9.5_f32, 14_f32, 46_f32, MIST, max_width: 48_f32, shadow: false)
-        intact = (conv.poise_ratio * 4_f32).ceil.to_i.clamp(0, 4)
-        4.times do |i|
-          sx = 62_f32 + i * 20_f32
-          sy = 52_f32
-          shield = diamond_path(sx, sy, 6.5_f32)
-          if i < intact
-            canvas.fill(shield, paint: GOLD)
-            canvas.stroke(shield, paint: IVORY, style: VP::Stroke.new(0.9_f32))
-          else
-            canvas.fill(shield, paint: TRACK_DARK)
-            canvas.stroke(shield, paint: GOLD_DIM, style: VP::Stroke.new(0.9_f32))
-          end
-        end
-
-        if conv.staggered?
-          draw_text(canvas, "STAGGERED", family, 10_f32, 152_f32, 46_f32, GOLD, max_width: 96_f32)
-        else
-          draw_text(canvas, "#{conv.resistance}/#{conv.max_resistance}", family, 10_f32, w - 58_f32, 46_f32, MIST, max_width: 50_f32, shadow: false)
-        end
-      end
-    end
-
-    # Bottom-Right: Single Unified Horizontal Party Crest Strip (3 compact hero slots).
-    def self.draw_party_strip(party : Array(PartyStatus),
-                              portraits : Hash(String, G::Texture),
-                              family : Garnet::Text::FontFamily) : G::Drawing
-      slot_w = 166_f32
-      w = slot_w * party.size + 12_f32
-      h = 74_f32
-
-      G::Drawing.record do |canvas|
-        # One cohesive translucent strip with warm gold top trim
-        tray = chamfer_rect(1_f32, 4_f32, w - 2_f32, h - 5_f32, 9_f32)
-        canvas.fill(tray, paint: INK_BG)
-        top_trim = VP::Path.build do |p|
-          p.move_to(14_f32, 4.5_f32)
-          p.line_to(w - 14_f32, 4.5_f32)
-        end
-        canvas.stroke(top_trim, paint: GOLD, style: VP::Stroke.new(1.4_f32))
-
-        party.each_with_index do |member, idx|
-          sx = 6_f32 + idx * slot_w
-
-          # Subtle vertical hairline divider between heroes
-          if idx > 0
-            div = VP::Path.build do |p|
-              p.move_to(sx, 14_f32)
-              p.line_to(sx, h - 10_f32)
-            end
-            canvas.stroke(div, paint: GOLD_DIM, style: VP::Stroke.new(0.9_f32))
-          end
-
-          # Subtle warm highlight behind the active hero's slot
-          if member.active
-            hi = chamfer_rect(sx + 3_f32, 7_f32, slot_w - 6_f32, h - 11_f32, 6_f32)
-            canvas.fill(hi, paint: Color.srgb(0.92_f32, 0.78_f32, 0.39_f32, 0.12_f32))
-            # Active gold chevron above portrait
-            chev = VP::Path.build do |p|
-              p.move_to(sx + 28_f32, 0_f32)
-              p.line_to(sx + 34_f32, 6_f32)
-              p.line_to(sx + 22_f32, 6_f32)
-              p.close
-            end
-            canvas.fill(chev, paint: GOLD)
-          end
-
-          # Portrait diamond bezel (44x44)
-          pcx = sx + 28_f32
-          pcy = 39_f32
-          pr = 21_f32
-          frame = diamond_path(pcx, pcy, pr)
-          canvas.fill(frame, paint: INK_DEEP)
-          if tex = portraits[member.id]?
-            canvas.clip(frame) do
-              canvas.save do
-                canvas.translate(pcx - pr, pcy - pr)
-                canvas.draw_image(G::TextureRegion.new(tex), pr * 2_f32, pr * 2_f32)
-              end
-            end
-          end
-          canvas.stroke(frame, paint: member.active ? GOLD : GOLD_DIM, style: VP::Stroke.new(member.active ? 2.2_f32 : 1.2_f32))
-
-          # Name + Compact HP & CP Gauges
-          tx = sx + 55_f32
-          bar_w = 100_f32
-          draw_text(canvas, member.name, family, 13_f32, tx, 10_f32, member.active ? GOLD : IVORY, max_width: 96_f32)
-
-          # HP row
-          hp_ratio = member.hp_max > 0 ? (member.hp.to_f32 / member.hp_max.to_f32) : 0_f32
-          draw_text(canvas, "HP", family, 9_f32, tx, 29_f32, MIST, max_width: 24_f32, shadow: false)
-          draw_text(canvas, member.hp.to_s, family, 10_f32, tx + bar_w - 24_f32, 28_f32, IVORY, max_width: 30_f32, shadow: false)
-          capsule_bar(canvas, tx, 41_f32, bar_w, 5_f32, hp_ratio, JADE)
-
-          # CP row
-          cp_ratio = member.cp_max > 0 ? (member.cp.to_f32 / member.cp_max.to_f32) : 0_f32
-          draw_text(canvas, "CP", family, 9_f32, tx, 49_f32, MIST, max_width: 24_f32, shadow: false)
-          draw_text(canvas, member.cp.to_s, family, 10_f32, tx + bar_w - 24_f32, 48_f32, TEAL, max_width: 30_f32, shadow: false)
-          capsule_bar(canvas, tx, 61_f32, bar_w, 5_f32, cp_ratio, TEAL)
-        end
-      end
-    end
-
     # Shortens verbose combat banners into crisp single-line callouts so the stage stays unobstructed.
     def self.concise_banner(raw : String) : String
       return "" if raw.empty?
@@ -358,215 +88,245 @@ module Garnet::Examples::Tideweave
       clean.size > 108 ? "#{clean[0, 105]}…" : clean
     end
 
-    record Commands, panel : Garnet::Entity, values : Hash(String, String), peace : Garnet::Entity?, peace_label : String
+    class BattleScreen
+      getter theme : U::Theme
+      getter host = U::Widgets.panel(U::Style.new.with_display(false))
+      getter values = {} of String => String
+      @numbers = {} of String => Float32
+      @flags = {} of String => Bool
+      @context : U::Declarative::MountContext
+      @asset : JSON::Any
+      @model = U::Declarative::Model.new(strict: true)
+      @device : String?
+      @peace_label = ""
+      @previous_queue = [] of String
+      @partner : String?
+      @last_turn = 0
+      @previous_banner : String?
+      @last_opponent : Tuple(String, Encounter::Conviction)?
+      @last_party = {} of String => Tuple(Encounter::Combatant, Encounter::Vitality, Encounter::Composure, Bool, String?)
+      PRESENT = PARTY_IDS.to_h { |id| {id, "#{id}.present"} }
 
-    # Keep the asymmetric gold and teal trim in the game. The asset owns the
-    # widget tree, layout, normal fills, text bindings and action names.
-    def self.command_panel(world : Garnet::World, family : Garnet::Text::FontFamily, theme : U::Theme) : Commands
-      path = File.join(GameFiles::ROOT, "ui", "battle_commands.ui.json")
-      document = U::Declarative::Document.from_json(File.read(path))
-      if reference = document.theme_path
-        theme = GameFiles.ui_theme(reference)
+      def initialize(world : Garnet::World)
+        @asset = JSON.parse(File.read(File.join(GameFiles::ROOT, "ui", "battle_commands.ui.json")))
+        @theme = @asset["theme"]?.try { |name| GameFiles.ui_theme(name.as_s) } || U::Theme.dark
+        @context = U::Declarative::MountContext.new(HUD.load_font_family, @theme, model: @model,
+          on_action: ->(action : String) { world.emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind.parse(action))); nil })
+        Encounter::ActionKind.values.each { |action| @model.commands << action.to_s }
+        declare_fields
       end
-      values = {"actor" => "", "skill" => "", "peace" => ""}
-      targets = values.keys.to_h { |key| {key, U::ComputedTarget(String).new { values[key] }.as(U::Target(String))} }
-      context = U::Declarative::MountContext.new(family, theme, values: targets, on_action: ->(action : String) {
-        if kind = Encounter::ActionKind.parse?(action)
-          world.emit(Encounter::BattleCommandEvent.new(kind))
-        end
-        nil
-      })
-      panel, _scope = document.instantiate(context)
-      box = panel[U::BoxStyle]?
-      panel << U::BoxStyle.new(fill: box.try(&.fill), radius: box.try(&.radius) || 0_f32,
-        top: U::Border.new(1_f32, GOLD_DIM), bottom: U::Border.new(1_f32, GOLD_DIM), left: U::Border.new(3_f32, GOLD))
-      peace = nil
-      pending = [{document.root, panel}]
-      while pair = pending.pop?
-        spec, entity = pair
-        if (key = spec.bind) && values.has_key?(key)
-          values[key] = spec.text || ""
-          peace = entity if key == "peace"
-        end
-        if spec.action == "JointLink"
-          row = entity[U::BoxStyle]?
-          entity << U::BoxStyle.new(fill: row.try(&.fill), radius: row.try(&.radius) || 0_f32, left: U::Border.new(2_f32, TEAL))
-        end
-        spec.children.each_with_index { |child, index| pending << {child, entity.children[index]} }
+
+      private def text(key)
+        @values[key] = ""
+        @context.values[key] = U::ComputedTarget(String).new { @values[key] }
       end
-      Commands.new(panel, values, peace, values["peace"])
+
+      private def flag(key)
+        @flags[key] = false
+        @model.flags[key] = U::ComputedTarget(Bool).new { @flags[key] }
+      end
+
+      private def number(key)
+        @numbers[key] = 0_f32
+        @model.numbers[key] = U::ComputedTarget(Float32).new { @numbers[key] }
+      end
+
+      private def declare_fields
+        %w[actor skill peace round banner boss.name mood boss.count].each { |key| text(key) }
+        %w[peace.ready boss.present].each { |key| flag(key) }
+        %w[resistance resistance.max].each { |key| number(key) }
+        4.times { |index| flag("shield.#{index}") }
+        6.times do |index|
+          text("turn.#{index}")
+          flag("turn.#{index}.linked")
+          flag("turn.#{index}.present")
+        end
+        PARTY_IDS.each do |id|
+          text("#{id}.name")
+          flag("#{id}.active")
+          flag("#{id}.present")
+          %w[hp cp].each do |key|
+            number("#{id}.#{key}")
+            number("#{id}.#{key}.max")
+            text("#{id}.#{key}.text")
+          end
+        end
+      end
+
+      private def load_portraits
+        decoder = G::STBDecoder.new
+        (PARTY_IDS + ["reef_snapper"]).each do |id|
+          path = File.join(GameFiles::ROOT, "assets", "portrait_#{id}.png")
+          guid = JSON.parse(File.read(path + ".garnet.json"))["guid"].as_s
+          image = G::Texture.load(Garnet::Content::FileSource.new(path), decoder)
+          @context.textures[guid] = @context.textures[id] = G::TextureRegion.new(image)
+        end
+      end
+
+      # The editor can also place artwork unrelated to the four combatants.
+      # Only scan sidecars when a screen actually requests another texture.
+      private def load_art(root)
+        pending = [root]
+        missing = Set(String).new
+        while node = pending.pop?
+          pending.concat(node.children)
+          next unless node.type == "image"
+          ref = node.attributes["source"].as_s
+          missing << ref unless @context.textures.has_key?(ref)
+        end
+        return if missing.empty?
+        decoder = G::STBDecoder.new
+        Dir.glob(Path[GameFiles::ROOT, "assets", "**", "*.garnet.json"]).each do |sidecar|
+          metadata = JSON.parse(File.read(sidecar))
+          next unless metadata["kind"]?.try(&.as_s) == "texture"
+          keys = [metadata["guid"].as_s, metadata["id"]?.try(&.as_s)].compact
+          next unless keys.any? { |key| missing.includes?(key) }
+          path = sidecar.rchop(".garnet.json")
+          region = G::TextureRegion.new(G::Texture.load(Garnet::Content::FileSource.new(path), decoder))
+          keys.each do |key|
+            @context.textures[key] = region
+            missing.delete(key)
+          end
+          break if missing.empty?
+        end
+      end
+
+      def mount(width, height)
+        device = if width < 760 && height > width
+                   "phone"
+                 elsif width >= 1920
+                   "hd"
+                 elsif width >= 1024 && width < 1280
+                   "tablet"
+                 else
+                   "desktop"
+                 end
+        return if device == @device
+        load_portraits if @context.textures.empty?
+        doc = U::Declarative::Document.from_any(@asset, size_class: device)
+        load_art(doc.root)
+        seed(doc.root)
+        screen, _ = doc.instantiate(@context)
+        unmount
+        @host << @host[U::Style].with_display(true)
+        @host << screen
+        @device = device
+      end
+
+      private def seed(node)
+        if (key = node.bind) && (text = node.text) && @values.has_key?(key)
+          @values[key] = text if @values[key].empty?
+          @peace_label = text if key == "peace"
+        end
+        node.children.each { |child| seed(child) }
+      end
+
+      def unmount
+        return unless child = @host.children.first?
+        @host << @host[U::Style].with_display(false)
+        @host.delete(child)
+        child[U::Retained].scope.close
+        child.kill!
+        @device = nil
+        @previous_queue.clear
+        @last_opponent = nil
+        @last_party.clear
+      end
+
+      def sync(world, ribbon)
+        update_queue(world, ribbon)
+        if @previous_banner != ribbon.last_banner
+          @previous_banner = ribbon.last_banner
+          @values["banner"] = HUD.concise_banner(ribbon.last_banner)
+        end
+        opponent = Encounter.find_opponent(world)
+        @flags["boss.present"] = !!opponent
+        if opponent
+          _, info, conviction = opponent
+          snapshot = {info.name, conviction}
+          if @last_opponent != snapshot
+            @last_opponent = snapshot
+            update_boss(info.name, conviction)
+          end
+        else
+          @last_opponent = nil
+          @flags["peace.ready"] = false
+          @values["peace"] = @peace_label
+        end
+        update_party(world, ribbon.active_actor_id)
+      end
+
+      private def update_queue(world, ribbon)
+        return if @previous_queue == ribbon.queue && @partner == ribbon.linked_partner_id && @last_turn == ribbon.turn_number
+        @previous_queue = ribbon.queue.dup
+        @partner = ribbon.linked_partner_id
+        @last_turn = ribbon.turn_number
+        @values["round"] = "T#{@last_turn}"
+        slots = Encounter.ribbon_slots(world, ribbon)
+        6.times do |index|
+          key = "turn.#{index}"
+          slot = slots[index]?
+          @flags["#{key}.present"] = !!slot
+          @flags["#{key}.linked"] = !!slot.try(&.linked)
+          @values[key] = slot.try(&.actor_id) || ""
+        end
+      end
+
+      private def update_boss(name, conviction)
+        @values["boss.name"] = name
+        @values["mood"] = conviction.mood.to_s.upcase
+        @values["boss.count"] = conviction.staggered? ? "STAGGERED" : "#{conviction.resistance}/#{conviction.max_resistance}"
+        @numbers["resistance"] = conviction.resistance.to_f32
+        @numbers["resistance.max"] = conviction.max_resistance.to_f32
+        intact = (conviction.poise_ratio * 4).ceil.to_i
+        4.times { |index| @flags["shield.#{index}"] = index < intact }
+        @flags["peace.ready"] = conviction.sympathetic?
+        @values["peace"] = conviction.sympathetic? ? "4  Offer Peace!" : @peace_label
+      end
+
+      private def update_party(world, active_id)
+        PRESENT.each_value { |key| @flags[key] = false }
+        world.query(Encounter::Combatant, Encounter::Vitality, Encounter::Composure) do |entity, member, hp, cp|
+          next unless member.party? && PARTY_IDS.includes?(member.id)
+          id = member.id
+          @flags[PRESENT[id]] = true
+          skill = entity[Encounter::PerspectiveLoadout]?.try(&.skill.name)
+          snapshot = {member, hp, cp, id == active_id, skill}
+          next if @last_party[id]? == snapshot
+          @last_party[id] = snapshot
+          @flags["#{id}.active"] = id == active_id
+          @values["#{id}.name"] = member.name
+          update_meter("#{id}.hp", hp)
+          update_meter("#{id}.cp", cp)
+          next unless id == active_id
+          role = member.role.empty? ? "" : "  ·  #{member.role.upcase}"
+          @values["actor"] = "#{member.name.upcase}#{role}"
+          @values["skill"] = "2  #{skill}" if skill
+        end
+      end
+
+      private def update_meter(key, meter)
+        @numbers[key] = meter.current.to_f32
+        @numbers["#{key}.max"] = meter.max.to_f32
+        @values["#{key}.text"] = meter.current.to_s
+      end
     end
 
-    # Swappable ECS plugin installing the retained Battle HUD UI tree and its
-    # reactive state sync system.
     class Plugin
       include Garnet::Plugin
 
       def build(world : Garnet::World) : Nil
-        family = HUD.load_font_family
-        portraits = HUD.load_portraits
-        theme = U::Theme.palette(
-          background: 0x0a1524,
-          surface: 0x163150,
-          foreground: 0xf5f8f3,
-          muted: 0xadc8da,
-          primary: 0x4be3d6,
-          accent: 0xedc664,
-          border: 0xd6b057,
-          danger: 0xf05c64,
-        )
-
-        # Full-screen overlay root (hidden until TurnRibbon#active? is true).
-        root_style = U::Style.new(
-          layout: L::Style.new(
-            direction: :column,
-            justify: :space_between,
-            padding: 18_f32,
-            gap: 8_f32,
-          ).with_display(false),
-        )
-        root_entity = U::Widgets.panel(root_style)
-
-        # --- Top Section: Turn Timeline (Left) + Boss Conviction Crest (Right),
-        #     with a single slim centered Action Callout Ribbon underneath ---
-        top_group = U::Widgets.panel(U::Style.new(
-          layout: L::Style.new(direction: :column, gap: 6_f32),
-        ))
-
-        top_row = U::Widgets.panel(U::Style.new(
-          layout: L::Style.new(direction: :row, justify: :space_between, align: :start, gap: 12_f32),
-        ))
-        timeline_node = U::Widgets.panel(U::Style.new(
-          layout: L::Style.new(width: L::Length.points(348_f32), height: L::Length.points(60_f32)),
-        ))
-        top_row << timeline_node
-
-        boss_node = U::Widgets.panel(U::Style.new(
-          layout: L::Style.new(width: L::Length.points(312_f32), height: L::Length.points(66_f32)),
-        ))
-        top_row << boss_node
-        top_group << top_row
-
-        # Slim centered single-line action callout ribbon (no side box walls!)
-        banner_wrap = U::Widgets.panel(U::Style.new(
-          layout: L::Style.new(direction: :row, justify: :center),
-        ))
-        banner_pill = U::Widgets.panel(U::Style.new(
-          layout: L::Style.new(padding: 6_f32, max_width: L::Length.points(780_f32)),
-        ))
-        banner_pill << U::BoxStyle.new(
-          fill: INK_BG,
-          radius: 4_f32,
-          top: U::Border.new(1_f32, GOLD_DIM),
-          bottom: U::Border.new(1_f32, GOLD_DIM),
-          left: nil,
-          right: nil,
-        )
-        banner_text = U::Widgets.label(U::Label.new("", family, 12_f32))
-        banner_text << U::LabelText.new("")
-        banner_text << U::Foreground.new(:foreground)
-        banner_pill << banner_text
-        banner_wrap << banner_pill
-        top_group << banner_wrap
-        root_entity << top_group
-
-        # --- Bottom Section: Unified Command Plaque (Left) + Unified Party Strip (Right) ---
-        bottom_row = U::Widgets.panel(U::Style.new(
-          layout: L::Style.new(direction: :row, justify: :space_between, align: :end, gap: 16_f32),
-        ))
-
-        # Sleek Command Plaque: single translucent dark-ink panel with gold left accent bar,
-        # borderless interactive command rows (zero nested boxes!).
-        commands = HUD.command_panel(world, family, theme)
-        cmd_panel = commands.panel
-        btn_peace = commands.peace
-        row_box_normal = btn_peace.try(&.[U::BoxStyle]?) || U::BoxStyle.new(fill: INK_ROW, radius: 4_f32)
-        row_box_peace_ready = U::BoxStyle.new(
-          fill: Color.srgb(0.32_f32, 0.25_f32, 0.08_f32, 0.62_f32),
-          radius: 4_f32,
-          left: U::Border.new(2_f32, GOLD),
-          top: nil,
-          right: nil,
-          bottom: nil,
-        )
-
-        bottom_row << cmd_panel
-
-        # Unified Compact Party Crest Strip (all 3 heroes in ONE sleek horizontal bar!)
-        party_node = U::Widgets.panel(U::Style.new(
-          layout: L::Style.new(width: L::Length.points(510_f32), height: L::Length.points(74_f32)),
-        ))
-        bottom_row << party_node
-        root_entity << bottom_row
-
-        # Install Garnet's native retained UI plugin (handles layout, input routing, and RenderQueue::UI!).
-        world.add_plugin(U::Plugin.new(root_entity, theme, navigation: U::Plugin::Navigation::None))
-
-        shown = false
-        last_timeline_key = ""
-        last_boss_key = ""
-        last_party_key = ""
-        last_peace_ready = false
-
+        battle = BattleScreen.new(world)
+        world.add_plugin(U::Plugin.new(battle.host, battle.theme))
         world.schedule.add(:update, order: 20, name: "tideweave.hud.sync") do |w, _|
           ribbon = w.resource?(Encounter::TurnRibbon)
-          active = !!(ribbon && ribbon.active?)
-          if active != shown
-            shown = active
-            root_entity << root_style.with_display(active)
+          unless ribbon && ribbon.active?
+            battle.unmount
+            next
           end
-          next unless active && ribbon
-
-          # 1. Update Diamond Portrait Turn Timeline
-          slots = Encounter.ribbon_slots(w, ribbon)
-          timeline_key = "#{ribbon.turn_number}:" + slots.first(6).map { |s| "#{s.actor_id}:#{s.linked}" }.join(",")
-          if timeline_key != last_timeline_key
-            last_timeline_key = timeline_key
-            timeline_node << U::Picture.new(HUD.draw_diamond_timeline(slots, ribbon.turn_number, portraits, family))
-          end
-
-          # 2. Update Slim Single-Line Action Banner
-          HUD.show_text(banner_text, HUD.concise_banner(ribbon.last_banner))
-
-          # 3. Update Boss Conviction Crest & Offer Peace Highlight
-          if opp = Encounter.find_opponent(w)
-            _, info, conv = opp
-            boss_key = "#{info.name}:#{conv.mood}:#{conv.resistance}:#{conv.poise}"
-            if boss_key != last_boss_key
-              last_boss_key = boss_key
-              boss_node << U::Picture.new(HUD.draw_boss_crest(info.name, conv, family))
-            end
-            peace_ready = conv.sympathetic?
-            commands.values["peace"] = peace_ready ? "4  Offer Peace!" : commands.peace_label
-            if btn_peace && peace_ready != last_peace_ready
-              last_peace_ready = peace_ready
-              btn_peace << (peace_ready ? row_box_peace_ready : row_box_normal)
-              btn_peace << U::Foreground.new(peace_ready ? :accent : :foreground)
-            end
-          end
-
-          # 4. Update Active Actor Command Header + Unified Party Crest Strip
-          active_id = ribbon.active_actor_id
-          party_map = {} of String => PartyStatus
-          w.query(Encounter::Combatant, Encounter::Vitality, Encounter::Composure) do |e, c, vit, comp|
-            next unless c.party?
-            is_now = (c.id == active_id)
-            party_map[c.id] = PartyStatus.new(c.id, c.name, c.role, vit.current, vit.max, comp.current, comp.max, is_now)
-            if is_now
-              role_str = c.role.empty? ? "" : "  ·  #{c.role.upcase}"
-              commands.values["actor"] = "#{c.name.upcase}#{role_str}"
-              if loadout = e[Encounter::PerspectiveLoadout]?
-                commands.values["skill"] = "2  #{loadout.skill.name}"
-              end
-            end
-          end
-
-          ordered_party = PARTY_IDS.compact_map { |id| party_map[id]? }
-          party_key = ordered_party.map { |m| "#{m.id}:#{m.hp}:#{m.cp}:#{m.active}" }.join("|")
-          if party_key != last_party_key && !ordered_party.empty?
-            last_party_key = party_key
-            party_node << U::Picture.new(HUD.draw_party_strip(ordered_party, portraits, family))
-          end
+          screen = w.resource(Garnet::Scene::Screen)
+          battle.mount(screen.width, screen.height)
+          battle.sync(w, ribbon)
         end
       end
     end

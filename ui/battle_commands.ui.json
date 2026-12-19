@@ -3,92 +3,995 @@
   "version": 1,
   "theme": "theme.battle",
   "root": {
-    "id": "commands",
+    "id": "battle",
     "type": "column",
+    "sizes": {
+      "phone": {
+        "padding": 10
+      }
+    },
     "style": {
-      "width": 238,
-      "padding": 10,
-      "gap": 3,
-      "background": "background",
-      "radius": 6
+      "width": "100%",
+      "height": "100%",
+      "padding": 18,
+      "gap": 8,
+      "justify": "space_between"
     },
     "children": [
       {
-        "id": "actor",
-        "type": "label",
-        "bind": "actor",
-        "text": "KOA  ·  TIDE-WEAVER",
+        "id": "top",
+        "type": "column",
         "style": {
-          "font_size": 11,
-          "foreground": "accent"
-        }
-      },
-      {
-        "id": "strike",
-        "type": "button",
-        "test_id": "battle.strike",
-        "action": "Strike",
-        "text": "1  Deflect & Loosen",
-        "style": {
-          "height": 26,
-          "padding": 4,
-          "justify": "center",
-          "font_size": 13,
-          "radius": 4,
-          "background": "surface",
-          "foreground": "foreground"
-        }
-      },
-      {
-        "id": "skill",
-        "type": "button",
-        "test_id": "battle.skill",
-        "action": "Perspective",
-        "text": "2  Shared Water",
-        "style": {
-          "height": 26,
-          "padding": 4,
-          "justify": "center",
-          "font_size": 13,
-          "radius": 4,
-          "background": "surface",
-          "foreground": "foreground"
+          "gap": 6
         },
-        "bind": "skill"
+        "children": [
+          {
+            "id": "ribbon",
+            "type": "row",
+            "style": {
+              "align": "center",
+              "justify": "space_between",
+              "gap": 8,
+              "wrap": true
+            },
+            "children": [
+              {
+                "id": "timeline",
+                "type": "row",
+                "class": "strip",
+                "style": {
+                  "width": 344,
+                  "height": 60,
+                  "padding": 4,
+                  "gap": 2,
+                  "justify": "space_between",
+                  "align": "center"
+                },
+                "children": [
+                  {
+                    "id": "round",
+                    "type": "label",
+                    "text": "T1",
+                    "bind": "round",
+                    "style": {
+                      "font_size": 11,
+                      "foreground": "accent"
+                    }
+                  },
+                  {
+                    "id": "turn.0.frame",
+                    "type": "panel",
+                    "bind_visible": "turn.0.present",
+                    "bind_selected": "turn.0.linked",
+                    "states": {
+                      "selected": {
+                        "background": "#4be3d631",
+                        "border": 1,
+                        "border_color": "primary"
+                      }
+                    },
+                    "style": {
+                      "width": 53,
+                      "height": 54,
+                      "align": "center",
+                      "justify": "center",
+                      "radius": 6
+                    },
+                    "children": [
+                      {
+                        "id": "turn.0",
+                        "type": "image",
+                        "source": "1b5126ff-249c-4af8-b8f7-e5cac6141a23",
+                        "mask": "diamond",
+                        "bind": "turn.0",
+                        "accessible_name": "Turn 1",
+                        "class": "slot",
+                        "style": {
+                          "width": 49,
+                          "height": 49,
+                          "border": 2.5,
+                          "border_color": "accent"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "turn.1.frame",
+                    "type": "panel",
+                    "bind_visible": "turn.1.present",
+                    "bind_selected": "turn.1.linked",
+                    "states": {
+                      "selected": {
+                        "background": "#4be3d631",
+                        "border": 1,
+                        "border_color": "primary"
+                      }
+                    },
+                    "style": {
+                      "width": 42,
+                      "height": 54,
+                      "align": "center",
+                      "justify": "center",
+                      "radius": 6
+                    },
+                    "children": [
+                      {
+                        "id": "turn.1",
+                        "type": "image",
+                        "source": "855b17f5-fecc-475b-b64b-5400517185ec",
+                        "mask": "diamond",
+                        "bind": "turn.1",
+                        "accessible_name": "Turn 2",
+                        "class": "slot"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "turn.2.frame",
+                    "type": "panel",
+                    "bind_visible": "turn.2.present",
+                    "bind_selected": "turn.2.linked",
+                    "states": {
+                      "selected": {
+                        "background": "#4be3d631",
+                        "border": 1,
+                        "border_color": "primary"
+                      }
+                    },
+                    "style": {
+                      "width": 42,
+                      "height": 54,
+                      "align": "center",
+                      "justify": "center",
+                      "radius": 6
+                    },
+                    "children": [
+                      {
+                        "id": "turn.2",
+                        "type": "image",
+                        "source": "7f3b10ca-e8f2-49aa-ad88-cad6c9a5a573",
+                        "mask": "diamond",
+                        "bind": "turn.2",
+                        "accessible_name": "Turn 3",
+                        "class": "slot"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "turn.3.frame",
+                    "type": "panel",
+                    "bind_visible": "turn.3.present",
+                    "bind_selected": "turn.3.linked",
+                    "states": {
+                      "selected": {
+                        "background": "#4be3d631",
+                        "border": 1,
+                        "border_color": "primary"
+                      }
+                    },
+                    "style": {
+                      "width": 42,
+                      "height": 54,
+                      "align": "center",
+                      "justify": "center",
+                      "radius": 6
+                    },
+                    "children": [
+                      {
+                        "id": "turn.3",
+                        "type": "image",
+                        "source": "4ed09bf2-2de4-4d61-a11f-3565b49c8c52",
+                        "mask": "diamond",
+                        "bind": "turn.3",
+                        "accessible_name": "Turn 4",
+                        "class": "slot"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "turn.4.frame",
+                    "type": "panel",
+                    "bind_visible": "turn.4.present",
+                    "bind_selected": "turn.4.linked",
+                    "states": {
+                      "selected": {
+                        "background": "#4be3d631",
+                        "border": 1,
+                        "border_color": "primary"
+                      }
+                    },
+                    "style": {
+                      "width": 42,
+                      "height": 54,
+                      "align": "center",
+                      "justify": "center",
+                      "radius": 6
+                    },
+                    "children": [
+                      {
+                        "id": "turn.4",
+                        "type": "image",
+                        "source": "1b5126ff-249c-4af8-b8f7-e5cac6141a23",
+                        "mask": "diamond",
+                        "bind": "turn.4",
+                        "accessible_name": "Turn 5",
+                        "class": "slot"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "turn.5.frame",
+                    "type": "panel",
+                    "bind_visible": "turn.5.present",
+                    "bind_selected": "turn.5.linked",
+                    "states": {
+                      "selected": {
+                        "background": "#4be3d631",
+                        "border": 1,
+                        "border_color": "primary"
+                      }
+                    },
+                    "style": {
+                      "width": 42,
+                      "height": 54,
+                      "align": "center",
+                      "justify": "center",
+                      "radius": 6
+                    },
+                    "children": [
+                      {
+                        "id": "turn.5",
+                        "type": "image",
+                        "source": "855b17f5-fecc-475b-b64b-5400517185ec",
+                        "mask": "diamond",
+                        "bind": "turn.5",
+                        "accessible_name": "Turn 6",
+                        "class": "slot"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "boss",
+                "type": "column",
+                "bind_visible": "boss.present",
+                "class": "strip",
+                "style": {
+                  "width": 312,
+                  "padding": 8,
+                  "gap": 5
+                },
+                "children": [
+                  {
+                    "id": "boss.title",
+                    "type": "row",
+                    "style": {
+                      "align": "center",
+                      "justify": "space_between"
+                    },
+                    "children": [
+                      {
+                        "id": "boss.name",
+                        "type": "label",
+                        "text": "Coral Reef-Snapper",
+                        "bind": "boss.name",
+                        "style": {
+                          "font_size": 14,
+                          "foreground": "foreground"
+                        }
+                      },
+                      {
+                        "id": "mood",
+                        "type": "label",
+                        "bind": "mood",
+                        "text": "AGITATED",
+                        "style": {
+                          "foreground": "accent",
+                          "font_size": 10,
+                          "background": "#f1ae4830",
+                          "border": 1,
+                          "border_color": "accent",
+                          "radius": 3,
+                          "padding": 3
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "boss.resistance",
+                    "type": "progress",
+                    "bind": "resistance",
+                    "bind_divisor": "resistance.max",
+                    "value": 1,
+                    "accessible_name": "Resistance",
+                    "class": "track",
+                    "style": {
+                      "foreground": "primary",
+                      "height": 7
+                    }
+                  },
+                  {
+                    "id": "poise",
+                    "type": "row",
+                    "style": {
+                      "align": "center",
+                      "gap": 7
+                    },
+                    "children": [
+                      {
+                        "id": "poise.label",
+                        "type": "label",
+                        "text": "POISE",
+                        "style": {
+                          "font_size": 10,
+                          "foreground": "muted"
+                        }
+                      },
+                      {
+                        "id": "shield.0.socket",
+                        "type": "panel",
+                        "style": {
+                          "width": 13,
+                          "height": 13
+                        },
+                        "children": [
+                          {
+                            "id": "shield.0.edge",
+                            "type": "shape",
+                            "shape": "diamond",
+                            "style": {
+                              "width": 13,
+                              "height": 13,
+                              "background": "#231f1d",
+                              "border": 1,
+                              "border_color": "accent"
+                            }
+                          },
+                          {
+                            "id": "shield.0",
+                            "type": "shape",
+                            "shape": "diamond",
+                            "gradient_end": "#fff5cc",
+                            "bind_visible": "shield.0",
+                            "style": {
+                              "width": 11,
+                              "height": 11,
+                              "absolute": true,
+                              "x": 1,
+                              "y": 1,
+                              "background": "accent"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "shield.1.socket",
+                        "type": "panel",
+                        "style": {
+                          "width": 13,
+                          "height": 13
+                        },
+                        "children": [
+                          {
+                            "id": "shield.1.edge",
+                            "type": "shape",
+                            "shape": "diamond",
+                            "style": {
+                              "width": 13,
+                              "height": 13,
+                              "background": "#231f1d",
+                              "border": 1,
+                              "border_color": "accent"
+                            }
+                          },
+                          {
+                            "id": "shield.1",
+                            "type": "shape",
+                            "shape": "diamond",
+                            "gradient_end": "#fff5cc",
+                            "bind_visible": "shield.1",
+                            "style": {
+                              "width": 11,
+                              "height": 11,
+                              "absolute": true,
+                              "x": 1,
+                              "y": 1,
+                              "background": "accent"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "shield.2.socket",
+                        "type": "panel",
+                        "style": {
+                          "width": 13,
+                          "height": 13
+                        },
+                        "children": [
+                          {
+                            "id": "shield.2.edge",
+                            "type": "shape",
+                            "shape": "diamond",
+                            "style": {
+                              "width": 13,
+                              "height": 13,
+                              "background": "#231f1d",
+                              "border": 1,
+                              "border_color": "accent"
+                            }
+                          },
+                          {
+                            "id": "shield.2",
+                            "type": "shape",
+                            "shape": "diamond",
+                            "gradient_end": "#fff5cc",
+                            "bind_visible": "shield.2",
+                            "style": {
+                              "width": 11,
+                              "height": 11,
+                              "absolute": true,
+                              "x": 1,
+                              "y": 1,
+                              "background": "accent"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "shield.3.socket",
+                        "type": "panel",
+                        "style": {
+                          "width": 13,
+                          "height": 13
+                        },
+                        "children": [
+                          {
+                            "id": "shield.3.edge",
+                            "type": "shape",
+                            "shape": "diamond",
+                            "style": {
+                              "width": 13,
+                              "height": 13,
+                              "background": "#231f1d",
+                              "border": 1,
+                              "border_color": "accent"
+                            }
+                          },
+                          {
+                            "id": "shield.3",
+                            "type": "shape",
+                            "shape": "diamond",
+                            "gradient_end": "#fff5cc",
+                            "bind_visible": "shield.3",
+                            "style": {
+                              "width": 11,
+                              "height": 11,
+                              "absolute": true,
+                              "x": 1,
+                              "y": 1,
+                              "background": "accent"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "boss.spacer",
+                        "type": "spacer",
+                        "style": {
+                          "grow": 1
+                        }
+                      },
+                      {
+                        "id": "boss.count",
+                        "type": "label",
+                        "text": "100/100",
+                        "bind": "boss.count",
+                        "style": {
+                          "font_size": 10,
+                          "foreground": "muted"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "callout",
+            "type": "row",
+            "style": {
+              "justify": "center"
+            },
+            "children": [
+              {
+                "id": "banner",
+                "type": "label",
+                "text": "Lower its Poise or Link a Joint Turn to calm it!",
+                "bind": "banner",
+                "style": {
+                  "font_size": 12,
+                  "foreground": "foreground",
+                  "padding": 6,
+                  "background": "background",
+                  "radius": 4,
+                  "max_width": 780,
+                  "border_top": {
+                    "width": 1,
+                    "color": "#d6b0577a"
+                  },
+                  "border_bottom": {
+                    "width": 1,
+                    "color": "#d6b0577a"
+                  }
+                }
+              }
+            ]
+          }
+        ]
       },
       {
-        "id": "joint",
-        "type": "button",
-        "test_id": "battle.joint",
-        "action": "JointLink",
-        "text": "3  Joint Weave",
+        "id": "bottom",
+        "type": "row",
         "style": {
-          "height": 26,
-          "padding": 4,
-          "justify": "center",
-          "font_size": 13,
-          "radius": 4,
-          "background": "#1a4d5780",
-          "foreground": "primary"
-        }
-      },
-      {
-        "id": "peace",
-        "type": "button",
-        "test_id": "battle.peace",
-        "action": "OfferPeace",
-        "text": "4  Calm Outreach",
-        "style": {
-          "height": 26,
-          "padding": 4,
-          "justify": "center",
-          "font_size": 13,
-          "radius": 4,
-          "background": "surface",
-          "foreground": "foreground"
+          "justify": "space_between",
+          "align": "end",
+          "gap": 8,
+          "wrap": true
         },
-        "bind": "peace"
+        "children": [
+          {
+            "id": "commands",
+            "type": "column",
+            "style": {
+              "width": 238,
+              "padding": 10,
+              "gap": 3,
+              "background": "background",
+              "radius": 6,
+              "border_top": {
+                "width": 1,
+                "color": "#d6b0577a"
+              },
+              "border_bottom": {
+                "width": 1,
+                "color": "#d6b0577a"
+              },
+              "border_left": {
+                "width": 3,
+                "color": "accent"
+              }
+            },
+            "children": [
+              {
+                "id": "actor",
+                "type": "label",
+                "bind": "actor",
+                "text": "KOA  ·  TIDE-WEAVER",
+                "style": {
+                  "font_size": 11,
+                  "foreground": "accent"
+                }
+              },
+              {
+                "id": "strike",
+                "type": "button",
+                "test_id": "battle.strike",
+                "action": "Strike",
+                "text": "1  Deflect & Loosen",
+                "class": "command",
+                "states": {
+                  "hover": {
+                    "background": "#31516ae0"
+                  },
+                  "pressed": {
+                    "background": "#0b243a"
+                  },
+                  "focus": {
+                    "background": "#265062"
+                  }
+                },
+                "transition_ms": 90,
+                "focus": {
+                  "up": "peace",
+                  "down": "skill"
+                },
+                "sizes": {
+                  "phone": {
+                    "height": 44
+                  }
+                }
+              },
+              {
+                "id": "skill",
+                "type": "button",
+                "test_id": "battle.skill",
+                "action": "Perspective",
+                "text": "2  Shared Water",
+                "bind": "skill",
+                "class": "command",
+                "states": {
+                  "hover": {
+                    "background": "#31516ae0"
+                  },
+                  "pressed": {
+                    "background": "#0b243a"
+                  },
+                  "focus": {
+                    "background": "#265062"
+                  }
+                },
+                "transition_ms": 90,
+                "focus": {
+                  "up": "strike",
+                  "down": "joint"
+                },
+                "sizes": {
+                  "phone": {
+                    "height": 44
+                  }
+                }
+              },
+              {
+                "id": "joint",
+                "type": "button",
+                "test_id": "battle.joint",
+                "action": "JointLink",
+                "text": "3  Joint Weave",
+                "class": "command",
+                "states": {
+                  "hover": {
+                    "background": "#31516ae0"
+                  },
+                  "pressed": {
+                    "background": "#0b243a"
+                  },
+                  "focus": {
+                    "background": "#265062"
+                  }
+                },
+                "transition_ms": 90,
+                "focus": {
+                  "up": "skill",
+                  "down": "peace"
+                },
+                "sizes": {
+                  "phone": {
+                    "height": 44
+                  }
+                },
+                "style": {
+                  "background": "#1a4d5780",
+                  "foreground": "primary",
+                  "border_left": {
+                    "width": 2,
+                    "color": "primary"
+                  }
+                }
+              },
+              {
+                "id": "peace",
+                "type": "button",
+                "test_id": "battle.peace",
+                "action": "OfferPeace",
+                "text": "4  Calm Outreach",
+                "bind": "peace",
+                "class": "command",
+                "states": {
+                  "hover": {
+                    "background": "#31516ae0"
+                  },
+                  "pressed": {
+                    "background": "#0b243a"
+                  },
+                  "focus": {
+                    "background": "#265062"
+                  },
+                  "selected": {
+                    "background": "#513f149e",
+                    "border": 1,
+                    "border_color": "accent"
+                  }
+                },
+                "transition_ms": 90,
+                "focus": {
+                  "up": "joint",
+                  "down": "strike"
+                },
+                "sizes": {
+                  "phone": {
+                    "height": 44
+                  }
+                },
+                "bind_selected": "peace.ready"
+              }
+            ],
+            "sizes": {
+              "phone": {
+                "width": "100%"
+              }
+            }
+          },
+          {
+            "id": "party",
+            "type": "row",
+            "class": "strip",
+            "style": {
+              "width": 508,
+              "gap": 4,
+              "padding": 6,
+              "wrap": true
+            },
+            "children": [
+              {
+                "id": "koa",
+                "type": "instance",
+                "component": "member",
+                "overrides": {}
+              },
+              {
+                "id": "nerea",
+                "type": "instance",
+                "component": "member",
+                "overrides": {
+                  "card": {
+                    "bind_selected": "nerea.active",
+                    "bind_visible": "nerea.present"
+                  },
+                  "portrait": {
+                    "source": "855b17f5-fecc-475b-b64b-5400517185ec",
+                    "accessible_name": "Nerea"
+                  },
+                  "name": {
+                    "text": "Nerea",
+                    "bind": "nerea.name"
+                  },
+                  "hp": {
+                    "bind": "nerea.hp",
+                    "bind_divisor": "nerea.hp.max",
+                    "accessible_name": "Nerea HP"
+                  },
+                  "hp.count": {
+                    "bind": "nerea.hp.text",
+                    "text": "88"
+                  },
+                  "cp": {
+                    "bind": "nerea.cp",
+                    "bind_divisor": "nerea.cp.max",
+                    "accessible_name": "Nerea CP"
+                  },
+                  "cp.count": {
+                    "bind": "nerea.cp.text",
+                    "text": "110"
+                  }
+                }
+              },
+              {
+                "id": "bram",
+                "type": "instance",
+                "component": "member",
+                "overrides": {
+                  "card": {
+                    "bind_selected": "bram.active",
+                    "bind_visible": "bram.present"
+                  },
+                  "portrait": {
+                    "source": "4ed09bf2-2de4-4d61-a11f-3565b49c8c52",
+                    "accessible_name": "Bram"
+                  },
+                  "name": {
+                    "text": "Bram",
+                    "bind": "bram.name"
+                  },
+                  "hp": {
+                    "bind": "bram.hp",
+                    "bind_divisor": "bram.hp.max",
+                    "accessible_name": "Bram HP"
+                  },
+                  "hp.count": {
+                    "bind": "bram.hp.text",
+                    "text": "112"
+                  },
+                  "cp": {
+                    "bind": "bram.cp",
+                    "bind_divisor": "bram.cp.max",
+                    "accessible_name": "Bram CP"
+                  },
+                  "cp.count": {
+                    "bind": "bram.cp.text",
+                    "text": "105"
+                  }
+                }
+              }
+            ],
+            "sizes": {
+              "phone": {
+                "width": "100%"
+              }
+            }
+          }
+        ]
       }
     ]
+  },
+  "styles": {
+    "command": {
+      "height": 28,
+      "padding": 5,
+      "justify": "center",
+      "font_size": 13,
+      "radius": 4,
+      "background": "surface",
+      "foreground": "foreground"
+    },
+    "track": {
+      "height": 5,
+      "background": "#050b16e0",
+      "radius": 3,
+      "clip": true
+    },
+    "strip": {
+      "background": "background",
+      "radius": 6,
+      "border_top": {
+        "width": 1.2,
+        "color": "accent"
+      },
+      "border_bottom": {
+        "width": 1,
+        "color": "#d6b0577a"
+      }
+    },
+    "slot": {
+      "width": 36,
+      "height": 36,
+      "border": 1.4,
+      "border_color": "#5cccdbd6",
+      "background": "#060e1ae6"
+    },
+    "counter": {
+      "font_size": 10,
+      "foreground": "foreground"
+    }
+  },
+  "components": {
+    "member": {
+      "root": {
+        "id": "card",
+        "type": "row",
+        "bind_selected": "koa.active",
+        "bind_visible": "koa.present",
+        "states": {
+          "selected": {
+            "background": "#edc66428",
+            "border": 1,
+            "border_color": "accent"
+          }
+        },
+        "transition_ms": 140,
+        "style": {
+          "width": 162,
+          "height": 70,
+          "gap": 6,
+          "padding": 6,
+          "align": "center",
+          "radius": 5
+        },
+        "children": [
+          {
+            "id": "portrait",
+            "type": "image",
+            "source": "1b5126ff-249c-4af8-b8f7-e5cac6141a23",
+            "mask": "diamond",
+            "accessible_name": "Koa",
+            "style": {
+              "width": 44,
+              "height": 44,
+              "border": 1.5,
+              "border_color": "accent"
+            }
+          },
+          {
+            "id": "stats",
+            "type": "column",
+            "style": {
+              "grow": 1,
+              "basis": 0,
+              "gap": 1
+            },
+            "children": [
+              {
+                "id": "name",
+                "type": "label",
+                "text": "Koa",
+                "bind": "koa.name",
+                "style": {
+                  "font_size": 13,
+                  "foreground": "foreground"
+                }
+              },
+              {
+                "id": "hp.title",
+                "type": "row",
+                "style": {
+                  "justify": "space_between",
+                  "align": "center"
+                },
+                "children": [
+                  {
+                    "id": "hp.label",
+                    "type": "label",
+                    "text": "HP",
+                    "style": {
+                      "font_size": 9,
+                      "foreground": "muted"
+                    }
+                  },
+                  {
+                    "id": "hp.count",
+                    "type": "label",
+                    "text": "100",
+                    "bind": "koa.hp.text",
+                    "class": "counter"
+                  }
+                ]
+              },
+              {
+                "id": "hp",
+                "type": "progress",
+                "value": 1,
+                "bind": "koa.hp",
+                "bind_divisor": "koa.hp.max",
+                "accessible_name": "Koa HP",
+                "class": "track",
+                "style": {
+                  "foreground": "#4dda8f"
+                }
+              },
+              {
+                "id": "cp.title",
+                "type": "row",
+                "style": {
+                  "justify": "space_between",
+                  "align": "center"
+                },
+                "children": [
+                  {
+                    "id": "cp.label",
+                    "type": "label",
+                    "text": "CP",
+                    "style": {
+                      "font_size": 9,
+                      "foreground": "muted"
+                    }
+                  },
+                  {
+                    "id": "cp.count",
+                    "type": "label",
+                    "text": "100",
+                    "bind": "koa.cp.text",
+                    "class": "counter"
+                  }
+                ]
+              },
+              {
+                "id": "cp",
+                "type": "progress",
+                "value": 1,
+                "bind": "koa.cp",
+                "bind_divisor": "koa.cp.max",
+                "accessible_name": "Koa CP",
+                "class": "track",
+                "style": {
+                  "foreground": "primary"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
   }
 }

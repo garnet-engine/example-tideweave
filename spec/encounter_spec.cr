@@ -10,17 +10,128 @@ module Garnet::Examples::Tideweave
       world = Garnet::World.new
       events = [] of Encounter::ActionKind
       world.on_event(Encounter::BattleCommandEvent) { |event| events << event.action }
-      commands = HUD.command_panel(world, HUD.load_font_family, Garnet::UI::Theme.dark)
-      driver = Garnet::UI::TestDriver.new(commands.panel, 238_f32, 180_f32)
+      commands = HUD::BattleScreen.new(world)
+      commands.mount(960, 540)
+      driver = Garnet::UI::TestDriver.new(commands.host, 960_f32, 540_f32, commands.theme)
       %w[strike skill joint peace].each do |key|
         driver.click(test_id: "battle.#{key}")
         world.frame(0.016_f32)
       end
       events.should eq(Encounter::ActionKind.values)
+      driver.router.focus_by_id("strike").should be_true
+      driver.key(:down)
+      driver.router.focused_id.should eq("skill")
+      driver.key(:enter)
+      world.frame(0.016_f32)
+      events.last.should eq(Encounter::ActionKind::Perspective)
       commands.values["skill"] = "2  Spring Rain"
       driver.refresh
       driver.frame.find(test_id: "battle.skill").first[Garnet::UI::Caption].label.text.should eq("2  Spring Rain")
     ensure
+      driver.try(&.root.close)
+      world.try(&.close)
+    end
+
+    it "submits no HUD drawing before, between or after battles" do
+      world = Garnet::World.new
+      world.add_plugin(Encounter::Plugin.new)
+      world.add_plugin(HUD::Plugin.new)
+      world.resource(Garnet::Scene::Screen).resize(960, 540)
+      queue = world.resource(Garnet::Scene::RenderQueue)
+      visible = -> {
+        queue.clear
+        world.frame(0.016_f32)
+        queue.entries.any? { |entry| entry.layer == Garnet::Scene::RenderQueue::UI && !entry.drawing.empty? }
+      }
+      visible.call.should be_false
+      2.times do
+        world.emit(Encounter::StartEncounterEvent.new)
+        visible.call.should be_true
+        world.emit(Encounter::ExitEncounterEvent.new)
+        visible.call.should be_false
+      end
+    ensure
+      world.try(&.close)
+    end
+
+    it "drives party cards, portraits and opponent gauges through the live screen" do
+      world = Garnet::World.new
+      world.add_plugin(Encounter::Plugin.new)
+      world.emit(Encounter::StartEncounterEvent.new)
+      world.frame(0.016_f32)
+      ribbon = world.resource(Encounter::TurnRibbon)
+      battle = HUD::BattleScreen.new(world)
+      battle.mount(960, 540)
+      battle.sync(world, ribbon)
+      driver = Garnet::UI::TestDriver.new(battle.host, 960_f32, 540_f32, battle.theme)
+      nodes = driver.frame.elements.to_h { |row| {row[1], row[0]} }
+      nodes["koa"][Garnet::UI::Checked].checked?.should be_true
+      nodes["bram"][Garnet::UI::Checked].checked?.should be_false
+      nodes["nerea/hp.count"][Garnet::UI::Caption].label.text.should eq("88")
+      nodes["koa/hp"][Garnet::UI::Amount].value.should eq(1_f32)
+      nodes["boss.resistance"][Garnet::UI::Amount].value.should eq(1_f32)
+      portrait = nodes["turn.0"][Garnet::UI::ContentPaint].draw
+      hero = Encounter.find_combatant(world, "koa") || fail("Missing Koa")
+      hero[0] << Encounter::Vitality.new(27, 54)
+      opponent = Encounter.find_opponent(world) || fail("Missing opponent")
+      opponent[0] << Encounter::Conviction.new(0, 100, 0, 60, Encounter::Mood::Sympathetic)
+      ribbon.queue.rotate!
+      battle.sync(world, ribbon)
+      driver.refresh
+      nodes["koa/hp"][Garnet::UI::Amount].value.should eq(0.5_f32)
+      nodes["koa/hp.count"][Garnet::UI::Caption].label.text.should eq("27")
+      nodes["nerea"][Garnet::UI::Checked].checked?.should be_true
+      nodes["turn.0"][Garnet::UI::ContentPaint].draw.should_not eq(portrait)
+      nodes["boss.resistance"][Garnet::UI::Amount].value.should eq(0_f32)
+      nodes["peace"][Garnet::UI::Checked].checked?.should be_true
+      nodes["peace"][Garnet::UI::Caption].label.text.should contain("Offer Peace")
+      driver.frame.elements.any?(&.[1].==("shield.0")).should be_false
+      opponent[0] << Encounter::Conviction.new(70, 100, 30, 60)
+      battle.sync(world, ribbon)
+      driver.refresh
+      nodes["peace"][Garnet::UI::Checked].checked?.should be_false
+      nodes["peace"][Garnet::UI::Caption].label.text.should contain("Calm Outreach")
+      nodes["boss.resistance"][Garnet::UI::Amount].value.should eq(0.7_f32)
+      battle.unmount
+      driver.refresh.find(test_id: "battle.peace").should be_empty
+    ensure
+      driver.try(&.root.close)
+      world.try(&.close)
+    end
+
+    it "keeps the full HUD onscreen and navigable on phone, desktop and HD" do
+      world = Garnet::World.new
+      world.add_plugin(Encounter::Plugin.new)
+      world.emit(Encounter::StartEncounterEvent.new)
+      world.frame(0.016_f32)
+      battle = HUD::BattleScreen.new(world)
+      root = Garnet::UI::Root.new(battle.host, battle.theme)
+      [{960, 540}, {390, 844}, {1024, 768}, {1920, 1080}].each do |width, height|
+        battle.mount(width, height)
+        battle.sync(world, world.resource(Encounter::TurnRibbon))
+        frame = root.layout(width.to_f32, height.to_f32)
+        boxes = frame.elements.to_h { |row| {row[1], row[3]} }
+        %w[turn.0 turn.5 boss banner commands party koa/hp bram/cp].each do |key|
+          box = boxes[key]
+          box.width.should be > 0
+          box.height.should be > 0
+          box.x.should be >= 0
+          box.y.should be >= 0
+          (box.x + box.width).should be <= width
+          (box.y + box.height).should be <= height
+        end
+        (boxes["banner"].y + boxes["banner"].height).should be <= boxes["commands"].y
+        if width == 390
+          (boxes["commands"].y + boxes["commands"].height).should be <= boxes["party"].y
+          (boxes["timeline"].y + boxes["timeline"].height).should be <= boxes["boss"].y
+        else
+          (boxes["commands"].x + boxes["commands"].width).should be <= boxes["party"].x
+        end
+        frame.find(role: Garnet::UI::Role::Button).size.should eq(4)
+        boxes["peace"].height.should be >= 44 if width == 390
+      end
+    ensure
+      root.try(&.close)
       world.try(&.close)
     end
   end
