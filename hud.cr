@@ -110,19 +110,15 @@ module Garnet::Examples::Tideweave
       def initialize(world : Garnet::World)
         @asset = JSON.parse(File.read(File.join(GameFiles::ROOT, "ui", "battle_commands.ui.json")))
         @theme = @asset["theme"]?.try { |name| GameFiles.ui_theme(name.as_s) } || U::Theme.dark
-        @context = U::Declarative::MountContext.new(HUD.load_font_family, @theme, model: @model,
-          on_action: ->(action : String) { command(world, action) })
+        @context = U::Declarative::MountContext.new(HUD.load_font_family, @theme, model: @model)
         @menu = PerspectiveMenu.new(world, @context.fonts, @theme)
-        BATTLE_MODEL.commands.each { |action| @model.commands << action }
+        @model.handle("BattleScreen.issue") { |event| issue(world, event.arguments["kind"].as_s) }
+        @model.handle("PerspectiveMenu.open") { |_| @menu.open }
         declare_fields
       end
 
-      private def command(world, action) : Nil
-        if action == "Loadout"
-          @menu.open
-        else
-          world.emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind.parse(action)))
-        end
+      private def issue(world, kind) : Nil
+        world.emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind.parse(kind)))
       end
 
       private def text(key)

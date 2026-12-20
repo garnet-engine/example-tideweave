@@ -21,6 +21,23 @@ module Garnet::Examples::Tideweave
       errors.any?(&.[1].includes?("nerea.hpp")).should be_true
     end
 
+    it "validates the exact battle handler and the authored action choices before play" do
+      tree = JSON.parse(File.read(File.join(GameFiles::ROOT, "ui", "battle_commands.ui.json")))
+      definition = HUD::BATTLE_MODEL.definitions["Battle"]
+      definition.destination.should eq("BattleScreen.issue")
+      definition.arguments.first.choices.should eq(Encounter::ActionKind.values.map(&.to_s))
+      controls = tree["root"]["children"].as_a
+      pending = controls.dup
+      while node = pending.pop?
+        pending.concat(node["children"].as_a) if node["children"]?
+        next unless node["id"]?.try(&.as_s) == "strike"
+        node["action"].as_s.should eq("Battle")
+        node["arguments"].as_h["kind"] = JSON::Any.new("Stirke")
+      end
+      doc = Garnet::UI::Declarative::Document.from_any(tree)
+      expect_raises(ArgumentError, /strike.*Battle.kind/) { doc.validate_bindings! }
+    end
+
     it "routes each authored command to its battle event and updates bound text" do
       world = Garnet::World.new
       events = [] of Encounter::ActionKind
@@ -38,7 +55,7 @@ module Garnet::Examples::Tideweave
       driver.router.focused_id.should eq("skill")
       driver.key(:enter)
       world.frame(0.016_f32)
-      events.last.should eq(Encounter::ActionKind::Perspective)
+      events.should eq(Encounter::ActionKind.values + [Encounter::ActionKind::Perspective])
       commands.values["skill"] = "2  Spring Rain"
       driver.refresh
       driver.frame.find(test_id: "battle.skill").first[Garnet::UI::Caption].label.text.should eq("2  Spring Rain")
