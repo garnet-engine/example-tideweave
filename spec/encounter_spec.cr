@@ -47,6 +47,73 @@ module Garnet::Examples::Tideweave
       world.try(&.close)
     end
 
+    it "equips a real table entry without spending a turn and ignores a stale actor" do
+      world = Garnet::World.new
+      world.add_plugin(Encounter::Plugin.new)
+      world.emit(Encounter::StartEncounterEvent.new)
+      world.frame(0.016_f32)
+      ribbon = world.resource(Encounter::TurnRibbon)
+      screen = HUD::BattleScreen.new(world)
+      screen.mount(960, 540)
+      screen.sync(world, ribbon)
+      driver = Garnet::UI::TestDriver.new(screen.host, 960_f32, 540_f32, screen.theme)
+      driver.click(test_id: "battle.loadout")
+      screen.menu.open?.should be_true
+      screen.mount(960, 540)
+      driver.click(test_id: "skills.hearth_warmth")
+      driver.refresh.find(label: "Equip Hearth Warmth").size.should eq(1)
+      driver.click(test_id: "skills.equip")
+      screen.menu.open?.should be_false
+      ribbon.turn_number.should eq(1)
+      screen.mount(960, 540)
+      screen.sync(world, ribbon)
+      driver.refresh.find(label: "2  Hearth Warmth").size.should eq(1)
+      hero = Encounter.find_combatant(world, "koa") || fail("Missing Koa")
+      hero[0][Encounter::PerspectiveLoadout].skill.should eq(Encounter::PERSPECTIVES["hearth_warmth"])
+      screen.menu.open
+      screen.mount(960, 540)
+      driver.click(test_id: "skills.echo_listening")
+      ribbon.queue.rotate!
+      driver.click(test_id: "skills.equip")
+      screen.menu.open?.should be_false
+      hero[0][Encounter::PerspectiveLoadout].skill.should eq(Encounter::PERSPECTIVES["hearth_warmth"])
+    ensure
+      driver.try(&.root.close)
+      world.try(&.close)
+    end
+
+    it "fits all skill cards, filters the real table and dismisses without equipping" do
+      world = Garnet::World.new
+      world.add_plugin(Encounter::Plugin.new)
+      world.emit(Encounter::StartEncounterEvent.new)
+      world.frame(0.016_f32)
+      screen = HUD::BattleScreen.new(world)
+      hero = Encounter.find_combatant(world, "koa") || fail("Missing Koa")
+      original = hero[0][Encounter::PerspectiveLoadout].skill
+      [{960, 540}, {390, 844}, {1920, 1080}].each do |width, height|
+        screen.menu.open
+        screen.mount(width, height)
+        driver = Garnet::UI::TestDriver.new(screen.host, width.to_f32, height.to_f32, screen.theme)
+        frame = driver.refresh
+        Encounter::PERSPECTIVES.ids.each do |id|
+          card = frame.accessibility.find!(&.test_id.==("skills.#{id}"))
+          card.bounds.height.should be >= 50
+        end
+        frame.find(label: "Power 28").size.should eq(1)
+        driver.click(test_id: "skills.query")
+        driver.type("warmth")
+        driver.refresh.find(test_id: "skills.shared_water").should be_empty
+        driver.click(test_id: "skills.hearth_warmth")
+        driver.escape.should be_true
+        screen.menu.open?.should be_false
+        hero[0][Encounter::PerspectiveLoadout].skill.should eq(original)
+        screen.unmount
+        driver.root.close
+      end
+    ensure
+      world.try(&.close)
+    end
+
     it "submits no HUD drawing before, between or after battles" do
       world = Garnet::World.new
       world.add_plugin(Encounter::Plugin.new)
@@ -152,7 +219,8 @@ module Garnet::Examples::Tideweave
         else
           (boxes["commands"].x + boxes["commands"].width).should be <= boxes["party"].x
         end
-        frame.find(role: Garnet::UI::Role::Button).size.should eq(4)
+        frame.find(role: Garnet::UI::Role::Button).size.should eq(5)
+        frame.find(test_id: "battle.loadout").size.should eq(1)
         boxes["peace"].height.should be >= 44 if width == 390
       end
     ensure

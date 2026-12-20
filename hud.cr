@@ -4,7 +4,7 @@ require "garnet-graphics-stb"
 require "garnet-text-harfbuzz"
 require "garnet-vector"
 require "harfbuzz/testing"
-require "./battle_model"
+require "./perspective_menu"
 
 module Garnet::Examples::Tideweave
   # The screen owns layout and decoration. This adapter publishes encounter
@@ -87,6 +87,8 @@ module Garnet::Examples::Tideweave
     end
 
     class BattleScreen
+      getter menu : PerspectiveMenu
+      @showing_menu = false
       getter theme : U::Theme
       getter host = U::Widgets.panel(U::Style.new.with_display(false))
       getter values = {} of String => String
@@ -109,9 +111,18 @@ module Garnet::Examples::Tideweave
         @asset = JSON.parse(File.read(File.join(GameFiles::ROOT, "ui", "battle_commands.ui.json")))
         @theme = @asset["theme"]?.try { |name| GameFiles.ui_theme(name.as_s) } || U::Theme.dark
         @context = U::Declarative::MountContext.new(HUD.load_font_family, @theme, model: @model,
-          on_action: ->(action : String) { world.emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind.parse(action))); nil })
+          on_action: ->(action : String) { command(world, action) })
+        @menu = PerspectiveMenu.new(world, @context.fonts, @theme)
         BATTLE_MODEL.commands.each { |action| @model.commands << action }
         declare_fields
+      end
+
+      private def command(world, action) : Nil
+        if action == "Loadout"
+          @menu.open
+        else
+          world.emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind.parse(action)))
+        end
       end
 
       private def text(key)
@@ -188,16 +199,22 @@ module Garnet::Examples::Tideweave
                  else
                    "desktop"
                  end
-        return if device == @device
+        choosing = @menu.open?
+        return if device == @device && @showing_menu == choosing
+        screen = choosing ? @menu.build(device) : build_battle(device)
+        detach_screen
+        @host << @host[U::Style].with_display(true)
+        @host << screen
+        @device = device
+        @showing_menu = choosing
+      end
+
+      private def build_battle(device)
         load_portraits if @context.textures.empty?
         doc = U::Declarative::Document.from_any(@asset, size_class: device)
         load_art(doc.root)
         seed(doc.root)
-        screen, _ = doc.instantiate(@context)
-        unmount
-        @host << @host[U::Style].with_display(true)
-        @host << screen
-        @device = device
+        doc.instantiate(@context).first
       end
 
       private def seed(node)
@@ -209,6 +226,11 @@ module Garnet::Examples::Tideweave
       end
 
       def unmount
+        @menu.close
+        detach_screen
+      end
+
+      private def detach_screen
         return unless child = @host.children.first?
         @host << @host[U::Style].with_display(false)
         @host.delete(child)
@@ -304,6 +326,7 @@ module Garnet::Examples::Tideweave
 
       def build(world : Garnet::World) : Nil
         battle = BattleScreen.new(world)
+        world.add_resource(battle.menu)
         world.add_plugin(U::Plugin.new(battle.host, battle.theme))
         world.schedule.add(:update, order: 20, name: "tideweave.hud.sync") do |w, _|
           ribbon = w.resource?(Encounter::TurnRibbon)
