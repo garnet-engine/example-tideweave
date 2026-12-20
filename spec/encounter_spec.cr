@@ -6,6 +6,21 @@ require "garnet-ui/testing"
 
 module Garnet::Examples::Tideweave
   describe HUD do
+    it "uses the editor model for every expanded battle card and detects binding typos" do
+      data = JSON.parse(File.read(File.join(GameFiles::ROOT, "ui", "battle_commands.ui.json")))
+      doc = Garnet::UI::Declarative::Document.from_any(data)
+      doc.model_name.should eq(HUD::BATTLE_MODEL.name)
+      doc.binding_issues.should be_empty
+      HUD::BATTLE_MODEL.scenarios["Low health"]["nerea.hp"].should eq("9")
+      binding = data["components"]["member"]["inputs"]["actor"]["targets"].as_a.find! do |target|
+        target["id"].as_s == "hp" && target["field"].as_s == "bind"
+      end
+      binding.as_h["format"] = JSON::Any.new("{}.hpp")
+      errors = Garnet::UI::Declarative::Document.from_any(data).binding_issues
+      errors.map(&.[0]).sort!.should eq(%w[bram/hp koa/hp nerea/hp])
+      errors.any?(&.[1].includes?("nerea.hpp")).should be_true
+    end
+
     it "routes each authored command to its battle event and updates bound text" do
       world = Garnet::World.new
       events = [] of Encounter::ActionKind
@@ -65,6 +80,11 @@ module Garnet::Examples::Tideweave
       battle.sync(world, ribbon)
       driver = Garnet::UI::TestDriver.new(battle.host, 960_f32, 540_f32, battle.theme)
       nodes = driver.frame.elements.to_h { |row| {row[1], row[0]} }
+      title = driver.frame.elements.find!(&.[1].==("boss.name"))[3]
+      mood = driver.frame.elements.find!(&.[1].==("mood"))[3]
+      title.width.should be > 180
+      (title.x + title.width).should be <= mood.x + 0.5_f32
+      nodes["boss.name"][Garnet::UI::Caption].label.paragraph(title.width).height.should be <= title.height + 1
       nodes["koa"][Garnet::UI::Checked].checked?.should be_true
       nodes["bram"][Garnet::UI::Checked].checked?.should be_false
       nodes["nerea/hp.count"][Garnet::UI::Caption].label.text.should eq("88")
