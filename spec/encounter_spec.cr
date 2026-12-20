@@ -94,6 +94,13 @@ module Garnet::Examples::Tideweave
         screen.menu.open
         screen.mount(width, height)
         driver = Garnet::UI::TestDriver.new(screen.host, width.to_f32, height.to_f32, screen.theme)
+        entrance = screen.host.children.first[Garnet::UI::Motion].player
+        entrance.time.should eq(0.0)
+        driver.tick(100.milliseconds)
+        entrance.opacity.should be > 0.15
+        entrance.opacity.should be < 1
+        driver.tick(150.milliseconds)
+        entrance.playing?.should be_false
         frame = driver.refresh
         Encounter::PERSPECTIVES.ids.each do |id|
           card = frame.accessibility.find!(&.test_id.==("skills.#{id}"))

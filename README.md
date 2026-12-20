@@ -264,7 +264,10 @@ the same records from `data/perspectives.json` as combat. Edit the
 `perspective` component to update all cards. Review offers Search,
 Large inventory, Loading and Offline scenarios. The 1,000-record preview
 uses copies of the three authored skills and never adds them to gameplay.
-Rebuild the game and Workshop after changing the compiled data table.
+Select the `loadout` root and open **Motion** to scrub its 220 ms entrance.
+The cards use a separate selection animation. Switch to **Test** to
+check both effects with the live controls. Rebuild the game and Workshop
+after changing the compiled data table.
 
 ### Editing Koa's water animations
 
