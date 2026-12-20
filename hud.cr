@@ -4,7 +4,7 @@ require "garnet-graphics-stb"
 require "garnet-text-harfbuzz"
 require "garnet-vector"
 require "harfbuzz/testing"
-require "./encounter"
+require "./battle_model"
 
 module Garnet::Examples::Tideweave
   # The screen owns layout and decoration. This adapter publishes encounter
@@ -14,8 +14,6 @@ module Garnet::Examples::Tideweave
     alias G = Garnet::Graphics
     alias VP = Garnet::Vector
     alias Color = Garnet::Color
-
-    PARTY_IDS = %w[koa nerea bram]
 
     # Shared Tideweave maritime-brass & deep-abyssal palette.
     INK_BG      = Color.srgb(0.039_f32, 0.082_f32, 0.141_f32, 0.84_f32)
@@ -112,7 +110,7 @@ module Garnet::Examples::Tideweave
         @theme = @asset["theme"]?.try { |name| GameFiles.ui_theme(name.as_s) } || U::Theme.dark
         @context = U::Declarative::MountContext.new(HUD.load_font_family, @theme, model: @model,
           on_action: ->(action : String) { world.emit(Encounter::BattleCommandEvent.new(Encounter::ActionKind.parse(action))); nil })
-        Encounter::ActionKind.values.each { |action| @model.commands << action.to_s }
+        BATTLE_MODEL.commands.each { |action| @model.commands << action }
         declare_fields
       end
 
@@ -132,23 +130,12 @@ module Garnet::Examples::Tideweave
       end
 
       private def declare_fields
-        %w[actor skill peace round banner boss.name mood boss.count].each { |key| text(key) }
-        %w[peace.ready boss.present].each { |key| flag(key) }
-        %w[resistance resistance.max].each { |key| number(key) }
-        4.times { |index| flag("shield.#{index}") }
-        6.times do |index|
-          text("turn.#{index}")
-          flag("turn.#{index}.linked")
-          flag("turn.#{index}.present")
-        end
-        PARTY_IDS.each do |id|
-          text("#{id}.name")
-          flag("#{id}.active")
-          flag("#{id}.present")
-          %w[hp cp].each do |key|
-            number("#{id}.#{key}")
-            number("#{id}.#{key}.max")
-            text("#{id}.#{key}.text")
+        BATTLE_MODEL.fields.each do |key, kind|
+          case kind
+          when "number"          then number(key)
+          when "boolean"         then flag(key)
+          when "texture", "text" then text(key)
+          else                        raise ArgumentError.new("Unsupported battle field #{key} (#{kind})")
           end
         end
       end

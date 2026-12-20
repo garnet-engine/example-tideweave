@@ -10,6 +10,7 @@ require "garnet-audio"
 require "garnet-behaviors"
 require "garnet-scene-data/editor/host"
 require "./handlers"
+require "./battle_model"
 require "./archipelago/navigation"
 
 scene_registry : Garnet::SceneData::Registry? = nil

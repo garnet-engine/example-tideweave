@@ -226,6 +226,14 @@ poise diamonds, the banner, four commands and a strip of party cards.
 Use the `battle` theme for shared colors. The game loads both assets on
 startup and mounts the HUD only during encounters.
 
+- In **Review**, cycle **Sample data** to **Low health**. Nerea becomes
+  active with 9 of 88 HP. Use **Compare**, then cycle the second device's
+  **Linked** button to **Peace offer**. Check the empty poise gauge and
+  highlighted peace command. These samples stay in the editor.
+- **Bindings** uses the same `tideweave.battle` declaration in
+  `battle_model.cr` as the HUD. Filter for `nerea` and press Enter to see
+  compatible fields. Misspelled references such as `nerea.hpp` block
+  saving and identify the affected card.
 - Select a party card and use Component → Edit member to change all three
   cards. Under Inputs, `actor` connects the card to one party member's
   bindings. The `name` input supplies the display and accessibility labels

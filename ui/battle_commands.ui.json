@@ -1,6 +1,7 @@
 {
   "schema": "garnet-ui-v1",
   "version": 1,
+  "model": "tideweave.battle",
   "theme": "theme.battle",
   "root": {
     "id": "battle",
@@ -277,6 +278,7 @@
                         "text": "Coral Reef-Snapper",
                         "bind": "boss.name",
                         "style": {
+                          "grow": 1,
                           "font_size": 14,
                           "foreground": "foreground"
                         }
