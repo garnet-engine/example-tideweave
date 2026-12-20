@@ -245,10 +245,26 @@ startup and mounts the HUD only during encounters.
 - The phone layout wraps the two rows and increases the command hit area.
   Use Review → Compare for a second viewport. Switch to Test to navigate
   the commands with the keyboard or click a button without affecting play.
-- Preserve the actions `Strike`, `Perspective`, `JointLink` and `OfferPeace`.
+- Preserve the actions `Strike`, `Perspective`, `JointLink`, `OfferPeace` and `Loadout`.
   The strict model in `HUD::BattleScreen` rejects unknown commands or
   unresolved bindings when mounting. Save and restart the player to see
   game data in place of the preview values.
+
+### Equipping Perspectives
+
+During a party member's turn, press **I** or select their name above the
+battle commands. Search by skill name, origin or effect. Select a card
+and choose **Equip**, or drag it onto the Equip button. This changes the
+active character's Perspective for this encounter without using a turn.
+Choose Back or press Escape to cancel. The combat command **2** uses
+the equipped skill.
+
+Open `perspectives` in UI Builder. Each card uses the same template and
+the same records from `data/perspectives.json` as combat. Edit the
+`perspective` component to update all cards. Review offers Search,
+Large inventory, Loading and Offline scenarios. The 1,000-record preview
+uses copies of the three authored skills and never adds them to gameplay.
+Rebuild the game and Workshop after changing the compiled data table.
 
 ### Editing Koa's water animations
 

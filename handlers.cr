@@ -116,6 +116,21 @@ module Garnet::Examples::Tideweave
       property? loading : Bool = false
     end
 
+    private def loadout_input?(world, keyboard)
+      {% if Garnet::Examples::Tideweave.has_constant?(:HUD) && Garnet::Examples::Tideweave::HUD.has_constant?(:PerspectiveMenu) %}
+        if menu = world.resource?(HUD::PerspectiveMenu)
+          if menu.open?
+            menu.close if keyboard.pressed?(Garnet::Input::Key::Escape)
+            return true
+          elsif keyboard.pressed?(Garnet::Input::Key::I)
+            menu.open
+            return true
+          end
+        end
+      {% end %}
+      false
+    end
+
     def build(world : Garnet::World) : Nil
       world.resource(DialogueLog) { DialogueLog.new }
       world.resource(Garnet::Scene::CollisionWorld3D) { Garnet::Scene::CollisionWorld3D.new }.step_clearance = STEP_CLEARANCE
@@ -128,7 +143,7 @@ module Garnet::Examples::Tideweave
       {% if Garnet::Examples::Tideweave.has_constant?(:Arena) %}
         world.require_plugin(Arena::Plugin)
       {% end %}
-      {% if Garnet::Examples::Tideweave.has_constant?(:HUD) %}
+      {% if Garnet::Examples::Tideweave.has_constant?(:HUD) && Garnet::Examples::Tideweave::HUD.has_constant?(:Plugin) %}
         world.require_plugin(HUD::Plugin)
       {% end %}
 
@@ -163,7 +178,9 @@ module Garnet::Examples::Tideweave
           kb = devices.keyboard
           map_open = !!w.first?(Archipelago::Overworld)
           journal = w.resource(Archipelago::Journal)
-          if w.resource(Ocean::SailingState).lost?
+          if in_battle && loadout_input?(w, kb)
+            # The picker owns input until it closes.
+          elsif w.resource(Ocean::SailingState).lost?
             w.exit if kb.pressed?(Garnet::Input::Key::Escape)
           elsif map_open && !in_battle && kb.pressed?(Garnet::Input::Key::M)
             journal.chart_open = !journal.chart_open?

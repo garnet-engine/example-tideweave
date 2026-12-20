@@ -29,7 +29,7 @@ module Garnet::Examples::Tideweave::HUD
   end
 
   BATTLE_MODEL = Garnet::UI::Declarative::ModelSchema.register(
-    "tideweave.battle", battle_fields, Encounter::ActionKind.values.map(&.to_s),
+    "tideweave.battle", battle_fields, Encounter::ActionKind.values.map(&.to_s) + ["Loadout"],
     scenarios: {
       "Low health" => {
         "nerea.active" => "true", "koa.active" => "false", "nerea.hp" => "9", "nerea.hp.max" => "88",
@@ -42,4 +42,25 @@ module Garnet::Examples::Tideweave::HUD
         "banner" => "The Reef-Snapper is ready to listen.",
       },
     })
+end
+
+module Garnet::Examples::Tideweave::HUD
+  def self.perspective_catalog
+    rows = [] of Garnet::UI::Declarative::Item
+    Encounter::PERSPECTIVES.each_with_id do |skill, id|
+      rows << Garnet::UI::Declarative::Item.new(id, {
+        "name" => skill.name, "origin" => skill.origin, "power" => skill.resistance_power.to_s,
+        "description" => skill.description, "restore" => skill.composure_restore.to_s,
+      })
+    end
+    Garnet::UI::Declarative::CollectionSchema.new({
+      "name" => "text", "origin" => "text", "description" => "text", "power" => "number", "restore" => "number",
+    }, rows)
+  end
+
+  LOADOUT_MODEL = Garnet::UI::Declarative::ModelSchema.register(
+    "tideweave.loadout", {"query" => "text", "detail" => "text", "title" => "text", "equip" => "text"},
+    %w[Inspect Equip Close], collections: {"skills" => perspective_catalog},
+    scenarios: {"Search" => {"query" => "Water"}, "Large inventory" => {"skills" => "1000"},
+                "Loading" => {"skills" => "loading"}, "Offline" => {"skills" => "error"}})
 end

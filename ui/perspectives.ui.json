@@ -1,0 +1,55 @@
+{
+  "schema": "garnet-ui-v1",
+  "version": 1,
+  "model": "tideweave.loadout",
+  "theme": "theme.battle",
+  "root": {
+    "type": "column", "id": "loadout",
+    "style": {"width": "100%", "height": "100%", "padding": 16, "align": "center", "justify": "center", "background": "#06142688"},
+    "children": [
+      {
+        "type": "column", "id": "book",
+        "style": {"width": "100%", "max_width": 600, "max_height": 480, "height": "100%", "padding": 18, "gap": 12, "background": "#0b1929f8", "border_top": {"color": "accent", "width": 2}, "radius": 8},
+        "sizes": {"phone": {"max_height": 640, "padding": 12}},
+        "children": [
+          {
+            "type": "row", "id": "header", "style": {"align": "center", "gap": 8, "height": 44},
+            "children": [
+              {"type": "label", "id": "title", "text": "Koa  /  Perspectives", "bind": "title", "style": {"grow": 1, "font_size": 20, "foreground": "accent"}},
+              {"type": "button", "id": "back", "action": "Close", "text": "Back", "test_id": "skills.back", "style": {"padding": 12, "height": 44, "font_size": 14, "foreground": "foreground", "background": "#213b51", "radius": 5}}
+            ]
+          },
+          {"type": "label", "id": "search-label", "text": "Find by name, origin or effect", "style": {"font_size": 13, "foreground": "#b8cddc"}},
+          {"type": "text_field", "id": "query", "test_id": "skills.query", "bind": "query", "accessible_name": "Search Perspectives", "style": {"height": 44, "padding": 10, "font_size": 16, "background": "#162c42", "radius": 5}},
+          {
+            "type": "collection", "id": "skills", "bind": "skills", "bind_filter": "query", "action": "Inspect",
+            "columns": 1, "row_height": 54, "draggable": true, "sort_by": "name", "empty_text": "No matching Perspectives",
+            "style": {"grow": 1, "basis": 0, "min_height": 60, "font_size": 15},
+            "children": [{"type": "instance", "id": "entry", "component": "perspective"}]
+          },
+          {"type": "label", "id": "detail", "bind": "detail", "text": "Choose a Perspective to see its effects.", "style": {"font_size": 14, "height": 62, "foreground": "#c5dbe7"}, "sizes": {"phone": {"height": 110}}},
+          {"type": "button", "id": "equip", "test_id": "skills.equip", "text": "Equip Perspective", "bind": "equip", "action": "Equip", "drop_collection": "skills",
+           "style": {"height": 48, "padding": 12, "background": "primary", "foreground": "#071c2d", "radius": 5, "font_size": 16, "align": "center"},
+           "states": {"hover": {"background": "#8af5eb"}, "pressed": {"background": "#36c5b7"}}}
+        ]
+      }
+    ]
+  },
+  "components": {
+    "perspective": {
+      "root": {
+        "type": "row", "id": "tile", "bind_selected": "item.selected", "transition_ms": 100,
+        "style": {"height": 50, "padding": 6, "gap": 12, "align": "center", "radius": 5, "background": "#172e43"},
+        "states": {"selected": {"background": "#155453", "border": 1, "border_color": "primary"}},
+        "children": [
+          {"type": "column", "id": "labels", "style": {"grow": 1, "gap": 2},
+           "children": [
+             {"type": "label", "id": "name", "bind": "item.name", "style": {"font_size": 16, "foreground": "foreground"}},
+             {"type": "label", "id": "origin", "bind": "item.origin", "style": {"font_size": 12, "foreground": "#afc9de"}}
+           ]},
+          {"type": "label", "id": "power", "bind": "item.power", "format": "Power {:.0f}", "style": {"width": 68, "shrink": 0, "font_size": 13, "foreground": "accent"}}
+        ]
+      }
+    }
+  }
+}

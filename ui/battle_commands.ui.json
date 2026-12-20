@@ -569,7 +569,12 @@
             "children": [
               {
                 "id": "actor",
-                "type": "label",
+                "type": "button",
+                "test_id": "battle.loadout",
+                "action": "Loadout",
+                "accessible_name": "Change Perspective",
+                "tooltip": "Change Perspective (I)",
+                "sizes": {"phone": {"height": 44}},
                 "bind": "actor",
                 "text": "KOA  ·  TIDE-WEAVER",
                 "style": {
