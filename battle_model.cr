@@ -29,7 +29,13 @@ module Garnet::Examples::Tideweave::HUD
   end
 
   BATTLE_MODEL = Garnet::UI::Declarative::ModelSchema.register(
-    "tideweave.battle", battle_fields, Encounter::ActionKind.values.map(&.to_s) + ["Loadout"],
+    "tideweave.battle", battle_fields,
+    definitions: {
+      "Battle" => Garnet::UI::Declarative::CommandDefinition.new("BattleScreen.issue", [
+        Garnet::UI::Declarative::WidgetProperty.choice("kind", "Strike", Encounter::ActionKind.values.map(&.to_s), label: "Battle action"),
+      ]),
+      "Loadout" => Garnet::UI::Declarative::CommandDefinition.new("PerspectiveMenu.open"),
+    },
     scenarios: {
       "Low health" => {
         "nerea.active" => "true", "koa.active" => "false", "nerea.hp" => "9", "nerea.hp.max" => "88",
@@ -64,3 +70,8 @@ module Garnet::Examples::Tideweave::HUD
     scenarios: {"Search" => {"query" => "Water"}, "Large inventory" => {"skills" => "1000"},
                 "Loading" => {"skills" => "loading"}, "Offline" => {"skills" => "error"}})
 end
+
+# Crystal skips unused constants when the editor only requires this file.
+# Force both registrations without constructing a HUD or a game world.
+Garnet::Examples::Tideweave::HUD::BATTLE_MODEL
+Garnet::Examples::Tideweave::HUD::LOADOUT_MODEL

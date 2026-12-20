@@ -245,7 +245,11 @@ startup and mounts the HUD only during encounters.
 - The phone layout wraps the two rows and increases the command hit area.
   Use Review → Compare for a second viewport. Switch to Test to navigate
   the commands with the keyboard or click a button without affecting play.
-- Preserve the actions `Strike`, `Perspective`, `JointLink`, `OfferPeace` and `Loadout`.
+- In **Bindings**, the four commands use `Battle` → `BattleScreen.issue`.
+  **Battle action** selects `Strike`, `Perspective`, `JointLink` or `OfferPeace`.
+  Screens authored with those names as actions should move the name into
+  `arguments.kind` and use `Battle` as the action. The actor button uses
+  `Loadout` → `PerspectiveMenu.open`. **Test → Trace** shows each dispatch.
   The strict model in `HUD::BattleScreen` rejects unknown commands or
   unresolved bindings when mounting. Save and restart the player to see
   game data in place of the preview values.
