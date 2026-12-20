@@ -12,7 +12,8 @@ permissions:
 jobs:
   test:
     runs-on: macos-15
-    timeout-minutes: 25
+    # A cold native build and the full game specs can exceed 25 minutes.
+    timeout-minutes: 40
     env:
       LIBRARY_PATH: /opt/homebrew/lib
       PKG_CONFIG_PATH: /opt/homebrew/opt/openssl@3/lib/pkgconfig:/opt/homebrew/lib/pkgconfig
