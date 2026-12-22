@@ -39,12 +39,13 @@ module Garnet::Examples::Tideweave::HUD
     scenarios: {
       "Low health" => {
         "nerea.active" => "true", "koa.active" => "false", "nerea.hp" => "9", "nerea.hp.max" => "88",
-        "nerea.hp.text" => "9", "actor" => "NEREA", "banner" => "Nerea needs help!",
+        "nerea.hp.text" => "9", "actor" => "NEREA  ·  PRISM-KEEPER", "skill" => "2  Echo Listening",
+        "banner" => "Nerea needs help!",
       },
       "Peace offer" => {
-        "resistance" => "0", "resistance.max" => "100", "boss.count" => "0/100",
+        "resistance" => "0", "resistance.max" => "100", "boss.count" => "STAGGERED",
         "shield.0" => "false", "shield.1" => "false", "shield.2" => "false", "shield.3" => "false",
-        "peace.ready" => "true", "peace" => "4  Offer Peace", "mood" => "Sympathetic",
+        "peace.ready" => "true", "peace" => "4  Offer Peace!", "mood" => "SYMPATHETIC",
         "banner" => "The Reef-Snapper is ready to listen.",
       },
     })
