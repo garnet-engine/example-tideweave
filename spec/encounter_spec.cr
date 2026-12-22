@@ -99,6 +99,54 @@ module Garnet::Examples::Tideweave
       world.try(&.close)
     end
 
+    it "cancels a held Perspective on dismissal and equips only the next drop on a phone" do
+      world = Garnet::World.new
+      world.add_plugin(Encounter::Plugin.new)
+      world.emit(Encounter::StartEncounterEvent.new)
+      world.frame(0.016_f32)
+      ribbon = world.resource(Encounter::TurnRibbon)
+      screen = HUD::BattleScreen.new(world)
+      hero = Encounter.find_combatant(world, "koa") || fail("Missing Koa")
+      original = hero[0][Encounter::PerspectiveLoadout].skill
+      screen.menu.open
+      screen.mount(390, 844)
+      driver = Garnet::UI::TestDriver.new(screen.host, 390_f32, 844_f32, screen.theme)
+      drag = ->(key : String) {
+        driver.tick(300.milliseconds)
+        frame = driver.refresh
+        move = ->(name : String) {
+          box = frame.accessibility.find!(&.test_id.==("skills.#{name}")).bounds
+          driver.router.move(box.x + box.width/2, box.y + box.height/2)
+        }
+        move.call(key)
+        driver.router.down
+        move.call("equip")
+        driver.router.drag.try(&.payload.items).should eq([key])
+      }
+      drag.call("hearth_warmth")
+      driver.escape.should be_true
+      screen.menu.open?.should be_false
+      screen.mount(390, 844)
+      screen.sync(world, ribbon)
+      driver.refresh
+      driver.router.drag.should be_nil
+      driver.router.up
+      hero[0][Encounter::PerspectiveLoadout].skill.should eq(original)
+      driver.click(test_id: "battle.loadout")
+      screen.mount(390, 844)
+      drag.call("echo_listening")
+      driver.router.up
+      screen.menu.open?.should be_false
+      ribbon.turn_number.should eq(1)
+      hero[0][Encounter::PerspectiveLoadout].skill.should eq(Encounter::PERSPECTIVES["echo_listening"])
+      screen.mount(390, 844)
+      screen.sync(world, ribbon)
+      driver.refresh.find(label: "2  Echo Listening").size.should eq(1)
+    ensure
+      driver.try(&.root.close)
+      world.try(&.close)
+    end
+
     it "fits all skill cards, filters the real table and dismisses without equipping" do
       world = Garnet::World.new
       world.add_plugin(Encounter::Plugin.new)

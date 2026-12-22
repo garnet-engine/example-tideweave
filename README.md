@@ -226,10 +226,18 @@ poise diamonds, the banner, four commands and a strip of party cards.
 Use the `battle` theme for shared colors. The game loads both assets on
 startup and mounts the HUD only during encounters.
 
+The project specs validate all registered UI screens at desktop, phone,
+tablet and HD sizes. Missing themes and broken or stale component links fail CI even if a
+saved snapshot can still render. Refresh the linked component in Workshop
+and review the local overrides before saving. The party card regression
+checks the three portraits and HP bindings after a library update.
+
 - In **Review**, cycle **Sample data** to **Low health**. Nerea becomes
-  active with 9 of 88 HP. Use **Compare**, then cycle the second device's
+  active with 9 of 88 HP and Echo Listening. Use **Compare**, then cycle the second device's
   **Linked** button to **Peace offer**. Check the empty poise gauge and
-  highlighted peace command. These samples stay in the editor.
+  highlighted peace command. These samples stay in the editor. The project
+  tests compare their captions, meters and selected states against the combat
+  HUD at 960 × 540 and 390 × 844.
 - **Bindings** uses the same `tideweave.battle` declaration in
   `battle_model.cr` as the HUD. Filter for `nerea` and press Enter to see
   compatible fields. Misspelled references such as `nerea.hpp` block
