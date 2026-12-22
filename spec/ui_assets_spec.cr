@@ -14,7 +14,8 @@ private def check_ui_library(root)
     raise ArgumentError.new(report.problems.join("\n") { |issue| "#{issue.path} · #{issue.code} · #{issue.message}" })
   end
   entries = database.entries("ui")
-  files = Dir.glob(File.join(root, "**", "*.ui.json"))
+  # Dir.glob converts Path objects to slash-separated patterns on Windows.
+  files = Dir.glob(Path[root, "**", "*.ui.json"])
   raise ArgumentError.new("Unregistered UI screens in #{root}") if files.empty? || files.size != entries.size
   entries.each do |entry|
     screen = JSON.parse(File.read(File.join(root, entry.path)))
@@ -56,7 +57,7 @@ describe "Tideweave UI assets" do
   it "rejects a missing library even when the saved party card still renders" do
     dir = File.tempname("party-library")
     Dir.mkdir_p(dir)
-    Dir.glob(File.expand_path("../ui/battle.theme.json*", __DIR__)).each do |file|
+    Dir.glob(Path[__DIR__, "../ui/battle.theme.json*"]).each do |file|
       FileUtils.cp(file, File.join(dir, File.basename(file)))
     end
     party = JSON.parse(File.read(File.expand_path("../ui/battle_commands.ui.json", __DIR__)))
@@ -99,7 +100,7 @@ module Garnet::Examples::Tideweave
       scenes: {start: "main"}, targets: {desktop: {backend: "gl"}},
     }.to_json)
     %w[assets/portrait_*.png* ui/battle.theme.json* ui/battle_commands.ui.json*].each do |pattern|
-      Dir.glob(File.join(GameFiles::ROOT, pattern)).each do |file|
+      Dir.glob(Path[GameFiles::ROOT, pattern]).each do |file|
         FileUtils.cp(file, File.join(dir, "assets", File.basename(file)))
       end
     end
