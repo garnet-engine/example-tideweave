@@ -226,6 +226,42 @@ poise diamonds, the banner, four commands and a strip of party cards.
 Use the `battle` theme for shared colors. The game loads both assets on
 startup and mounts the HUD only during encounters.
 
+#### Languages and fonts
+
+Choose **Review → Language** in Workshop to compare the commands and
+Perspectives list in English, Arabic or Japanese. In the player, set
+`TIDEWEAVE_LOCALE` to `ar` or `ja` before launch. Regional tags such as
+`ar-EG` and `ja_JP` use their base language. English is the default.
+After building on macOS, run this from the project folder.
+
+```sh
+TIDEWEAVE_LOCALE=ar .garnet/dist/Tideweave.app/Contents/MacOS/Tideweave
+```
+
+Press **B** to enter battle and select the active character to open
+Perspectives. Search for **دفء** or **ぬくもり** in the corresponding language
+and equip Hearth Warmth. The selected skill changes without spending a
+turn. The chart, dialogue, diagnostic combat log and named Workshop
+scenarios still use English.
+
+The `locales/` catalogs use stable IDs such as
+`tideweave.loadout.skills.hearth_warmth.name` for table rows. Keep
+`data/perspectives.json` as the source of English skill data and numbers.
+The player uses that source for new skills until their translations exist.
+Use **Reload UI languages** in Workshop after changing a translation.
+
+The `Tideweave` font family loads Noto Sans Regular, Noto Sans Arabic
+Medium and Noto Sans JP Medium from `fonts/` via Git LFS. Each folder
+contains its SIL Open Font License. The static faces were generated from
+[Google Fonts revision ba5b6e5](https://github.com/google/fonts/tree/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl)
+using fontTools 4.69.1 `varLib.instancer --update-name-table`, with width
+100 where available and weights 400, 500 and 500 respectively. Pinning
+the Japanese weight avoids the variable font's thin default. Keep the
+licenses, fonts, catalogs, screen assets and portrait sidecars together
+in release profiles.
+
+#### Validating changes
+
 The project specs validate all registered UI screens at desktop, phone,
 tablet and HD sizes. Missing themes and broken or stale component links fail CI even if a
 saved snapshot can still render. Refresh the linked component in Workshop

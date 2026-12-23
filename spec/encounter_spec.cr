@@ -1,4 +1,5 @@
 require "spec"
+require "garnet-cli/build_profile"
 require "garnet-graphics-stb"
 require "../arena"
 require "../hud"
@@ -468,6 +469,132 @@ module Garnet::Examples::Tideweave
       world.query(Encounter::Combatant) { |_, _| remaining += 1 }
       remaining.should eq(0)
       world.close
+    end
+  end
+end
+
+module Garnet::Examples::Tideweave
+  describe "Tideweave multilingual HUD" do
+    it "ships a shared font stack that shapes Latin, Arabic and Japanese on every host" do
+      family = HUD.load_font_family
+      {"Baloa", "المرسى", "港町"}.each do |sample|
+        face = family.font_for(sample)
+        sample.each_char { |char| face.supports?(char).should be_true }
+      end
+      HUD.load_font_family.should be(family)
+    end
+
+    it "packages the UI documents, fonts, locale catalogs and portrait references" do
+      source = File.read(File.join(GameFiles::ROOT, "release/profiles/archipelago.profile.json"))
+      rules = Garnet::CLI::BuildProfile.parse(source, "archipelago").content
+      paths = %w[ui/battle_commands.ui.json ui/perspectives.ui.json ui/battle.theme.json ui/battle.theme.json.garnet.json]
+      %w[NotoSans NotoSansArabic NotoSansJP].each do |face|
+        paths << "fonts/#{face}/#{face}.ttf" << "fonts/#{face}/OFL.txt"
+      end
+      %w[en ar ja].each { |tag| paths << "locales/#{tag}.json" }
+      (HUD::PARTY_IDS + ["reef_snapper"]).each do |id|
+        paths << "assets/portrait_#{id}.png" << "assets/portrait_#{id}.png.garnet.json"
+      end
+      paths.each do |path|
+        File.file?(File.join(GameFiles::ROOT, path)).should be_true, "Missing #{path}"
+        rules.ships?(path).should be_true, "Excluded #{path}"
+      end
+    end
+
+    it "falls back to English for unknown languages and preserves new table rows" do
+      HUD::BattleText.new("zz-ZZ").locale.should eq("en")
+      HUD::BattleText.new("AR_eg").skill("new", "name", "Reef Song").should eq("Reef Song")
+    end
+
+    it "covers every translation and placeholder with shipped glyphs" do
+      catalogs = %w[en ar ja].map do |tag|
+        Hash(String, String).from_json(File.read(File.join(GameFiles::ROOT, "locales", "#{tag}.json")))
+      end
+      catalogs.each do |catalog|
+        catalog.keys.sort!.should eq(catalogs.first.keys.sort!)
+        catalog.each do |key, line|
+          line.scan(/\{\w+\}/).map(&.[0]).sort!.should eq(catalogs.first[key].scan(/\{\w+\}/).map(&.[0]).sort!)
+          line.each_char do |char|
+            HUD.load_font_family.font_for(char.to_s).supports?(char).should be_true, "#{key} missing #{char}"
+          end
+        end
+      end
+    end
+
+    it "keeps every meter and list caption within its own card at phone and desktop sizes" do
+      world = Garnet::World.new
+      world.add_plugin(Encounter::Plugin.new)
+      world.emit(Encounter::StartEncounterEvent.new)
+      world.frame(0.016_f32)
+      ribbon = world.resource(Encounter::TurnRibbon)
+      %w[en ar ja].each do |tag|
+        [{360, 740}, {402, 778}, {960, 540}].each do |width, height|
+          screen = HUD::BattleScreen.new(world, locale: tag)
+          screen.mount(width, height)
+          screen.sync(world, ribbon)
+          driver = Garnet::UI::TestDriver.new(screen.host, width.to_f32, height.to_f32, screen.theme)
+          frame = driver.refresh
+          bounds = frame.elements.to_h { |row| {row[1], row[3]} }
+          (bounds["turn.0"].x > bounds["turn.1"].x).should eq(tag == "ar")
+          HUD::PARTY_IDS.each do |id|
+            card = bounds[id]
+            card.y.should be_close(bounds["koa"].y, 0.5)
+            meter = bounds["#{id}/cp"]
+            meter.width.should be >= 72
+            (meter.x + meter.width).should be <= card.x + card.width + 0.5
+            (meter.y + meter.height).should be <= card.y + card.height + 0.5
+          end
+          screen.menu.open
+          screen.mount(width, height)
+          driver.refresh.elements.each do |entity, id, _, rect|
+            next unless caption = entity[Garnet::UI::Caption]?
+            caption.label.paragraph(rect.width).height.should be <= rect.height + 1, "#{tag} #{id} at #{width}"
+          end
+        ensure
+          driver.try(&.close)
+        end
+      end
+    ensure
+      world.try(&.close)
+    end
+
+    {"ar-EG" => {"تغيير المنظور", "دفء", "دفء الموقد", "تجهيز دفء الموقد", "القوة 28"},
+     "ja_JP" => {"視点を変更", "ぬくもり", "炉のぬくもり", "炉のぬくもりを装備", "威力 28"}}.each do |tag, copy|
+      it "searches and equips translated skills by stable ID on a #{tag} phone" do
+        world = Garnet::World.new
+        world.add_plugin(Encounter::Plugin.new)
+        world.emit(Encounter::StartEncounterEvent.new)
+        world.frame(0.016_f32)
+        ribbon = world.resource(Encounter::TurnRibbon)
+        screen = HUD::BattleScreen.new(world, locale: tag)
+        screen.mount(402, 778)
+        screen.sync(world, ribbon)
+        driver = Garnet::UI::TestDriver.new(screen.host, 402_f32, 778_f32, screen.theme)
+        driver.refresh.find(label: copy[0]).size.should eq(1)
+        screen.values["banner"].should_not contain("Reef-Snapper")
+        driver.click(test_id: "battle.loadout")
+        screen.mount(402, 778)
+        driver.refresh.find(label: copy[4]).size.should eq(1)
+        driver.click(test_id: "skills.query")
+        driver.type(copy[1])
+        driver.refresh.find(test_id: "skills.shared_water").should be_empty
+        driver.click(test_id: "skills.hearth_warmth")
+        driver.refresh.find(label: copy[3]).size.should eq(1)
+        driver.click(test_id: "skills.equip")
+        screen.mount(402, 778)
+        screen.sync(world, ribbon)
+        driver.refresh.find(label: "2  #{copy[2]}").size.should eq(1)
+        ribbon.turn_number.should eq(1)
+        driver.click(test_id: "battle.strike")
+        world.frame(0.016_f32)
+        screen.sync(world, ribbon)
+        screen.values["banner"].should_not eq(ribbon.last_banner)
+        screen.values["banner"].should_not contain("deflects")
+        ribbon.last_banner.should contain("deflects")
+      ensure
+        driver.try(&.root.close)
+        world.try(&.close)
+      end
     end
   end
 end

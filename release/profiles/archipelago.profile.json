@@ -8,7 +8,7 @@
   "configuration": "release",
   "profiling": false,
   "content": {
-    "include": ["assets/**", "animations/**", "data/**", "materials/**", "scenes/**"],
+    "include": ["assets/**", "animations/**", "data/**", "materials/**", "scenes/**", "ui/**", "fonts/**", "locales/**"],
     "exclude": [
       "assets/buildings/stream/desktop/**",
       "assets/buildings/shared_textures/**",
@@ -18,9 +18,7 @@
       "assets/buildings/baloa_concept_proportions.json",
       "assets/models/kit/**",
       "assets/models/arch_weaving_longhouse.glb",
-      "assets/textures/buildings/**",
-      "assets/**/*.garnet.json",
-      "assets/*.garnet.json"
+      "assets/textures/buildings/**"
     ],
     "compression": "none"
   },

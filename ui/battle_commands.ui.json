@@ -38,6 +38,7 @@
             "children": [
               {
                 "id": "timeline",
+                "sizes": {"phone": {"width": "100%"}},
                 "type": "row",
                 "class": "strip",
                 "style": {
@@ -52,10 +53,13 @@
                   {
                     "id": "round",
                     "type": "label",
+                    "locale_key": "battle.round",
                     "text": "T1",
                     "bind": "round",
                     "style": {
+                      "font_family": "Tideweave",
                       "font_size": 11,
+                      "line_height": 16,
                       "foreground": "accent"
                     }
                   },
@@ -72,7 +76,7 @@
                       }
                     },
                     "style": {
-                      "width": 53,
+                      "width": 48,
                       "height": 54,
                       "align": "center",
                       "justify": "center",
@@ -255,6 +259,7 @@
               },
               {
                 "id": "boss",
+                "sizes": {"phone": {"width": "100%"}},
                 "type": "column",
                 "bind_visible": "boss.present",
                 "class": "strip",
@@ -275,11 +280,14 @@
                       {
                         "id": "boss.name",
                         "type": "label",
+                        "locale_key": "battle.boss.name",
                         "text": "Coral Reef-Snapper",
                         "bind": "boss.name",
                         "style": {
                           "grow": 1,
+                          "font_family": "Tideweave",
                           "font_size": 14,
+                          "line_height": 21,
                           "foreground": "foreground"
                         }
                       },
@@ -287,10 +295,13 @@
                         "id": "mood",
                         "type": "label",
                         "bind": "mood",
+                        "locale_key": "battle.mood",
                         "text": "AGITATED",
                         "style": {
                           "foreground": "accent",
+                          "font_family": "Tideweave",
                           "font_size": 10,
+                          "line_height": 13,
                           "background": "#f1ae4830",
                           "border": 1,
                           "border_color": "accent",
@@ -324,9 +335,12 @@
                       {
                         "id": "poise.label",
                         "type": "label",
+                        "locale_key": "battle.poise.label",
                         "text": "POISE",
                         "style": {
+                          "font_family": "Tideweave",
                           "font_size": 10,
+                          "line_height": 13,
                           "foreground": "muted"
                         }
                       },
@@ -491,7 +505,9 @@
                         "text": "100/100",
                         "bind": "boss.count",
                         "style": {
+                          "font_family": "Tideweave",
                           "font_size": 10,
+                          "line_height": 13,
                           "foreground": "muted"
                         }
                       }
@@ -511,10 +527,13 @@
               {
                 "id": "banner",
                 "type": "label",
+                "locale_key": "battle.banner",
                 "text": "Lower its Poise or Link a Joint Turn to calm it!",
                 "bind": "banner",
                 "style": {
+                  "font_family": "Tideweave",
                   "font_size": 12,
+                  "line_height": 18,
                   "foreground": "foreground",
                   "padding": 6,
                   "background": "background",
@@ -574,11 +593,14 @@
                 "action": "Loadout",
                 "accessible_name": "Change Perspective",
                 "tooltip": "Change Perspective (I)",
-                "sizes": {"phone": {"height": 44}},
+                "sizes": {"phone": {"height": 44, "padding_top": 14, "padding_left": 12, "padding_right": 12}},
                 "bind": "actor",
-                "text": "KOA  ·  TIDE-WEAVER",
+                "locale_key": "battle.actor",
+                "text": "KOA  ·  TALI WEAVER",
                 "style": {
+                  "font_family": "Tideweave",
                   "font_size": 11,
+                  "line_height": 16,
                   "foreground": "accent"
                 }
               },
@@ -588,6 +610,7 @@
                 "test_id": "battle.strike",
                 "action": "Battle",
                 "arguments": {"kind": "Strike"},
+                "locale_key": "battle.strike",
                 "text": "1  Deflect & Loosen",
                 "class": "command",
                 "states": {
@@ -608,7 +631,10 @@
                 },
                 "sizes": {
                   "phone": {
-                    "height": 44
+                    "height": 44,
+                    "padding_top": 13,
+                    "padding_left": 12,
+                    "padding_right": 12
                   }
                 }
               },
@@ -618,6 +644,7 @@
                 "test_id": "battle.skill",
                 "action": "Battle",
                 "arguments": {"kind": "Perspective"},
+                "locale_key": "battle.skill",
                 "text": "2  Shared Water",
                 "bind": "skill",
                 "class": "command",
@@ -639,7 +666,10 @@
                 },
                 "sizes": {
                   "phone": {
-                    "height": 44
+                    "height": 44,
+                    "padding_top": 13,
+                    "padding_left": 12,
+                    "padding_right": 12
                   }
                 }
               },
@@ -649,6 +679,7 @@
                 "test_id": "battle.joint",
                 "action": "Battle",
                 "arguments": {"kind": "JointLink"},
+                "locale_key": "battle.joint",
                 "text": "3  Joint Weave",
                 "class": "command",
                 "states": {
@@ -669,7 +700,10 @@
                 },
                 "sizes": {
                   "phone": {
-                    "height": 44
+                    "height": 44,
+                    "padding_top": 13,
+                    "padding_left": 12,
+                    "padding_right": 12
                   }
                 },
                 "style": {
@@ -687,6 +721,7 @@
                 "test_id": "battle.peace",
                 "action": "Battle",
                 "arguments": {"kind": "OfferPeace"},
+                "locale_key": "battle.peace",
                 "text": "4  Calm Outreach",
                 "bind": "peace",
                 "class": "command",
@@ -713,7 +748,10 @@
                 },
                 "sizes": {
                   "phone": {
-                    "height": 44
+                    "height": 44,
+                    "padding_top": 13,
+                    "padding_left": 12,
+                    "padding_right": 12
                   }
                 },
                 "bind_selected": "peace.ready"
@@ -798,7 +836,9 @@
       "height": 28,
       "padding": 5,
       "justify": "center",
+      "font_family": "Tideweave",
       "font_size": 13,
+      "line_height": 18,
       "radius": 4,
       "background": "surface",
       "foreground": "foreground"
@@ -829,7 +869,9 @@
       "background": "#060e1ae6"
     },
     "counter": {
+      "font_family": "Tideweave",
       "font_size": 10,
+      "line_height": 13,
       "foreground": "foreground"
     }
   },
@@ -837,6 +879,7 @@
     "member": {
       "root": {
         "id": "card",
+        "sizes": {"phone": {"direction": "column", "width": "32%", "grow": 1, "height": 122, "gap": 6}},
         "type": "row",
         "bind_selected": "koa.active",
         "bind_visible": "koa.present",
@@ -872,6 +915,7 @@
           },
           {
             "id": "stats",
+            "sizes": {"phone": {"width": "100%"}},
             "type": "column",
             "style": {
               "grow": 1,
@@ -885,7 +929,9 @@
                 "text": "Koa",
                 "bind": "koa.name",
                 "style": {
+                  "font_family": "Tideweave",
                   "font_size": 13,
+                  "line_height": 18,
                   "foreground": "foreground"
                 }
               },
@@ -900,9 +946,12 @@
                   {
                     "id": "hp.label",
                     "type": "label",
+                    "locale_key": "battle.hp.label",
                     "text": "HP",
                     "style": {
+                      "font_family": "Tideweave",
                       "font_size": 9,
+                      "line_height": 12,
                       "foreground": "muted"
                     }
                   },
@@ -938,9 +987,12 @@
                   {
                     "id": "cp.label",
                     "type": "label",
+                    "locale_key": "battle.cp.label",
                     "text": "CP",
                     "style": {
+                      "font_family": "Tideweave",
                       "font_size": 9,
+                      "line_height": 12,
                       "foreground": "muted"
                     }
                   },
