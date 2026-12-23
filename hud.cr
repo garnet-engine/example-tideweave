@@ -323,16 +323,21 @@ module Garnet::Examples::Tideweave
       def build(world : Garnet::World) : Nil
         battle = BattleScreen.new(world)
         world.add_resource(battle.menu)
-        world.add_plugin(U::Plugin.new(battle.host, battle.theme))
+        ui = world.add_plugin(U::Plugin.new(battle.host, battle.theme))
+        # Capture immediately, even when a later key is queued behind
+        # the opening click. Release only after replacing the menu tree.
+        battle.menu.on_open = -> { ui.exclusive_input = true; nil }
         world.schedule.add(:update, order: 20, name: "tideweave.hud.sync") do |w, _|
           ribbon = w.resource?(Encounter::TurnRibbon)
           unless ribbon && ribbon.active?
             battle.unmount
+            ui.exclusive_input = false
             next
           end
           screen = w.resource(Garnet::Scene::Screen)
           battle.mount(screen.width, screen.height)
           battle.sync(w, ribbon)
+          ui.exclusive_input = battle.menu.open?
         end
       end
     end

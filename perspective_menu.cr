@@ -32,6 +32,8 @@ module Garnet::Examples::Tideweave::HUD
       !!@actor
     end
 
+    property on_open : Proc(Nil)?
+
     def open : Nil
       ribbon = @world.resource?(Encounter::TurnRibbon) || return
       return unless ribbon.active?
@@ -42,6 +44,7 @@ module Garnet::Examples::Tideweave::HUD
       @items.select(Encounter::PERSPECTIVES.ids.find { |key| Encounter::PERSPECTIVES[key] == skill })
       @query = ""
       @actor = id
+      on_open.try(&.call)
       @title = "#{actor[1].name}  /  Perspectives"
     end
 

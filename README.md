@@ -268,7 +268,9 @@ During a party member's turn, press **I** or select their name above the
 battle commands. Search by skill name, origin or effect. Select a card
 and choose **Equip**, or drag it onto the Equip button. This changes the
 active character's Perspective for this encounter without using a turn.
-Choose Back or press Escape to cancel. The combat command **2** uses
+Choose Back, press Escape or use controller B to cancel. The menu captures
+combat hotkeys and controller input until it closes. Release held controls
+before using them again in battle. The combat command **2** uses
 the equipped skill.
 
 Open `perspectives` in UI Builder. Each card uses the same template and
