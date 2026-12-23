@@ -1,4 +1,4 @@
-require "garnet-ui"
+require "./interface_text"
 require "./encounter"
 
 module Garnet::Examples::Tideweave::HUD

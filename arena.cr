@@ -2,7 +2,7 @@ require "./game_files"
 require "garnet-spine-scene"
 require "garnet-graphics-stb"
 require "garnet-text-harfbuzz"
-require "harfbuzz/testing"
+require "./interface_text"
 require "garnet-vector"
 require "./encounter"
 
@@ -131,13 +131,7 @@ module Garnet::Examples::Tideweave
         world.require_plugin(SP::Plugin)
         assets_dir = @assets_dir
         stage_time = 0_f32
-        popup_font_path = [
-          "/System/Library/Fonts/Avenir Next.ttc",
-          "/System/Library/Fonts/SFNS.ttf",
-          "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        ].find { |p| File.file?(p) } || HarfBuzz::Testing::SANS
-        popup_font = Garnet::Text::HarfBuzzFont.new(Garnet::Content::FileSource.new(popup_font_path))
-        popup_family = Garnet::Text::FontFamily.new([popup_font.as(Garnet::Text::Font)])
+        popup_family = HUD.load_font_family
         glow_blur = G::EffectChain.new([G::GaussianBlur.new(12_f32).as(G::ImageEffect)])
         beam_blur = G::EffectChain.new([G::GaussianBlur.new(10_f32).as(G::ImageEffect)])
 
@@ -459,7 +453,7 @@ module Garnet::Examples::Tideweave
             px = next_pop.x * s
             py = (next_pop.y - rise) * s
             fsize = (42_f32 * s).clamp(18_f32, 64_f32)
-            para = Garnet::Text::Paragraph.layout(next_pop.text, popup_family, Garnet::Text::ParagraphStyle.new(fsize, 220_f32))
+            para = Garnet::Text::Paragraph.layout(next_pop.text, popup_family, Garnet::Text::ParagraphStyle.new(fsize, 220_f32, line_height: fsize * 1.4_f32))
             fg_col = Color.new(next_pop.color.red, next_pop.color.green, next_pop.color.blue, alpha)
             sh_col = Color.new(0.03_f32, 0.06_f32, 0.12_f32, alpha * 0.85_f32)
             pic = G::Drawing.record do |canvas|

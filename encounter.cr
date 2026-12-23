@@ -220,7 +220,15 @@ module Garnet::Examples::Tideweave
       property linked_partner_id : String? = nil
       property turn_number : Int32 = 1
       property pending_opponent_timer : Float32 = 0_f32
-      property last_banner : String = INITIAL_BANNER
+      getter last_banner : String = INITIAL_BANNER
+      getter banner_key : String? = "battle.banner"
+      getter banner_args = {} of String => String
+
+      def last_banner=(@last_banner : String)
+        @banner_key = nil
+        @banner_args.clear
+      end
+
       getter log = [INITIAL_BANNER]
       getter encounter_log = [] of String
 
@@ -234,11 +242,13 @@ module Garnet::Examples::Tideweave
         @turn_number = 1
         @pending_opponent_timer = 0_f32
         @last_banner = INITIAL_BANNER
+        @banner_key = "battle.banner"
+        @banner_args.clear
         @log.clear
         @log << INITIAL_BANNER
       end
 
-      def record_banner(banner : String) : Nil
+      def record_banner(banner : String, @banner_key : String? = nil, @banner_args = {} of String => String) : Nil
         @last_banner = banner
         @log << banner
         @log.shift if @log.size > 16
@@ -435,7 +445,7 @@ module Garnet::Examples::Tideweave
 
         if opp_conv.defused?
           banner = "Defused! The Reef-Snapper gifts #{opp_info.gift_name}. Press R to replay."
-          ribbon.record_banner(banner)
+          ribbon.record_banner(banner, "banner.peace")
           world.emit(ActionOutcomeEvent.new("koa", nil, ActionKind::OfferPeace, "Peace Made",
             0, 0, 0, nil, Mood::Defused, banner, "peace"))
           return
@@ -529,7 +539,16 @@ module Garnet::Examples::Tideweave
                     end
                   end
 
-        ribbon.record_banner(outcome.banner)
+        key = case action
+              in .strike?      then opp_entity[Conviction].staggered? ? "banner.stagger" : "banner.strike"
+              in .perspective? then outcome.mood_after.sympathetic? ? "banner.ready" : "banner.skill"
+              in .joint_link?  then "banner.joint"
+              in .offer_peace? then outcome.mood_after.defused? ? "banner.peace" : "banner.calm"
+              end
+        ribbon.record_banner(outcome.banner, key, {
+          "actor" => actor.id, "poise" => outcome.poise_delta.to_s,
+          "res" => outcome.resistance_delta.to_s, "cp" => outcome.composure_delta.to_s,
+        })
         world.emit(outcome)
 
         # Schedule opponent auto-turn when the ribbon lands on an opponent slot.
@@ -549,7 +568,7 @@ module Garnet::Examples::Tideweave
         if opp_conv.mood.sympathetic?
           banner = "The Reef-Snapper holds still, watching Koa's steady hands... Ready to Offer Peace [4]!"
           ribbon.advance!(opp_info.id)
-          ribbon.record_banner(banner)
+          ribbon.record_banner(banner, "banner.ready")
           world.emit(ActionOutcomeEvent.new(opp_info.id, nil, ActionKind::OfferPeace, "Hesitates",
             0, 0, 0, nil, opp_conv.mood, banner, "sympathetic"))
           return
@@ -565,7 +584,7 @@ module Garnet::Examples::Tideweave
         comp_loss = delta.abs
         banner = "Reef-Snapper snaps wildly in panic! #{target.name}'s Composure -#{comp_loss}."
         ribbon.advance!(opp_info.id)
-        ribbon.record_banner(banner)
+        ribbon.record_banner(banner, "banner.snap", {"actor" => target.id, "cp" => comp_loss.to_s})
         world.emit(ActionOutcomeEvent.new(opp_info.id, nil, ActionKind::Strike, "Coral Thrash",
           0, 0, -comp_loss, nil, opp_conv.mood, banner, "lunge"))
       end

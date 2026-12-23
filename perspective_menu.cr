@@ -7,13 +7,16 @@ module Garnet::Examples::Tideweave::HUD
   class PerspectiveMenu
     @actor : String?
     @query = ""
-    @items : Garnet::UI::Declarative::Collection = LOADOUT_MODEL.collections["skills"].create
+    @items : Garnet::UI::Declarative::Collection
     @context : Garnet::UI::Declarative::MountContext
     @asset : JSON::Any
 
-    def initialize(@world : Garnet::World, fonts : Garnet::Text::RichFontSet, theme : Garnet::UI::Theme)
+    def initialize(@world : Garnet::World, fonts : Garnet::Text::RichFontSet, theme : Garnet::UI::Theme, @copy = BattleText.new)
+      schema = LOADOUT_MODEL.collections["skills"]
+      rows = @copy.locale == "en" ? schema.samples : BattleText::WIDGETS.sample_rows(schema, "#{LOADOUT_MODEL.name}.skills", "skills", @copy.locale)
+      @items = schema.create(rows)
       @asset = JSON.parse(File.read(File.join(GameFiles::ROOT, "ui", "perspectives.ui.json")))
-      @context = Garnet::UI::Declarative::MountContext.new(fonts, theme,
+      @context = Garnet::UI::Declarative::MountContext.new(fonts, theme, messages: BattleText::MESSAGES, locale: @copy.locale,
         on_action: ->(command : String) { perform(command) },
         on_item: ->(command : String, id : String) { perform(command, id) })
       @context.model.collections["skills"] = @items
@@ -45,7 +48,7 @@ module Garnet::Examples::Tideweave::HUD
       @query = ""
       @actor = id
       on_open.try(&.call)
-      @title = "#{actor[1].name}  /  Perspectives"
+      @title = @copy.text("menu.heading", {"actor" => @copy.translated("name.#{id}", actor[1].name)})
     end
 
     @title = "Perspectives"
@@ -55,20 +58,24 @@ module Garnet::Examples::Tideweave::HUD
     end
 
     def build(device)
-      root = Garnet::UI::Declarative::Document.from_any(@asset, size_class: device).instantiate(@context).first
+      doc = Garnet::UI::Declarative::Document.from_any(@asset, size_class: device)
+      @copy.localize(doc.root, LOADOUT_MODEL.name)
+      root = doc.instantiate(@context).first
       root << Garnet::UI::Dismissible.new(false) { close }
       root
     end
 
     private def caption(key)
       return @title if key == "title"
-      skill = @items.selected.try { |id| Encounter::PERSPECTIVES[id]? }
-      if key == "equip"
-        skill ? "Equip #{skill.name}" : "Select a Perspective"
-      elsif skill
-        "#{skill.description}  ·  Power #{skill.resistance_power}  ·  Restore #{skill.composure_restore}"
+      id = @items.selected
+      if id && (skill = Encounter::PERSPECTIVES[id]?)
+        return @copy.text("menu.apply", {"name" => @copy.skill(id, "name", skill.name)}) if key == "equip"
+        @copy.text("menu.stats", {
+          "description" => @copy.skill(id, "description", skill.description),
+          "power" => skill.resistance_power.to_s, "restore" => skill.composure_restore.to_s,
+        })
       else
-        "Select a Perspective to see its effects."
+        @copy.text(key == "equip" ? "menu.select" : "menu.detail")
       end
     end
 

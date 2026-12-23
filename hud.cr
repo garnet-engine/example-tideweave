@@ -3,7 +3,6 @@ require "garnet-ui/plugin"
 require "garnet-graphics-stb"
 require "garnet-text-harfbuzz"
 require "garnet-vector"
-require "harfbuzz/testing"
 require "./perspective_menu"
 
 module Garnet::Examples::Tideweave
@@ -26,23 +25,11 @@ module Garnet::Examples::Tideweave
     MIST        = Color.srgb(0.678_f32, 0.784_f32, 0.855_f32, 0.95_f32)
     SHADOW_SOFT = Color.srgb(0.010_f32, 0.020_f32, 0.040_f32, 0.48_f32)
 
-    def self.load_font_family : Garnet::Text::FontFamily
-      candidates = [
-        "/System/Library/Fonts/Avenir Next.ttc",
-        "/System/Library/Fonts/SFNS.ttf",
-        "/System/Library/Fonts/Supplemental/Trebuchet MS.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-      ]
-      path = candidates.find { |p| File.file?(p) } || HarfBuzz::Testing::SANS
-      font = Garnet::Text::HarfBuzzFont.new(Garnet::Content::FileSource.new(path))
-      Garnet::Text::FontFamily.new([font.as(Garnet::Text::Font)])
-    end
-
     def self.draw_text(canvas, text : String, family : Garnet::Text::FontFamily,
                        size : Float32, x : Float32, y : Float32, color : Color,
                        max_width : Float32 = 300_f32, shadow : Bool = true) : Nil
       return if text.empty?
-      para = Garnet::Text::Paragraph.layout(text, family, Garnet::Text::ParagraphStyle.new(size, max_width))
+      para = Garnet::Text::Paragraph.layout(text, family, Garnet::Text::ParagraphStyle.new(size, max_width, line_height: size * 1.4_f32))
       if shadow
         canvas.save do
           canvas.translate(x + 1_f32, y + 1_f32)
@@ -104,14 +91,15 @@ module Garnet::Examples::Tideweave
       @last_turn = 0
       @previous_banner : String?
       @last_opponent : Tuple(String, Encounter::Conviction)?
-      @last_party = {} of String => Tuple(Encounter::Combatant, Encounter::Vitality, Encounter::Composure, Bool, String?)
+      @last_party = {} of String => Tuple(Encounter::Combatant, Encounter::Vitality, Encounter::Composure, Bool, Encounter::PerspectiveSkill?)
       PRESENT = PARTY_IDS.to_h { |id| {id, "#{id}.present"} }
 
-      def initialize(world : Garnet::World)
+      def initialize(world : Garnet::World, locale : String = ENV["TIDEWEAVE_LOCALE"]? || "en")
+        @copy = BattleText.new(locale)
         @asset = JSON.parse(File.read(File.join(GameFiles::ROOT, "ui", "battle_commands.ui.json")))
         @theme = @asset["theme"]?.try { |name| GameFiles.ui_theme(name.as_s) } || U::Theme.dark
-        @context = U::Declarative::MountContext.new(HUD.load_font_family, @theme, model: @model)
-        @menu = PerspectiveMenu.new(world, @context.fonts, @theme)
+        @context = U::Declarative::MountContext.new(HUD.load_font_family, @theme, messages: BattleText::MESSAGES, locale: @copy.locale, model: @model)
+        @menu = PerspectiveMenu.new(world, @context.fonts, @theme, @copy)
         @model.handle("BattleScreen.issue") { |event| issue(world, event.arguments["kind"].as_s) }
         @model.handle("PerspectiveMenu.open") { |_| @menu.open }
         declare_fields
@@ -208,13 +196,15 @@ module Garnet::Examples::Tideweave
       private def build_battle(device)
         load_portraits if @context.textures.empty?
         doc = U::Declarative::Document.from_any(@asset, size_class: device)
+        @copy.localize(doc.root, BATTLE_MODEL.name)
         load_art(doc.root)
         seed(doc.root)
         doc.instantiate(@context).first
       end
 
       private def seed(node)
-        if (key = node.bind) && (text = node.text) && @values.has_key?(key)
+        if (key = node.bind) && node.text && @values.has_key?(key)
+          text = @context.resolve_text(node)
           @values[key] = text if @values[key].empty?
           @peace_label = text if key == "peace"
         end
@@ -242,7 +232,7 @@ module Garnet::Examples::Tideweave
         update_queue(world, ribbon)
         if @previous_banner != ribbon.last_banner
           @previous_banner = ribbon.last_banner
-          @values["banner"] = HUD.concise_banner(ribbon.last_banner)
+          @values["banner"] = banner_text(ribbon)
         end
         opponent = Encounter.find_opponent(world)
         @flags["boss.present"] = !!opponent
@@ -261,12 +251,22 @@ module Garnet::Examples::Tideweave
         update_party(world, ribbon.active_actor_id)
       end
 
+      private def banner_text(ribbon)
+        key = ribbon.banner_key
+        return HUD.concise_banner(ribbon.last_banner) if !key || @copy.locale == "en"
+        args = ribbon.banner_args.dup
+        if id = args["actor"]?
+          args["actor"] = @copy.translated("name.#{id}", id)
+        end
+        @copy.text(key, args)
+      end
+
       private def update_queue(world, ribbon)
         return if @previous_queue == ribbon.queue && @partner == ribbon.linked_partner_id && @last_turn == ribbon.turn_number
         @previous_queue = ribbon.queue.dup
         @partner = ribbon.linked_partner_id
         @last_turn = ribbon.turn_number
-        @values["round"] = "T#{@last_turn}"
+        @values["round"] = @copy.text("battle.turn", {"n" => @last_turn.to_s})
         slots = Encounter.ribbon_slots(world, ribbon)
         6.times do |index|
           key = "turn.#{index}"
@@ -278,15 +278,15 @@ module Garnet::Examples::Tideweave
       end
 
       private def update_boss(name, conviction)
-        @values["boss.name"] = name
-        @values["mood"] = conviction.mood.to_s.upcase
-        @values["boss.count"] = conviction.staggered? ? "STAGGERED" : "#{conviction.resistance}/#{conviction.max_resistance}"
+        @values["boss.name"] = @copy.translated("battle.boss.name", name)
+        @values["mood"] = @copy.text(conviction.mood.agitated? ? "battle.mood" : "mood.#{conviction.mood}")
+        @values["boss.count"] = conviction.staggered? ? @copy.text("battle.staggered") : "#{conviction.resistance}/#{conviction.max_resistance}"
         @numbers["resistance"] = conviction.resistance.to_f32
         @numbers["resistance.max"] = conviction.max_resistance.to_f32
         intact = (conviction.poise_ratio * 4).ceil.to_i
         4.times { |index| @flags["shield.#{index}"] = index < intact }
         @flags["peace.ready"] = conviction.sympathetic?
-        @values["peace"] = conviction.sympathetic? ? "4  Offer Peace!" : @peace_label
+        @values["peace"] = conviction.sympathetic? ? @copy.text("battle.offer") : @peace_label
       end
 
       private def update_party(world, active_id)
@@ -295,18 +295,22 @@ module Garnet::Examples::Tideweave
           next unless member.party? && PARTY_IDS.includes?(member.id)
           id = member.id
           @flags[PRESENT[id]] = true
-          skill = entity[Encounter::PerspectiveLoadout]?.try(&.skill.name)
+          skill = entity[Encounter::PerspectiveLoadout]?.try(&.skill)
           snapshot = {member, hp, cp, id == active_id, skill}
           next if @last_party[id]? == snapshot
           @last_party[id] = snapshot
           @flags["#{id}.active"] = id == active_id
-          @values["#{id}.name"] = member.name
+          name = @copy.translated("name.#{id}", member.name)
+          @values["#{id}.name"] = name
           update_meter("#{id}.hp", hp)
           update_meter("#{id}.cp", cp)
           next unless id == active_id
-          role = member.role.empty? ? "" : "  ·  #{member.role.upcase}"
-          @values["actor"] = "#{member.name.upcase}#{role}"
-          @values["skill"] = "2  #{skill}" if skill
+          role = member.role.empty? ? "" : "  ·  #{@copy.translated("role.#{id}", member.role.upcase)}"
+          @values["actor"] = "#{name.upcase}#{role}"
+          if skill
+            key = Encounter::PERSPECTIVES.ids.find { |entry| Encounter::PERSPECTIVES[entry] == skill }
+            @values["skill"] = "2  #{key ? @copy.skill(key, "name", skill.name) : skill.name}"
+          end
         end
       end
 

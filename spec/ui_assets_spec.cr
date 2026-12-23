@@ -99,7 +99,8 @@ module Garnet::Examples::Tideweave
       schema: 1, name: "Designer", app_id: "org.example.designer", assets: {roots: ["assets"]},
       scenes: {start: "main"}, targets: {desktop: {backend: "gl"}},
     }.to_json)
-    %w[assets/portrait_*.png* ui/battle.theme.json* ui/battle_commands.ui.json*].each do |pattern|
+    FileUtils.cp_r(File.join(GameFiles::ROOT, "locales"), dir)
+    %w[assets/portrait_*.png* ui/battle.theme.json* ui/battle_commands.ui.json* ui/perspectives.ui.json*].each do |pattern|
       Dir.glob(Path[GameFiles::ROOT, pattern]).each do |file|
         FileUtils.cp(file, File.join(dir, "assets", File.basename(file)))
       end
@@ -140,6 +141,54 @@ module Garnet::Examples::Tideweave
   end
 
   describe "Tideweave battle scenarios" do
+    it "previews the same localized commands as the player and mirrors the turn order" do
+      with_battle_preview do |mode|
+        driver = Garnet::UI::TestDriver.new(mode.view, 1420_f32, 980_f32)
+        driver.click(test_id: "ui-review")
+        mode.refresh
+        {"ar" => "1  صد وفك الحبل", "ja" => "1  いなして緩める", "en" => "1  Deflect & Loosen"}.each do |locale, strike|
+          driver.click(test_id: "ui-locale")
+          driver.click(test_id: "ui-locale:#{locale}")
+          mode.refresh
+          frame = mode.canvas.frame || fail("Missing localized canvas")
+          nodes = frame.elements.to_h { |row| {row[1], row} }
+          nodes["strike"][0][Garnet::UI::Caption].label.text.should eq(strike)
+          (nodes["turn.0"][3].x > nodes["turn.1"][3].x).should eq(locale == "ar")
+        end
+      ensure
+        driver.try(&.root.close)
+      end
+    end
+
+    it "shows the player’s local skill names and origins in Workshop without replacing IDs" do
+      with_battle_preview do |mode|
+        mode.open_asset("ui.perspectives").should be_true
+        mode.refresh
+        driver = Garnet::UI::TestDriver.new(mode.view, 1420_f32, 980_f32)
+        driver.click(test_id: "ui-review")
+        mode.refresh
+        %w[ja ar en].each do |tag|
+          driver.click(test_id: "ui-locale")
+          driver.click(test_id: "ui-locale:#{tag}")
+          mode.refresh
+          preview = mode.canvas.preview_data || fail("Missing skill preview")
+          rows = preview.model.collections["skills"].items
+          copy = HUD::BattleText.new(tag)
+          rows.map(&.id).should eq(HUD::LOADOUT_MODEL.collections["skills"].samples.map(&.id))
+          rows.each do |row|
+            skill = Encounter::PERSPECTIVES[row.id]
+            row.values["name"].should eq(copy.skill(row.id, "name", skill.name))
+            row.values["origin"].should eq(copy.skill(row.id, "origin", skill.origin))
+          end
+          frame = mode.canvas.frame || fail("Missing skill list")
+          power = HUD::BattleText.new(tag).text("tideweave.loadout.entry/power.format", {"value" => "28"})
+          frame.find(label: power).size.should eq(1)
+        end
+      ensure
+        driver.try(&.close)
+      end
+    end
+
     it "resolves a nested party-card variant against both palettes without affecting siblings" do
       source = JSON.parse(File.read(File.join(GameFiles::ROOT, "ui", "battle_commands.ui.json")))
       member = source["components"]["member"]
