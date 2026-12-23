@@ -186,6 +186,75 @@ module Garnet::Examples::Tideweave
       world.try(&.close)
     end
 
+    it "routes one controller action per battle press even across several held frames" do
+      world = Garnet::World.new
+      input = world.add_plugin(Garnet::Input::Plugin.new(tick_mode: :frame))
+      world.add_plugin(Encounter::Plugin.new)
+      world.add_plugin(HUD::Plugin.new)
+      world.resource(Garnet::Scene::Screen).resize(960, 540)
+      events = [] of Encounter::ActionKind
+      world.on_event(Encounter::BattleCommandEvent) { |event| events << event.action }
+      world.emit(Encounter::StartEncounterEvent.new)
+      devices = input.devices
+      neutral = Garnet::Input::GamepadSample::NEUTRAL
+      devices.poll_gamepads({0 => neutral})
+      world.frame(0.016_f32)
+      router = world.resource(Garnet::UI::Router)
+      router.focus_by_id("strike").should be_true
+      press = ->(button : Garnet::Input::GamepadButton) {
+        held = Garnet::Input::GamepadSample.new(1_u16 << button.value, neutral.axes)
+        3.times do
+          devices.poll_gamepads({0 => held})
+          world.frame(0.016_f32)
+        end
+        devices.poll_gamepads({0 => neutral})
+        world.frame(0.016_f32)
+      }
+      press.call(Garnet::Input::GamepadButton::DpadDown)
+      router.focused_id.should eq("skill")
+      press.call(Garnet::Input::GamepadButton::A)
+      events.should eq([Encounter::ActionKind::Perspective])
+    ensure
+      world.try(&.close)
+    end
+
+    it "isolates loadout controls through controller back and releases capture on battle exit" do
+      world = Garnet::World.new
+      input = world.add_plugin(Garnet::Input::Plugin.new(tick_mode: :frame))
+      world.add_plugin(Encounter::Plugin.new)
+      world.add_plugin(HUD::Plugin.new)
+      world.resource(Garnet::Scene::Screen).resize(960, 540)
+      world.emit(Encounter::StartEncounterEvent.new)
+      devices = input.devices
+      neutral = Garnet::Input::GamepadSample::NEUTRAL
+      devices.poll_gamepads({0 => neutral})
+      world.frame(0.016_f32)
+      menu = world.resource(HUD::PerspectiveMenu)
+      menu.open
+      devices.key(:num1, :press)
+      world.frame(0.016_f32)
+      menu.open?.should be_true
+      devices.keyboard.held?(:num1).should be_false
+      buttons = (1_u16 << Garnet::Input::GamepadButton::B.value) | (1_u16 << Garnet::Input::GamepadButton::X.value)
+      devices.poll_gamepads({0 => Garnet::Input::GamepadSample.new(buttons, neutral.axes)})
+      world.frame(0.016_f32)
+      devices.keyboard.held?(:num1).should be_false
+      devices.gamepads[0].held?(:x).should be_false
+      menu.open?.should be_false
+      devices.key(:num1, :release)
+      devices.poll_gamepads({0 => neutral})
+      world.frame(0.016_f32)
+      menu.open
+      world.frame(0.016_f32)
+      world.emit(Encounter::ExitEncounterEvent.new)
+      world.frame(0.016_f32)
+      devices.key(:num1, :press)
+      world.frame(0.016_f32)
+      devices.keyboard.pressed?(:num1).should be_true
+    ensure
+      world.try(&.close)
+    end
+
     it "submits no HUD drawing before, between or after battles" do
       world = Garnet::World.new
       world.add_plugin(Encounter::Plugin.new)
