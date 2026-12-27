@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "settings": {
+    "domain": "surface",
+    "blend": "opaque",
+    "double_sided": false,
+    "casts_shadow": true,
+    "quality_mode": "both",
+    "mobile_quality": "low",
+    "preview_quality": "high",
+    "precision": "tier"
+  },
+  "nodes": {
+    "grain": {
+      "type": "uv_tiling_offset",
+      "title": "Grain direction",
+      "position": [
+        40,
+        170
+      ],
+      "inputs": {
+        "tiling": [
+          1,
+          3
+        ]
+      }
+    },
+    "high": {
+      "type": "noise_perlin",
+      "title": "Fine structure",
+      "position": [
+        310,
+        40
+      ],
+      "inputs": {
+        "scale": 5,
+        "seed": 12,
+        "octaves": 4,
+        "pattern": "tile"
+      }
+    },
+    "low": {
+      "type": "noise_value",
+      "title": "Broad variation",
+      "position": [
+        310,
+        370
+      ],
+      "inputs": {
+        "scale": 5,
+        "seed": 12,
+        "octaves": 1,
+        "pattern": "tile"
+      }
+    },
+    "detail": {
+      "type": "quality_branch",
+      "title": "Surface detail",
+      "position": [
+        580,
+        180
+      ],
+      "inputs": {}
+    },
+    "boundary": {
+      "type": "smoothstep",
+      "title": "Patch boundary",
+      "position": [
+        850,
+        180
+      ],
+      "inputs": {
+        "edge0": 0.45,
+        "edge1": 0.63
+      }
+    },
+    "coverage": {
+      "type": "mul",
+      "title": "Moss cover",
+      "position": [
+        1120,
+        180
+      ],
+      "inputs": {
+        "b": 0.82
+      }
+    },
+    "layers": {
+      "type": "layer_blend",
+      "title": "Moss over basalt",
+      "position": [
+        1390,
+        40
+      ],
+      "inputs": {
+        "base_color_a": [
+          0.27,
+          0.175,
+          0.107
+        ],
+        "base_color_b": [
+          0.085,
+          0.225,
+          0.034
+        ],
+        "roughness_a": 0.89,
+        "roughness_b": 0.73,
+        "height_strength": 0.32,
+        "height_a": 0.45
+      }
+    },
+    "out": {
+      "type": "surface_output",
+      "title": "Coastal rock",
+      "position": [
+        1660,
+        100
+      ],
+      "inputs": {}
+    }
+  },
+  "edges": [
+    {
+      "from": [
+        "grain",
+        "out"
+      ],
+      "to": [
+        "high",
+        "uv"
+      ]
+    },
+    {
+      "from": [
+        "high",
+        "out"
+      ],
+      "to": [
+        "detail",
+        "high"
+      ]
+    },
+    {
+      "from": [
+        "grain",
+        "out"
+      ],
+      "to": [
+        "low",
+        "uv"
+      ]
+    },
+    {
+      "from": [
+        "low",
+        "out"
+      ],
+      "to": [
+        "detail",
+        "low"
+      ]
+    },
+    {
+      "from": [
+        "detail",
+        "out"
+      ],
+      "to": [
+        "boundary",
+        "x"
+      ]
+    },
+    {
+      "from": [
+        "boundary",
+        "out"
+      ],
+      "to": [
+        "coverage",
+        "a"
+      ]
+    },
+    {
+      "from": [
+        "detail",
+        "out"
+      ],
+      "to": [
+        "layers",
+        "height_b"
+      ]
+    },
+    {
+      "from": [
+        "coverage",
+        "out"
+      ],
+      "to": [
+        "layers",
+        "mask"
+      ]
+    },
+    {
+      "from": [
+        "layers",
+        "base_color"
+      ],
+      "to": [
+        "out",
+        "base_color"
+      ]
+    },
+    {
+      "from": [
+        "layers",
+        "metallic"
+      ],
+      "to": [
+        "out",
+        "metallic"
+      ]
+    },
+    {
+      "from": [
+        "layers",
+        "roughness"
+      ],
+      "to": [
+        "out",
+        "roughness"
+      ]
+    },
+    {
+      "from": [
+        "layers",
+        "normal"
+      ],
+      "to": [
+        "out",
+        "normal"
+      ]
+    },
+    {
+      "from": [
+        "layers",
+        "emission"
+      ],
+      "to": [
+        "out",
+        "emission"
+      ]
+    },
+    {
+      "from": [
+        "layers",
+        "ao"
+      ],
+      "to": [
+        "out",
+        "ao"
+      ]
+    },
+    {
+      "from": [
+        "layers",
+        "alpha"
+      ],
+      "to": [
+        "out",
+        "alpha"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "name": "moss_cover",
+      "node": "coverage",
+      "port": "b",
+      "type": "Float",
+      "label": "Moss cover",
+      "default": 0.82,
+      "range": [
+        0,
+        1
+      ],
+      "group": "Weathering"
+    },
+    {
+      "name": "surface_roughness",
+      "node": "layers",
+      "port": "roughness_b",
+      "type": "Float",
+      "label": "Layer roughness",
+      "default": 0.73,
+      "range": [
+        0,
+        1
+      ],
+      "group": "Finish"
+    }
+  ],
+  "switches": []
+}

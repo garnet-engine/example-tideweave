@@ -12,7 +12,7 @@ private alias D = Garnet::SceneData
 private alias E = Garnet::Editor
 private alias V = Garnet::Math::Vec3
 
-private def editor_startup_session
+private def editor_startup_session(documents = D::DocumentRegistry.default)
   project = E::Project.open(File.expand_path("../garnet.project.json", __DIR__))
   reg_factory = ->(_proj : E::Project) do
     reg = D::Registry.new
@@ -26,7 +26,7 @@ private def editor_startup_session
     reg
   end
 
-  E::ProjectSession.new(project, reg_factory)
+  E::ProjectSession.new(project, reg_factory, documents: documents)
 end
 
 describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
@@ -144,6 +144,60 @@ describe "Tideweave Project Assets, Prop Prefabs & Garnet Editor Host" do
     level.should_not contain("code")
     code.should contain("code")
     code.should contain("scenes")
+  end
+
+  it "opens the coastal material graphs in Workshop with editable controls and two shader tiers" do
+    plugins = E::PluginSet.discover
+    session = editor_startup_session(plugins.document_registry)
+    face = Garnet::Text::HarfBuzzFont.new(Garnet::Content::FileSource.new(HarfBuzz::Testing::SANS))
+    family = Garnet::Text::FontFamily.new([face.as(Garnet::Text::Font)])
+    editor = E::Workspace.new(session.active.document.to_json, family, session.active.path,
+      project_session: session, plugins: plugins)
+    begin
+      editor.frame(1440_f32, 900_f32)
+      editor.run_command("workspace.mode.materials")
+      mode = plugins.mode("materials").mode.as(E::MaterialsMode)
+      router = Garnet::UI::Router.new
+      %w[coastal_cliff wet_sand solis_plaster palm_frond ocean_swell].each do |name|
+        id = "tideweave.materials.#{name}"
+        mode.open_asset(id)
+        frame = editor.frame(1440_f32, 900_f32)
+        mode.open_reference.should eq(session.database.entry(id).reference)
+        canvas = mode.graph_editor || fail "Missing canvas for #{name}"
+        doc = session.document(id).asset_document.as(D::MaterialGraphDocument)
+        doc.validate
+        canvas.graph.nodes.size.should eq(doc.nodes.size)
+        animated = name.in?("palm_frond", "ocean_swell")
+        if animated
+          doc.parameters.map(&.name).should eq(%w[speed amplitude])
+          start = D::MaterialGraphPreview.render_node(doc, "offset", size: 8)
+          moving = D::MaterialGraphPreview.render_node(doc, "offset", size: 8, time: 0.5)
+          moving.bytes.should_not eq(start.bytes)
+        else
+          doc.surface_layers(doc.nodes["out"]).map(&.id).should eq(["layers"])
+        end
+        high = mode.last_compile || fail "Workshop did not compile #{name}"
+        fail high.diagnostics.to_json unless high.ok?
+        low = high.alternate || fail "Missing low quality shader for #{name}"
+        high.quality.should eq("high")
+        low.stats.alu_estimate.should be < high.stats.alu_estimate
+        high.mobile_quality.should eq("low")
+        high.slang.should_not eq(low.slang)
+        [high, low].each do |result|
+          result.vertex_entry.nil?.should eq(!animated)
+          result.uniforms.map(&.name).sort!.should eq(doc.parameters.map(&.name).sort!)
+        end
+
+        control = doc.parameters.first
+        router.present(frame)
+        target = frame.accessibility.find! { |item| item.test_id == "materials-param:#{control.name}" }
+        router.activate(target.entity).should be_true
+        inspector = editor.frame(1440_f32, 900_f32)
+        inspector.accessibility.compact_map(&.test_id).should contain("materials-input:#{control.node}:#{control.port}")
+      end
+    ensure
+      editor.close
+    end
   end
 
   it "shares wood materials across props and updates every user, instances included, as one is edited" do
