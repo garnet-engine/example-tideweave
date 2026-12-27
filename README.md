@@ -218,6 +218,42 @@ and at sea, single-use hints, dialogue and the optional chart. The
 content specs exercise the towns, coast, material packs, wildlife and
 tidal waterline.
 
+### Exploring coastal materials
+
+In Workshop’s **Materials** tab, search for one of the names below
+and select it under **Material Graphs**. Select a parameter to jump to
+its node. Compare High and Low under **Shader quality**. Both tiers share the same controls.
+Low uses one octave of value noise in place of four octaves of Perlin
+noise and is the mobile default.
+
+| Graph | What to try |
+| --- | --- |
+| `coastal_cliff` | Vary **Moss cover** and inspect how the height input breaks up the boundary between moss and basalt. |
+| `wet_sand` | Raise **Water saturation** to darken patches of coral sand. Lower **Layer roughness** to give those patches a sharper reflection. |
+| `solis_plaster` | Increase **Exposed clay** to wear through the pale limewash on a Port Solis wall. |
+| `palm_frond` | Adjust **Gust speed** and **Tip travel**. The stem stays fixed at UV V = 0 and the tip gets full movement at V = 1. |
+| `ocean_swell` | Compare the drifting foam color with the vertex motion. **Wave speed** and **Wave height** control the swell independently of the foam. |
+
+For the moving graphs, use a subdivided mesh and play the preview.
+The palm bends along X and the water moves along Y. To use a graph in a
+scene, save it, choose **Bake for game**, then **Create Instance** and
+assign the instance to a mesh. These examples leave existing scenes and
+the sailing simulation unchanged. The water graph is a visual study and
+doesn't supply wave heights to boats.
+
+On a Mac with a graphical session and the Garnet shader compiler installed,
+run the optional render check from the engine workspace. It bakes both tiers,
+loads them into a fresh registry and compares OpenGL and Metal. The mobile
+profile runs locally on the Mac.
+
+```sh
+export GARNET_HOME="$PWD"
+source <(scripts/garnet env --natives --for "$PWD/scene-data/spec" \
+  --for "$PWD/renderer-metal/spec" --for "$PWD/renderer-gl/spec" \
+  --for "$PWD/platform-glfw/spec")
+crystal spec -Dmaterial_gpu example-tideweave/spec/material_gpu_spec.cr
+```
+
 ### Editing the battle HUD
 
 Open `battle_commands` in Workshop's UI Builder. The existing asset ID now

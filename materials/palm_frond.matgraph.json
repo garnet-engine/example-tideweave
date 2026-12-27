@@ -1,0 +1,442 @@
+{
+  "version": 1,
+  "settings": {
+    "domain": "surface",
+    "blend": "opaque",
+    "double_sided": true,
+    "casts_shadow": true,
+    "quality_mode": "both",
+    "mobile_quality": "low",
+    "preview_quality": "high",
+    "precision": "tier"
+  },
+  "nodes": {
+    "grain": {
+      "type": "uv_tiling_offset",
+      "title": "Leaf veins",
+      "position": [
+        40,
+        160
+      ],
+      "inputs": {
+        "tiling": [
+          5,
+          1
+        ]
+      }
+    },
+    "high": {
+      "type": "noise_perlin",
+      "title": "Fine structure",
+      "position": [
+        310,
+        40
+      ],
+      "inputs": {
+        "scale": 4,
+        "seed": 5,
+        "octaves": 4,
+        "pattern": "tile"
+      }
+    },
+    "low": {
+      "type": "noise_value",
+      "title": "Broad variation",
+      "position": [
+        310,
+        370
+      ],
+      "inputs": {
+        "scale": 4,
+        "seed": 5,
+        "octaves": 1,
+        "pattern": "tile"
+      }
+    },
+    "detail": {
+      "type": "quality_branch",
+      "title": "Surface detail",
+      "position": [
+        580,
+        180
+      ],
+      "inputs": {}
+    },
+    "palette": {
+      "type": "color_ramp",
+      "title": "Palm greens",
+      "position": [
+        1390,
+        160
+      ],
+      "inputs": {
+        "interpolation": "smooth",
+        "stops": [
+          [
+            0.28,
+            0.017,
+            0.089,
+            0.009,
+            1
+          ],
+          [
+            0.52,
+            0.057,
+            0.26,
+            0.026,
+            1
+          ],
+          [
+            0.76,
+            0.34,
+            0.57,
+            0.08,
+            1
+          ]
+        ]
+      }
+    },
+    "position": {
+      "type": "world_pos",
+      "title": "World position",
+      "position": [
+        40,
+        710
+      ],
+      "inputs": {}
+    },
+    "axis": {
+      "type": "split_vec",
+      "title": "East to west",
+      "position": [
+        310,
+        710
+      ],
+      "inputs": {}
+    },
+    "frequency": {
+      "type": "mul",
+      "title": "Spatial frequency",
+      "position": [
+        580,
+        710
+      ],
+      "inputs": {
+        "b": 1.65,
+        "precision": "full"
+      }
+    },
+    "clock": {
+      "type": "time",
+      "title": "Elapsed time",
+      "position": [
+        310,
+        1010
+      ],
+      "inputs": {}
+    },
+    "speed": {
+      "type": "mul",
+      "title": "Travel speed",
+      "position": [
+        580,
+        1010
+      ],
+      "inputs": {
+        "b": 2.35,
+        "precision": "full"
+      }
+    },
+    "phase": {
+      "type": "add",
+      "title": "Wind phase",
+      "position": [
+        850,
+        710
+      ],
+      "inputs": {
+        "precision": "full"
+      }
+    },
+    "cycle": {
+      "type": "sin",
+      "title": "Sway",
+      "position": [
+        1120,
+        710
+      ],
+      "inputs": {
+        "precision": "full"
+      }
+    },
+    "uv": {
+      "type": "uv_coords",
+      "title": "Frond UV",
+      "position": [
+        580,
+        1290
+      ],
+      "inputs": {}
+    },
+    "height": {
+      "type": "split_vec",
+      "title": "Root to tip",
+      "position": [
+        850,
+        1290
+      ],
+      "inputs": {}
+    },
+    "bend": {
+      "type": "mul",
+      "title": "Pin the stem",
+      "position": [
+        1390,
+        710
+      ],
+      "inputs": {}
+    },
+    "strength": {
+      "type": "mul",
+      "title": "Displacement",
+      "position": [
+        1660,
+        710
+      ],
+      "inputs": {
+        "b": 0.085
+      }
+    },
+    "offset": {
+      "type": "make_vec3",
+      "title": "Bend sideways",
+      "position": [
+        1930,
+        710
+      ],
+      "inputs": {}
+    },
+    "out": {
+      "type": "surface_output",
+      "title": "Baloa palm",
+      "position": [
+        2200,
+        270
+      ],
+      "inputs": {
+        "roughness": 0.62
+      }
+    }
+  },
+  "edges": [
+    {
+      "from": [
+        "grain",
+        "out"
+      ],
+      "to": [
+        "high",
+        "uv"
+      ]
+    },
+    {
+      "from": [
+        "high",
+        "out"
+      ],
+      "to": [
+        "detail",
+        "high"
+      ]
+    },
+    {
+      "from": [
+        "grain",
+        "out"
+      ],
+      "to": [
+        "low",
+        "uv"
+      ]
+    },
+    {
+      "from": [
+        "low",
+        "out"
+      ],
+      "to": [
+        "detail",
+        "low"
+      ]
+    },
+    {
+      "from": [
+        "detail",
+        "out"
+      ],
+      "to": [
+        "palette",
+        "factor"
+      ]
+    },
+    {
+      "from": [
+        "position",
+        "xyz"
+      ],
+      "to": [
+        "axis",
+        "in"
+      ]
+    },
+    {
+      "from": [
+        "axis",
+        "x"
+      ],
+      "to": [
+        "frequency",
+        "a"
+      ]
+    },
+    {
+      "from": [
+        "clock",
+        "time"
+      ],
+      "to": [
+        "speed",
+        "a"
+      ]
+    },
+    {
+      "from": [
+        "frequency",
+        "out"
+      ],
+      "to": [
+        "phase",
+        "a"
+      ]
+    },
+    {
+      "from": [
+        "speed",
+        "out"
+      ],
+      "to": [
+        "phase",
+        "b"
+      ]
+    },
+    {
+      "from": [
+        "phase",
+        "out"
+      ],
+      "to": [
+        "cycle",
+        "x"
+      ]
+    },
+    {
+      "from": [
+        "uv",
+        "uv"
+      ],
+      "to": [
+        "height",
+        "in"
+      ]
+    },
+    {
+      "from": [
+        "cycle",
+        "out"
+      ],
+      "to": [
+        "bend",
+        "a"
+      ]
+    },
+    {
+      "from": [
+        "height",
+        "y"
+      ],
+      "to": [
+        "bend",
+        "b"
+      ]
+    },
+    {
+      "from": [
+        "bend",
+        "out"
+      ],
+      "to": [
+        "strength",
+        "a"
+      ]
+    },
+    {
+      "from": [
+        "strength",
+        "out"
+      ],
+      "to": [
+        "offset",
+        "x"
+      ]
+    },
+    {
+      "from": [
+        "palette",
+        "out"
+      ],
+      "to": [
+        "out",
+        "base_color"
+      ]
+    },
+    {
+      "from": [
+        "offset",
+        "out"
+      ],
+      "to": [
+        "out",
+        "world_offset"
+      ]
+    }
+  ],
+  "parameters": [
+    {
+      "name": "speed",
+      "node": "speed",
+      "port": "b",
+      "type": "Float",
+      "label": "Gust speed",
+      "default": 2.35,
+      "range": [
+        0,
+        5
+      ],
+      "group": "Motion"
+    },
+    {
+      "name": "amplitude",
+      "node": "strength",
+      "port": "b",
+      "type": "Float",
+      "label": "Tip travel",
+      "default": 0.085,
+      "range": [
+        0,
+        0.35
+      ],
+      "group": "Motion"
+    }
+  ],
+  "switches": []
+}
